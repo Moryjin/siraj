@@ -2,6 +2,8 @@ import "dotenv/config";
 import express from "express";
 import { createServer } from "http";
 import net from "net";
+import path from "path";
+import { existsSync } from "fs";
 import { createExpressMiddleware } from "@trpc/server/adapters/express";
 import { registerOAuthRoutes } from "./oauth";
 import { registerStorageProxy } from "./storageProxy";
@@ -69,6 +71,47 @@ async function startServer() {
       createContext,
     }),
   );
+
+  const staticSiteDirectory = path.resolve(
+    process.cwd(),
+    process.env.NODE_ENV === "production" ? "dist/website" : "website",
+  );
+  const staticSiteIndex = path.join(staticSiteDirectory, "index.html");
+
+  if (existsSync(staticSiteIndex)) {
+    app.use(express.static(staticSiteDirectory));
+    app.get(["/website", "/website/"], (_req, res) => {
+      res.sendFile(staticSiteIndex);
+    });
+  }
+
+  const exportedAppDirectory = path.resolve(
+    process.cwd(),
+    process.env.NODE_ENV === "production" ? "dist/app" : "/tmp/siraj-web-export-test",
+  );
+  const exportedAppIndex = path.join(exportedAppDirectory, "index.html");
+
+  if (existsSync(exportedAppIndex)) {
+    app.use("/app", express.static(exportedAppDirectory));
+    app.get(["/app", "/app/"], (_req, res) => {
+      res.sendFile(exportedAppIndex);
+    });
+    app.get("/app/*", (req, res, next) => {
+      const requestedPath = (req.params as Record<string, string>)["0"]?.replace(/^\/+|\/+$/g, "") ?? "";
+      if (!requestedPath || requestedPath.startsWith("_expo/")) {
+        next();
+        return;
+      }
+
+      const requestedPage = path.resolve(exportedAppDirectory, `${requestedPath}.html`);
+      if (!requestedPage.startsWith(`${exportedAppDirectory}${path.sep}`) || !existsSync(requestedPage)) {
+        next();
+        return;
+      }
+
+      res.sendFile(requestedPage);
+    });
+  }
 
   const preferredPort = parseInt(process.env.PORT || "3000");
   const port = await findAvailablePort(preferredPort);
