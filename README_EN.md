@@ -219,6 +219,7 @@ Siraj does **not** claim full end-to-end encryption at this stage. Production en
 | [Local messaging](docs/LOCAL_MESSAGING.md) | Practical constraints and a same-network testing plan |
 | [Arabic Bluetooth chat guide](docs/BLUETOOTH_CHAT_AR.md) | Android Bluetooth instructions and experiments |
 | [Hosting options](docs/HOSTING_OPTIONS_AR.md) | Comparison of Oracle, Koyeb, Firebase, Appwrite, and GitHub |
+| [Build and run guide](docs/BUILD_AND_RUN_EN.md) | Install Siraj, run it, build web and Android, and understand shared-operation limits |
 | [Standalone Siraj website](website/README.md) | Static-site files and how to preview or deploy them without running the app |
 
 ## Contributing

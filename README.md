@@ -219,6 +219,7 @@ pnpm test
 | [المراسلة المحلية](docs/LOCAL_MESSAGING.md) | القيود العملية وخطة اختبار الاتصال على الشبكة نفسها |
 | [دردشة Bluetooth](docs/BLUETOOTH_CHAT_AR.md) | تعليمات وتجارب البلوتوث المحلية للأندرويد |
 | [خيارات الاستضافة](docs/HOSTING_OPTIONS_AR.md) | مقارنة Oracle وKoyeb وFirebase وAppwrite وGitHub |
+| [دليل البناء والتشغيل](docs/BUILD_AND_RUN_AR.md) | خطوات تثبيت سراج وتشغيله وبناء الويب وAndroid وحدود التشغيل الجماعي |
 | [موقع سراج المستقل](website/README.md) | ملفات الموقع الثابت وطريقة معاينته ونشره دون تشغيل التطبيق |
 
 ## المساهمة
