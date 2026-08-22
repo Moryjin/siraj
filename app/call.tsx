@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { AppScreen, Avatar } from "@/components/siraj";
+import { ConversationPrivacyShield } from "@/lib/conversation-privacy";
 import { useSiraj } from "@/lib/siraj-store";
 
 function formatDuration(seconds: number) {
@@ -60,7 +61,7 @@ export default function CallScreen() {
 
   if (!activeCall) return <AppScreen padded={false}><View style={styles.fallback}><Text style={styles.fallbackTitle}>لا توجد مكالمة نشطة</Text><Pressable onPress={() => router.back()} style={styles.fallbackButton}><Text style={styles.fallbackButtonText}>العودة للمحادثة</Text></Pressable></View></AppScreen>;
 
-  return <AppScreen padded={false}><View style={styles.screen}>
+  return <AppScreen padded={false}><ConversationPrivacyShield /><View style={styles.screen}>
     {isVideo && cameraEnabled && cameraPermission?.granted ? <CameraView style={styles.camera} facing={facing} /> : <View style={styles.remoteFallback}><View style={styles.ambientOne} /><View style={styles.ambientTwo} /><Avatar name={chat?.name || "سراج"} color={chat?.avatarColor || "#5B5CE2"} size={106} /></View>}
     <View style={styles.overlay}>
       <View style={[styles.top, { flexDirection: isRTL ? "row-reverse" : "row" }]}><View style={styles.encryption}><MaterialIcons name="lock" size={13} color="#BDEFE1" /><Text style={styles.encryptionText}>خصوصية المكالمة</Text></View><Text style={styles.type}>{isVideo ? "مكالمة فيديو" : "مكالمة صوتية"}</Text></View>

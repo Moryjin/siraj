@@ -32,6 +32,12 @@ Siraj is not merely a screen template. It is a **practical foundation for a comp
 | **Standalone website** | A static website lives in [`website`](website) and can be deployed without Expo or an API |
 | **Explicit boundaries** | The repository distinguishes what works locally from what needs a server before real users are invited |
 
+### Network and core roadmap
+
+The [Siraj Network and Siraj Core roadmap](docs/SIRAJ_TRUSTLESS_NETWORK_EN.md) describes Siraj's future direction as a messaging protocol plus a reference application: servers without default trust, portable identity, local connectivity and opt-in relays, and proof instead of “trust.” This is a **carefully scoped roadmap**, not a claim that a production network or finished encryption exists in the current prototype.
+
+See the [privacy and emergency-mode changes](docs/PRIVACY_EMERGENCY_CHANGES_EN.md) for capture protection, copy controls, local wiping, and the practical boundary of every change.
+
 ## Project status
 
 > **Important:** Siraj is a prototype for experimentation, learning, and exploring ideas. It is not a production messaging product and should not be relied upon to protect sensitive information or to promise end-to-end encryption or real-time synchronization before the server architecture is built and independently reviewed for security.

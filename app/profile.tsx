@@ -12,10 +12,12 @@ import { useSiraj, useSirajColors } from "@/lib/siraj-store";
 
 export default function ProfileScreen() {
   const router = useRouter();
-  const { state, setProfile, isRTL } = useSiraj();
+  const { state, setProfile, isRTL, wipeLocalData } = useSiraj();
   const colors = useSirajColors();
   const [name, setName] = useState(state.profile.name);
   const [handle, setHandle] = useState(state.profile.id.replace(/^@/, ""));
+  const [wipePhrase, setWipePhrase] = useState("");
+  const [wipeBusy, setWipeBusy] = useState(false);
   const knownIds = state.chats.map((chat) => chat.handle);
   const nameChangeAllowed = canChangeName(state.profile);
   const idChangeAllowed = canChangeId(state.profile);
@@ -41,6 +43,19 @@ export default function ProfileScreen() {
     if (differentFromCurrent && !isLocalSirajIdAvailable(handle, knownIds)) { Alert.alert("معرّف سراج", "هذا المعرّف مستخدم محلياً. اختر اقتراحاً آخر."); return; }
     setProfile({ name: name.trim() || state.profile.name, id: handle });
   };
+  const startEmergencyWipe = () => {
+    Alert.alert("وضع الطوارئ", "سيحذف سراج بياناته المحلية وجلسة هذا الجهاز وملفاته المؤقتة. لا يمكن التراجع عن هذه العملية، ولا تحذف بيانات خادم مستقبلي أو ملفات حفظتها خارج سراج.", [
+      { text: "إلغاء", style: "cancel" },
+      { text: "متابعة", style: "destructive", onPress: () => setWipePhrase(" ") },
+    ]);
+  };
+  const confirmEmergencyWipe = () => {
+    if (wipePhrase.trim() !== "امسح سراج" || wipeBusy) return;
+    Alert.alert("تأكيد نهائي", "سيبدأ مسح بيانات هذا الجهاز الآن ويعود سراج إلى البداية.", [
+      { text: "إلغاء", style: "cancel" },
+      { text: "مسح بيانات هذا الجهاز", style: "destructive", onPress: () => { void (async () => { setWipeBusy(true); await wipeLocalData(); router.replace("/" as never); })(); } },
+    ]);
+  };
   return (
     <AppScreen>
       <View style={[styles.top, { flexDirection: isRTL ? "row-reverse" : "row" }]}><IconTap icon={isRTL ? "arrow-forward" : "arrow-back"} label="رجوع" onPress={() => router.back()} /><Text style={[styles.title, { color: colors.text }]}>الملف الشخصي</Text><Pressable onPress={save}><Text style={[styles.save, { color: colors.primary }]}>حفظ</Text></Pressable></View>
@@ -57,6 +72,7 @@ export default function ProfileScreen() {
         <Text style={[styles.label, { color: colors.text, textAlign: isRTL ? "right" : "left" }]}>الاسم الظاهر</Text><TextInput value={name} editable={nameChangeAllowed} onChangeText={setName} style={[styles.input, { borderColor: colors.border, backgroundColor: colors.surface, color: colors.text, textAlign: isRTL ? "right" : "left", opacity: nameChangeAllowed ? 1 : 0.66 }]} />{!nameChangeAllowed ? <Text style={[styles.limitText, { color: colors.muted, textAlign: isRTL ? "right" : "left" }]}>{nameLockText}</Text> : null}
         <SirajIdField value={handle} onChange={setHandle} seed={name || state.profile.email.split("@")[0]} knownIds={knownIds} locked={!idChangeAllowed} lockedMessage={idLockText} />
         <Pressable onPress={() => router.push("/language" as never)} style={({ pressed }) => [styles.languageCard, { backgroundColor: colors.surface, borderColor: colors.border, flexDirection: isRTL ? "row-reverse" : "row", opacity: pressed ? 0.75 : 1 }]}><View style={{ flex: 1 }}><Text style={[styles.languageTitle, { color: colors.text, textAlign: isRTL ? "right" : "left" }]}>لغة التطبيق</Text><Text style={[styles.languageSub, { color: colors.muted, textAlign: isRTL ? "right" : "left" }]}>العربية والإنجليزية والفرنسية والتركية والإسبانية</Text></View><MaterialIcons name={isRTL ? "chevron-left" : "chevron-right"} size={23} color={colors.muted} /></Pressable>
+        <View style={[styles.emergencyCard, { backgroundColor: "#FFF3F3", borderColor: "#F0BCBC" }]}><View style={[styles.emergencyHead, { flexDirection: isRTL ? "row-reverse" : "row" }]}><View style={styles.emergencyIcon}><MaterialIcons name="warning-amber" size={20} color="#B74848" /></View><View style={{ flex: 1 }}><Text style={[styles.emergencyTitle, { textAlign: isRTL ? "right" : "left" }]}>وضع الطوارئ الذاتي</Text><Text style={[styles.emergencyText, { textAlign: isRTL ? "right" : "left" }]}>يمسح بيانات سراج المحلية والجلسة والملفات المؤقتة من هذا الجهاز. لا يمكن للتطبيق حذف نفسه أو حذف بيانات بعيدة.</Text></View></View>{wipePhrase ? <><TextInput value={wipePhrase === " " ? "" : wipePhrase} onChangeText={setWipePhrase} placeholder="اكتب: امسح سراج" placeholderTextColor="#A56A6A" autoCapitalize="none" style={styles.wipeInput} /><Pressable disabled={wipePhrase.trim() !== "امسح سراج" || wipeBusy} onPress={confirmEmergencyWipe} style={({ pressed }) => [styles.wipeConfirm, { opacity: pressed || wipePhrase.trim() !== "امسح سراج" || wipeBusy ? 0.5 : 1 }]}><Text style={styles.wipeConfirmText}>{wipeBusy ? "جارٍ المسح…" : "مسح بيانات هذا الجهاز"}</Text></Pressable></> : <Pressable onPress={startEmergencyWipe} style={styles.wipeStart}><MaterialIcons name="lock-reset" size={18} color="#B74848" /><Text style={styles.wipeStartText}>فتح تأكيد وضع الطوارئ</Text></Pressable>}</View>
       </ScrollView>
     </AppScreen>
   );
@@ -91,4 +107,14 @@ const styles = StyleSheet.create({
   limitText: { fontSize: 10, lineHeight: 16, marginTop: 5 },
   languageTitle: { fontSize: 13, fontWeight: "900" },
   languageSub: { fontSize: 11, marginTop: 4 },
+  emergencyCard: { marginTop: 16, borderWidth: 1, borderRadius: 18, padding: 14 },
+  emergencyHead: { gap: 10, alignItems: "flex-start" },
+  emergencyIcon: { width: 35, height: 35, borderRadius: 12, backgroundColor: "#FFE1E1", alignItems: "center", justifyContent: "center" },
+  emergencyTitle: { color: "#8B3030", fontSize: 13, fontWeight: "900" },
+  emergencyText: { color: "#9A5555", fontSize: 10, lineHeight: 16, marginTop: 3 },
+  wipeStart: { marginTop: 12, minHeight: 42, borderRadius: 12, borderWidth: 1, borderColor: "#E8B4B4", alignItems: "center", justifyContent: "center", flexDirection: "row", gap: 6 },
+  wipeStartText: { color: "#B74848", fontSize: 11, fontWeight: "900" },
+  wipeInput: { marginTop: 12, height: 46, borderRadius: 12, borderWidth: 1, borderColor: "#E8B4B4", backgroundColor: "#FFFFFF", paddingHorizontal: 12, color: "#672D2D", textAlign: "right", fontSize: 12 },
+  wipeConfirm: { marginTop: 8, minHeight: 44, borderRadius: 12, backgroundColor: "#B74848", alignItems: "center", justifyContent: "center" },
+  wipeConfirmText: { color: "#FFFFFF", fontSize: 12, fontWeight: "900" },
 });

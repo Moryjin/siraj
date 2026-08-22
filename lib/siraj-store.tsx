@@ -2,6 +2,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { createContext, PropsWithChildren, useContext, useEffect, useMemo, useState } from "react";
 
 import { nextMessageExpiry, toggleReaction } from "@/lib/chat-tools";
+import { wipeSirajLocalArtifacts } from "@/lib/emergency-wipe";
 import { canChangeId, canChangeName } from "@/lib/profile-change-limits";
 import { appendSocialComment, createSocialComment, createSocialPost, reinforceInterests, removeSocialComment, togglePinnedSocialPost, toggleSocialPostFlag, toggleSocialPostRepost } from "@/lib/social";
 
@@ -420,9 +421,29 @@ type SirajContextValue = {
   togglePostFeatured: (postId: string) => boolean;
   togglePostPinned: (postId: string) => boolean;
   setFloatingChat: (chatId?: string) => void;
+  wipeLocalData: () => Promise<void>;
 };
 
 const SirajContext = createContext<SirajContextValue | undefined>(undefined);
+
+function createEmptySirajState(): SirajState {
+  return {
+    ...starterState,
+    profile: { ...starterState.profile },
+    chats: [],
+    groups: [],
+    posts: [],
+    statuses: [],
+    scheduledPosts: [],
+    scheduledMessages: [],
+    callLogs: [],
+    browserHistory: [],
+    browserFavorites: [],
+    feedInterests: [],
+    activeCall: undefined,
+    floatingChatId: undefined,
+  };
+}
 
 export function SirajProvider({ children }: PropsWithChildren) {
   const [state, setState] = useState<SirajState>(starterState);
@@ -663,6 +684,10 @@ export function SirajProvider({ children }: PropsWithChildren) {
       return { ...previous, browserFavorites: exists ? previous.browserFavorites.filter((item) => item.url !== entry.url) : [{ ...entry, addedAtMs: Date.now() }, ...previous.browserFavorites].slice(0, 30) };
     });
     const clearBrowserHistory = () => setState((previous) => ({ ...previous, browserHistory: [] }));
+    const wipeLocalData = async () => {
+      await wipeSirajLocalArtifacts();
+      setState(createEmptySirajState());
+    };
     return {
       state,
       hydrated,
@@ -705,6 +730,7 @@ export function SirajProvider({ children }: PropsWithChildren) {
       togglePostFeatured,
       togglePostPinned,
       setFloatingChat,
+      wipeLocalData,
     };
   }, [hydrated, state]);
 

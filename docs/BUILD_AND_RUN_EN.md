@@ -62,6 +62,10 @@ pnpm lint
 pnpm test
 ```
 
+**Illustration — after local startup:** this shows Siraj's account creation screen in the browser. Use it to confirm that Expo Web started and RTL is rendering correctly.
+
+![Siraj local app after starting development](images/build-01-local-app.png)
+
 > If installation fails because of a Node.js or pnpm version, correct the version first, remove `node_modules`, and run `pnpm install` again. Do not copy `node_modules` from another machine.
 
 ## 4. Optional secrets and environment variables
@@ -99,6 +103,10 @@ This starts two processes: the Node server in development mode and Expo Web on p
 
 Press `Ctrl + C` in the terminal to stop the processes.
 
+**Illustration — standalone website:** open `/website` to verify the Arabic landing site that can be published independently of the API.
+
+![Siraj standalone website](images/build-02-website.png)
+
 ## 6. Test Android and iOS
 
 ### Android
@@ -120,6 +128,14 @@ pnpm ios
 ```
 
 Some Android-local capabilities, such as Bluetooth Classic, do not have an equivalent iOS experience. Test every native feature on the target platform rather than relying on the web preview.
+
+### Privacy and emergency-mode testing
+
+After creating an account, open **Profile** and scroll to the privacy section. In the enhanced build, conversation and call screens request platform-level screen-capture protection on Android and iOS where supported, while the message interface blocks direct copy and sharing actions. Profile includes an emergency mode that clears Siraj local data only after two explicit confirmations.
+
+![Siraj profile and privacy controls](images/build-03-privacy-profile.png)
+
+> An app cannot reliably control a screenshot made with an external camera or browser-level capture, uninstall itself, or delete remote data from a server it is not connected to.
 
 ## 7. Build and run a production web version
 
@@ -211,3 +227,7 @@ Pay special attention to `.env` files, logs, access tokens, and API keys. Read t
 ## 13. Security and production boundaries
 
 Siraj does not claim full end-to-end encryption or production protection at this stage. Do not use it for sensitive conversations until a reviewed key protocol, reliable synchronization, access controls, security testing, and an independent review are in place. For more information, read the [security policy](../SECURITY.md).
+
+### “Trust does not exist” in the full version
+
+Siraj's roadmap goes beyond conventional Zero Trust language: no server, device, network, plugin, or contact is granted default trust. The future full version should verify **evidence** instead: a verified identity, verified device, authenticated server, time-scoped permission, and source-signed message. This is a **future design objective**, not a claim that the current prototype delivers it completely. See the [Siraj Network and Siraj Core roadmap](SIRAJ_TRUSTLESS_NETWORK_EN.md) for the phased plan.
