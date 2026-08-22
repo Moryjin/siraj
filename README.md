@@ -1,5 +1,7 @@
 # سراج
 
+**اللغة:** [العربية](README.md) · [English](README_EN.md)
+
 > [!IMPORTANT]
 > ## Prototype · نموذج أولي مفتوح المصدر
 >
@@ -14,6 +16,7 @@
 | الحالة | التقنية | الترخيص | الموقع |
 |---|---|---|---|
 | **Prototype للتعلم والتطوير**، خالٍ من مفاتيح API | Expo SDK 54 · React Native · TypeScript | [MIT](LICENSE) | [واجهة سراج](https://sirajmsg-enbwj2m8.manus.space/website) |
+| **اللغات المدعومة** | العربية RTL · English · Français · Türkçe · Español | تفضيل اللغة محفوظ محلياً | قابل للتوسعة |
 
 ![معاينة موقع سراج](docs/images/siraj-website-preview.webp)
 
