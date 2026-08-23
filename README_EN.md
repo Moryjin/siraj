@@ -36,6 +36,8 @@ Siraj is not merely a screen template. It is a **practical foundation for a comp
 
 The [Siraj Network and Siraj Core roadmap](docs/SIRAJ_TRUSTLESS_NETWORK_EN.md) describes Siraj's future direction as a messaging protocol plus a reference application: servers without default trust, portable identity, local connectivity and opt-in relays, and proof instead of “trust.” This is a **carefully scoped roadmap**, not a claim that a production network or finished encryption exists in the current prototype.
 
+A standalone [Siraj Core package](siraj-core) now lives in the repository with a dedicated [English guide](docs/SIRAJ_CORE_EN.md). It provides identity/device, message-envelope, transport, audit, and capability contracts, and local sends receive content-free Core metadata. The package alone does not claim a working production network or encryption.
+
 See the [privacy and emergency-mode changes](docs/PRIVACY_EMERGENCY_CHANGES_EN.md) for capture protection, copy controls, local wiping, and the practical boundary of every change.
 
 ## Project status
@@ -226,6 +228,8 @@ Siraj does **not** claim full end-to-end encryption at this stage. Production en
 | [Arabic Bluetooth chat guide](docs/BLUETOOTH_CHAT_AR.md) | Android Bluetooth instructions and experiments |
 | [Hosting options](docs/HOSTING_OPTIONS_AR.md) | Comparison of Oracle, Koyeb, Firebase, Appwrite, and GitHub |
 | [Build and run guide](docs/BUILD_AND_RUN_EN.md) | Install Siraj, run it, build web and Android, and understand shared-operation limits |
+| [Standalone Siraj Core](docs/SIRAJ_CORE_EN.md) | The separate package, its identity/message/transport/audit/capability contracts, and its boundaries |
+| [v1.2.0 release notes](docs/RELEASE_NOTES_v1.2.0_EN.md) | What was added to the complete Siraj application and Siraj Core, with release boundaries |
 | [Standalone Siraj website](website/README.md) | Static-site files and how to preview or deploy them without running the app |
 
 ## Contributing

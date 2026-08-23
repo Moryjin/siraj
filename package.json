@@ -1,6 +1,6 @@
 {
-  "name": "app-template",
-  "version": "1.0.0",
+  "name": "siraj",
+  "version": "1.2.0",
   "private": true,
   "main": "expo-router/entry",
   "scripts": {
@@ -10,6 +10,8 @@
     "build": "rm -rf dist && pnpm exec expo export --platform web --output-dir dist/app && esbuild server/_core/index.ts --platform=node --packages=external --bundle --format=esm --outdir=dist && cp -R website dist/website",
     "start": "NODE_ENV=production node dist/index.js",
     "check": "tsc --noEmit",
+    "core:check": "pnpm exec tsc -p siraj-core/tsconfig.json --noEmit",
+    "core:build": "pnpm exec tsc -p siraj-core/tsconfig.json",
     "lint": "expo lint",
     "format": "prettier --write .",
     "test": "vitest run",

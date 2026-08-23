@@ -4,7 +4,9 @@ import { createContext, PropsWithChildren, useContext, useEffect, useMemo, useSt
 import { nextMessageExpiry, toggleReaction } from "@/lib/chat-tools";
 import { wipeSirajLocalArtifacts } from "@/lib/emergency-wipe";
 import { canChangeId, canChangeName } from "@/lib/profile-change-limits";
+import { createChatCoreBinding } from "@/lib/siraj-core-bridge";
 import { appendSocialComment, createSocialComment, createSocialPost, reinforceInterests, removeSocialComment, togglePinnedSocialPost, toggleSocialPostFlag, toggleSocialPostRepost } from "@/lib/social";
+import type { CoreMessageBinding } from "@/siraj-core/src";
 
 export type AppLanguage = "ar" | "en" | "fr" | "tr" | "es";
 export type AppTheme = "light" | "dark" | "amoled";
@@ -44,6 +46,8 @@ export type ChatMessage = {
   saved?: boolean;
   pinned?: boolean;
   expiresAt?: number;
+  /** Versioned, content-free message metadata from Siraj Core. */
+  core?: CoreMessageBinding;
 };
 
 export type Chat = {
@@ -548,7 +552,23 @@ export function SirajProvider({ children }: PropsWithChildren) {
     const sendMessage = (chatId: string, draft: Omit<ChatMessage, "id" | "sender" | "createdAt" | "status" | "expiresAt">) => {
       const targetChat = state.chats.find((chat) => chat.id === chatId);
       const now = Date.now();
-      const message: ChatMessage = { ...draft, id: `message-${now}`, sender: "me", createdAt: "الآن", status: "sent", reactions: [], expiresAt: nextMessageExpiry(now, targetChat?.disappearingSeconds) };
+      const expiresAt = nextMessageExpiry(now, targetChat?.disappearingSeconds);
+      const message: ChatMessage = {
+        ...draft,
+        id: `message-${now}`,
+        sender: "me",
+        createdAt: "الآن",
+        status: "sent",
+        reactions: [],
+        expiresAt,
+        core: createChatCoreBinding({
+          chatId,
+          senderIdentityId: state.profile.id,
+          mediaType: draft.media?.type,
+          text: draft.text,
+          expiresAtMs: expiresAt,
+        }),
+      };
       setState((previous) => {
         const exists = previous.chats.some((chat) => chat.id === chatId);
         const baseChat: Chat = {
