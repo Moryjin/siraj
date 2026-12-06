@@ -23,5 +23,6 @@ android {
 
 dependencies {
     api(project(":core:model"))
+    api(libs.tink.android)
     testImplementation(libs.junit)
 }

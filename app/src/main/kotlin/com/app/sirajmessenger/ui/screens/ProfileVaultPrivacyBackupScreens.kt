@@ -35,6 +35,7 @@ import androidx.compose.material.icons.rounded.Flag
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.LockOpen
 import androidx.compose.material.icons.rounded.PhonelinkLock
+import androidx.compose.material.icons.rounded.VerifiedUser
 import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -190,6 +191,8 @@ fun VaultScreen(
     val palette = LocalSirajPalette.current
     val state by vm.state.collectAsState()
     val configured by vm.vaultConfigured.collectAsState()
+    val e2eePublished by vm.e2eePublished.collectAsState()
+    val localFingerprint = remember(state.profile.sirajId) { vm.localIdentityShortFingerprint() }
 
     var pin by remember { mutableStateOf("") }
     var unlocked by remember { mutableStateOf(false) }
@@ -346,6 +349,8 @@ fun PrivacyScreen(
     val palette = LocalSirajPalette.current
     val state by vm.state.collectAsState()
     val configured by vm.vaultConfigured.collectAsState()
+    val e2eePublished by vm.e2eePublished.collectAsState()
+    val localFingerprint = remember(state.profile.sirajId) { vm.localIdentityShortFingerprint() }
 
     var pin by remember { mutableStateOf("") }
     var pinFeedback by remember { mutableStateOf("") }
@@ -378,7 +383,7 @@ fun PrivacyScreen(
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Column(modifier = Modifier.padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    StatusChip(text = if (configured) "القفل مفعّل (SHA-256)" else "غير مفعّل", mint = configured)
+                    StatusChip(text = if (configured) "القفل مفعّل (PBKDF2-SHA256)" else "غير مفعّل", mint = configured)
                     Spacer(Modifier.height(10.dp))
                     Text("قفل المساحة الخاصة", style = MaterialTheme.typography.titleLarge, color = palette.nightText)
                     Spacer(Modifier.height(6.dp))
@@ -398,7 +403,7 @@ fun PrivacyScreen(
                             onClick = {
                                 pinFeedback = if (vm.saveVaultPin(pin)) {
                                     pin = ""
-                                    "تم حفظ رمز القفل بتجزئة مملّحة SHA-256."
+                                    "تم حفظ رمز القفل بتجزئة PBKDF2-HMAC-SHA256 (120,000 دورة)."
                                 } else {
                                     "أدخل رمزاً رقمياً من 4 إلى 8 أرقام."
                                 }
@@ -420,6 +425,46 @@ fun PrivacyScreen(
                     if (pinFeedback.isNotBlank()) {
                         Spacer(Modifier.height(8.dp))
                         Text(pinFeedback, color = palette.mint, style = MaterialTheme.typography.bodySmall)
+                    }
+                }
+            }
+
+            Surface(
+                shape = RoundedCornerShape(20.dp),
+                color = palette.surface,
+                border = BorderStroke(1.dp, palette.border),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Icon(Icons.Rounded.VerifiedUser, contentDescription = null, tint = palette.mint)
+                        Text("هوية التشفير (E2EE · Tink)", style = MaterialTheme.typography.titleMedium, color = palette.text)
+                    }
+                    Text(
+                        "مفاتيح X25519 + Ed25519 + AES-256-GCM الخاصة محمية داخل Android Keystore على هذا الجهاز فقط.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = palette.muted,
+                    )
+                    Text(
+                        "بصمة الجهاز: $localFingerprint",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = palette.text,
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        StatusChip(
+                            text = if (e2eePublished) "المفتاح العام منشور" else "محلي فقط",
+                            mint = e2eePublished,
+                        )
+                        OutlinedButton(
+                            onClick = { vm.publishLocalE2eeBundle() },
+                            shape = RoundedCornerShape(12.dp),
+                        ) {
+                            Text("تحديث ومزامنة المفتاح", color = palette.primary)
+                        }
                     }
                 }
             }

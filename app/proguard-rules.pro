@@ -33,3 +33,9 @@
 # OkHttp
 -dontwarn okhttp3.**
 -dontwarn okio.**
+
+# Google Tink (X25519 / Ed25519 / HKDF / AES-GCM)
+-dontwarn com.google.crypto.tink.**
+-dontwarn com.google.errorprone.annotations.**
+-dontwarn javax.annotation.**
+-keep class com.google.crypto.tink.subtle.** { *; }

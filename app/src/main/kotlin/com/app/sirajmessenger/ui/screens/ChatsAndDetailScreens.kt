@@ -55,7 +55,11 @@ import androidx.compose.material.icons.rounded.Sync
 import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.Verified
+import androidx.compose.material.icons.rounded.VerifiedUser
 import androidx.compose.material.icons.rounded.WifiTethering
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.HorizontalDivider
@@ -73,6 +77,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -80,7 +85,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -88,11 +95,14 @@ import com.app.sirajmessenger.SirajViewModel
 import com.app.sirajmessenger.data.model.ChatMessage
 import com.app.sirajmessenger.data.model.ChatThread
 import com.app.sirajmessenger.data.model.ReplyReference
+import com.app.sirajmessenger.data.model.SafetyNumberInfo
 import com.app.sirajmessenger.ui.components.AvatarBadge
 import com.app.sirajmessenger.ui.components.LanternEmptyCard
 import com.app.sirajmessenger.ui.components.SirajChatComposer
 import com.app.sirajmessenger.ui.components.SirajDateDivider
 import com.app.sirajmessenger.ui.components.SirajIconTile
+import com.app.sirajmessenger.ui.components.SirajQrShareCard
+import kotlinx.coroutines.launch
 import com.app.sirajmessenger.ui.components.SirajMessageBubble
 import com.app.sirajmessenger.ui.components.SirajPinnedBanner
 import com.app.sirajmessenger.ui.components.SirajPrimaryButton
@@ -600,7 +610,11 @@ fun ChatDetailScreen(
     var selectedMsg by remember { mutableStateOf<ChatMessage?>(null) }
     var forwardMsg by remember { mutableStateOf<ChatMessage?>(null) }
     var showTools by remember { mutableStateOf(false) }
+    var showSafetySheet by remember { mutableStateOf(false) }
+    var safetyLoading by remember { mutableStateOf(false) }
+    var safetyInfo by remember { mutableStateOf<SafetyNumberInfo?>(null) }
     var showInChatSearch by remember { mutableStateOf(false) }
+    val coroutineScope = rememberCoroutineScope()
     var searchQuery by remember { mutableStateOf("") }
     var pinnedCycleIndex by remember { mutableIntStateOf(0) }
 
@@ -973,6 +987,19 @@ fun ChatDetailScreen(
                 Text(strings.chatToolsTitle, style = MaterialTheme.typography.titleLarge, color = palette.text)
                 Spacer(Modifier.height(8.dp))
                 SheetActionRow(
+                    icon = Icons.Rounded.VerifiedUser,
+                    title = "رقم الأمان والتحقق (E2EE)",
+                    tint = palette.mint,
+                ) {
+                    showTools = false
+                    showSafetySheet = true
+                    safetyLoading = true
+                    coroutineScope.launch {
+                        safetyInfo = vm.loadSafetyNumberForChat(chat.id)
+                        safetyLoading = false
+                    }
+                }
+                SheetActionRow(
                     icon = Icons.Rounded.Timer,
                     title = if (chat.disappearingSeconds == null) strings.disappearing24h else strings.disappearingOff,
                 ) {
@@ -1001,6 +1028,103 @@ fun ChatDetailScreen(
                     vm.deleteChat(chat.id)
                     showTools = false
                     onBack()
+                }
+            }
+        }
+    }
+
+    // Milestone 6: E2EE Safety Number Verification Sheet (60 digits + QR)
+    if (showSafetySheet && chat != null) {
+        ModalBottomSheet(
+            onDismissRequest = { showSafetySheet = false },
+            containerColor = palette.surface,
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 18.dp)
+                    .padding(bottom = 26.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Text("التحقق من رقم الأمان (E2EE)", style = MaterialTheme.typography.titleLarge, color = palette.text)
+                Text(
+                    "بروتوكول X25519 + Ed25519 + HKDF-SHA256 + AES-256-GCM (Google Tink)",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = palette.muted,
+                    textAlign = TextAlign.Center,
+                )
+                if (safetyLoading) {
+                    CircularProgressIndicator(color = palette.primary, modifier = Modifier.padding(24.dp))
+                } else {
+                    val info = safetyInfo
+                    if (info == null) {
+                        SirajStatusBanner(
+                            message = "الطرف الآخر (${chat.handle}) لم ينشر حزمة مفاتيح E2EE بعد، أو لم تُطبّق مهاجرة 0006 على الخادم.",
+                            isError = false,
+                        )
+                        Text(
+                            "بصمة جهازك المحلية: ${vm.localIdentityShortFingerprint()}",
+                            style = MaterialTheme.typography.bodySmall,
+                            fontFamily = FontFamily.Monospace,
+                            color = palette.text,
+                        )
+                    } else {
+                        if (info.keyChangedWarning) {
+                            SirajStatusBanner(
+                                message = "تحذير أمني: تغيّر مفتاح هوية ${info.peerHandle} منذ آخر تحقق! تأكد منه عبر قناة مباشرة قبل المتابعة.",
+                                isError = true,
+                            )
+                        } else if (info.peerVerified) {
+                            SirajStatusBanner(
+                                message = "تم التحقق من تطابق رقم الأمان مع ${info.peerHandle}.",
+                                isError = false,
+                            )
+                        }
+                        Surface(
+                            shape = RoundedCornerShape(16.dp),
+                            color = palette.elevated,
+                            border = BorderStroke(1.dp, palette.border),
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(14.dp),
+                                verticalArrangement = Arrangement.spacedBy(6.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                            ) {
+                                info.groups.chunked(4).forEach { rowGroups ->
+                                    Text(
+                                        text = rowGroups.joinToString("   "),
+                                        fontFamily = FontFamily.Monospace,
+                                        fontWeight = FontWeight.SemiBold,
+                                        fontSize = 15.sp,
+                                        color = palette.text,
+                                    )
+                                }
+                            }
+                        }
+                        SirajQrShareCard(
+                            value = info.qrPayload,
+                            title = "رمز التحقق مع ${info.peerHandle}",
+                            subtitle = "قارن الأرقام الـ 60 أو امسح الرمز وجهاً لوجه",
+                            shareMessage = "رقم أمان سراج مع ${info.peerHandle}: ${info.formatted60Digits}",
+                            qrSize = 136.dp,
+                        )
+                        Button(
+                            onClick = {
+                                vm.markPeerSafetyNumberVerified(info.peerHandle, info.formatted60Digits)
+                                safetyInfo = info.copy(peerVerified = true, keyChangedWarning = false)
+                            },
+                            shape = RoundedCornerShape(14.dp),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = if (info.peerVerified) palette.mint else palette.primary,
+                                contentColor = palette.primaryInk,
+                            ),
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Text(if (info.peerVerified) "الهوية موثّقة ✓" else "تأكيد تطابق الرقم وتوثيق الهوية")
+                        }
+                    }
                 }
             }
         }
