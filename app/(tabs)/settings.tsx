@@ -16,6 +16,7 @@ import {
   SectionTitle,
   StatusPill,
 } from "@/components/siraj";
+import { SIRAJ_FONTS } from "@/lib/design-tokens";
 import { languageOptions, useSiraj, useSirajColors } from "@/lib/siraj-store";
 import { showSirajTestNotification } from "@/lib/local-notifications";
 
@@ -53,7 +54,7 @@ function SettingRow({
       <View
         style={[
           styles.rowIcon,
-          { backgroundColor: danger ? "#FFE8E8" : colors.elevated },
+          { backgroundColor: danger ? colors.dangerSoft : colors.elevated },
         ]}
       >
         <MaterialIcons name={icon} size={20} color={iconColor} />
@@ -268,7 +269,6 @@ export default function SettingsScreen() {
           styles.content,
           state.compactLayout && styles.compactContent,
         ]}
-        style={{ direction: isRTL ? "rtl" : "ltr" }}
       >
         <SectionTitle
           eyebrow={isRTL ? "مركز التحكم" : "CONTROL CENTER"}
@@ -419,7 +419,7 @@ export default function SettingsScreen() {
               <Switch
                 value={state.readReceipts}
                 onValueChange={(value) => setPreference("readReceipts", value)}
-                trackColor={{ false: colors.border, true: "#ACAFFF" }}
+                trackColor={{ false: colors.border, true: colors.primary }}
                 thumbColor="#FFFFFF"
               />
             }
@@ -447,10 +447,21 @@ export default function SettingsScreen() {
               <Switch
                 value={isDark}
                 onValueChange={(value) => setTheme(value ? "dark" : "light")}
-                trackColor={{ false: colors.border, true: "#ACAFFF" }}
+                trackColor={{ false: colors.border, true: colors.primary }}
                 thumbColor="#FFFFFF"
               />
             }
+          />
+          <Divider />
+          <SettingRow
+            icon="palette"
+            title={isRTL ? "المظهر والشاشة" : "Appearance & display"}
+            subtitle={
+              isRTL
+                ? "فاتح وداكن وأسود عميق AMOLED"
+                : "Light, Dark and pure black AMOLED"
+            }
+            onPress={() => router.push("/appearance" as never)}
           />
           <Divider />
           <SettingRow
@@ -468,7 +479,7 @@ export default function SettingsScreen() {
               <Switch
                 value={state.compactLayout}
                 onValueChange={(value) => setPreference("compactLayout", value)}
-                trackColor={{ false: colors.border, true: "#ACAFFF" }}
+                trackColor={{ false: colors.border, true: colors.primary }}
                 thumbColor="#FFFFFF"
               />
             }
@@ -482,7 +493,7 @@ export default function SettingsScreen() {
               <Switch
                 value={state.reduceMotion}
                 onValueChange={(value) => setPreference("reduceMotion", value)}
-                trackColor={{ false: colors.border, true: "#ACAFFF" }}
+                trackColor={{ false: colors.border, true: colors.primary }}
                 thumbColor="#FFFFFF"
               />
             }
@@ -505,7 +516,7 @@ export default function SettingsScreen() {
                 onValueChange={(value) =>
                   setPreference("autoCompressImages", value)
                 }
-                trackColor={{ false: colors.border, true: "#ACAFFF" }}
+                trackColor={{ false: colors.border, true: colors.primary }}
                 thumbColor="#FFFFFF"
               />
             }
@@ -516,6 +527,17 @@ export default function SettingsScreen() {
             title={labels.local}
             subtitle={labels.localSub}
             onPress={() => router.push("/local-network" as never)}
+          />
+          <Divider />
+          <SettingRow
+            icon="bluetooth"
+            title={isRTL ? "مراسلة البلوتوث" : "Bluetooth messaging"}
+            subtitle={
+              isRTL
+                ? "تواصل قريب دون إنترنت على Android"
+                : "Nearby offline messaging on Android"
+            }
+            onPress={() => router.push("/bluetooth-chat" as never)}
           />
         </View>
         <GroupLabel title={labels.services} />
@@ -542,7 +564,7 @@ export default function SettingsScreen() {
                 onValueChange={(value) =>
                   setPreference("notificationsEnabled", value)
                 }
-                trackColor={{ false: colors.border, true: "#ACAFFF" }}
+                trackColor={{ false: colors.border, true: colors.primary }}
                 thumbColor="#FFFFFF"
               />
             }
@@ -571,8 +593,8 @@ export default function SettingsScreen() {
 }
 
 const styles = StyleSheet.create({
-  content: { paddingBottom: 35 },
-  compactContent: { paddingBottom: 18 },
+  content: { paddingBottom: 112 },
+  compactContent: { paddingBottom: 96 },
   profileCard: {
     alignItems: "center",
     gap: 12,
@@ -581,11 +603,11 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     marginBottom: 7,
   },
-  profileName: { fontSize: 15, fontWeight: "900" },
-  profileId: { fontSize: 12, marginTop: 4 },
+  profileName: { fontFamily: SIRAJ_FONTS.displaySemi, fontSize: 15 },
+  profileId: { fontFamily: SIRAJ_FONTS.body, fontSize: 12, marginTop: 4 },
   labelWrap: { marginTop: 20, marginBottom: 8 },
-  groupLabel: { fontSize: 12, fontWeight: "900" },
-  groupDescription: { fontSize: 10, marginTop: 3 },
+  groupLabel: { fontFamily: SIRAJ_FONTS.bodyBold, fontSize: 12 },
+  groupDescription: { fontFamily: SIRAJ_FONTS.body, fontSize: 10.5, marginTop: 3 },
   group: { borderWidth: 1, borderRadius: 19, overflow: "hidden" },
   row: {
     alignItems: "center",
@@ -600,12 +622,13 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  rowTitle: { fontSize: 14, fontWeight: "900" },
-  rowSub: { fontSize: 11, marginTop: 3, lineHeight: 16 },
+  rowTitle: { fontFamily: SIRAJ_FONTS.displaySemi, fontSize: 14 },
+  rowSub: { fontFamily: SIRAJ_FONTS.body, fontSize: 11, marginTop: 3, lineHeight: 16 },
   line: { height: StyleSheet.hairlineWidth },
   safety: {
+    fontFamily: SIRAJ_FONTS.body,
     fontSize: 11,
-    lineHeight: 17,
+    lineHeight: 18,
     marginTop: 23,
     paddingHorizontal: 12,
   },

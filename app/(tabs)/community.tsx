@@ -524,11 +524,16 @@ export default function CommunityScreen() {
   const [hasReachedFeedEnd, setHasReachedFeedEnd] = useState(false);
   const translateX = useRef(new Animated.Value(0)).current;
   const isFeed = section === "feed";
+  const blockedSet = new Set(
+    state.blockedHandles.map((item) => item.toLowerCase()),
+  );
   const friends = state.chats
-    .filter((chat) => !chat.hidden)
+    .filter((chat) => !chat.hidden && !blockedSet.has(chat.handle.toLowerCase()))
     .map((chat) => chat.handle);
   const rankedPosts = rankSocialPosts({
-    posts: state.posts,
+    posts: state.posts.filter(
+      (post) => !blockedSet.has(post.authorHandle.toLowerCase()),
+    ),
     interests: state.feedInterests,
     profileId: state.profile.id,
     friendHandles: friends,
@@ -796,20 +801,49 @@ export default function CommunityScreen() {
           onEndReachedThreshold={0.4}
           ListHeaderComponent={header}
           ListFooterComponent={
-            <FeedFooter
-              loading={isLoadingMore}
-              ended={hasReachedFeedEnd}
-              onCreate={() => router.push("/create-post" as never)}
-            />
+            items.length > 0 ? (
+              <FeedFooter
+                loading={isLoadingMore}
+                ended={hasReachedFeedEnd}
+                onCreate={() => router.push("/create-post" as never)}
+              />
+            ) : null
           }
           ListEmptyComponent={
             <EmptyState
               icon={isFeed ? "dynamic-feed" : "groups"}
-              title={isFeed ? "لا توجد منشورات بعد" : "لا توجد مجتمعات بعد"}
+              title={isFeed ? "مساحتك الاجتماعية جاهزة" : "لا توجد مجتمعات بعد"}
               description={
                 isFeed
-                  ? "انشر أول فكرة أو صورة لتبدأ مساحة من أجلك."
-                  : "أنشئ أول مجتمع ثم أضف حتى ١٠٠٠ عضو."
+                  ? "لا توجد منشورات تجريبية هنا — انشر أول فكرة أو صورة لتبدأ مساحة «من أجلك» الخاصة بك."
+                  : "أنشئ أول مجتمع خاص بك أو لفريقك مع تحكم كامل في العضوية والخصوصية."
+              }
+              action={
+                <Pressable
+                  onPress={() =>
+                    router.push(
+                      (isFeed ? "/create-post" : "/create-group") as never,
+                    )
+                  }
+                  style={{
+                    minHeight: 46,
+                    borderRadius: 14,
+                    backgroundColor: colors.primary,
+                    alignItems: "center",
+                    justifyContent: "center",
+                    paddingHorizontal: 16,
+                  }}
+                >
+                  <Text
+                    style={{
+                      color: colors.primaryInk,
+                      fontWeight: "800",
+                      fontSize: 13,
+                    }}
+                  >
+                    {isFeed ? "إنشاء أول منشور" : "إنشاء أول مجتمع"}
+                  </Text>
+                </Pressable>
               }
             />
           }
@@ -821,7 +855,7 @@ export default function CommunityScreen() {
 
 const styles = StyleSheet.create({
   swipeSurface: { flex: 1 },
-  list: { paddingBottom: 28 },
+  list: { paddingBottom: 112 },
   statusBlock: { marginBottom: 12 },
   statusHeader: { alignItems: "center", gap: 7, marginBottom: 8 },
   statusHeading: { fontSize: 12, fontWeight: "900" },

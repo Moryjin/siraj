@@ -38,7 +38,7 @@ const config: ExpoConfig = {
   owner: "mori12ui",
   name: env.appName,
   slug: env.appSlug,
-  version: "2.0.0",
+  version: "3.0.0",
   orientation: "portrait",
   icon: "./assets/images/icon.png",
   scheme: env.scheme,
@@ -59,7 +59,7 @@ const config: ExpoConfig = {
   },
   android: {
     adaptiveIcon: {
-      backgroundColor: "#E6F4FE",
+      backgroundColor: "#0C1020",
       foregroundImage: "./assets/images/android-icon-foreground.png",
       backgroundImage: "./assets/images/android-icon-background.png",
       monochromeImage: "./assets/images/android-icon-monochrome.png",
@@ -116,7 +116,7 @@ const config: ExpoConfig = {
       "expo-notifications",
       {
         icon: "./assets/images/android-icon-monochrome.png",
-        color: "#5B5CE2",
+        color: "#D97706",
         defaultChannel: "siraj-messages",
       },
     ],
@@ -133,9 +133,9 @@ const config: ExpoConfig = {
         image: "./assets/images/splash-icon.png",
         imageWidth: 200,
         resizeMode: "contain",
-        backgroundColor: "#ffffff",
+        backgroundColor: "#F8F5EE",
         dark: {
-          backgroundColor: "#000000",
+          backgroundColor: "#0C1020",
         },
       },
     ],

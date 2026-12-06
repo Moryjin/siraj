@@ -8,6 +8,7 @@ import { LOCAL_ROOM_CACHE_SUBDIR } from "./local-room-protocol";
 import { EMAIL_CREDENTIAL_KEY, VAULT_PIN_KEY } from "./vault-crypto";
 
 const SIRAJ_STATE_KEY = "siraj.local.state.v1";
+const RUNTIME_SUPABASE_KEY = "siraj.runtime.supabase.v1";
 
 function getSirajFileDirectories(): string[] {
   return [
@@ -28,6 +29,7 @@ function getSirajFileDirectories(): string[] {
 export async function wipeSirajLocalArtifacts() {
   const removals: Promise<unknown>[] = [
     AsyncStorage.removeItem(SIRAJ_STATE_KEY),
+    AsyncStorage.removeItem(RUNTIME_SUPABASE_KEY),
   ];
 
   if (Platform.OS === "web") {
@@ -44,6 +46,7 @@ export async function wipeSirajLocalArtifacts() {
       SecureStore.deleteItemAsync(USER_INFO_KEY),
       SecureStore.deleteItemAsync(VAULT_PIN_KEY),
       SecureStore.deleteItemAsync(EMAIL_CREDENTIAL_KEY),
+      SecureStore.deleteItemAsync(RUNTIME_SUPABASE_KEY),
     );
   }
 

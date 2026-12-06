@@ -2,9 +2,9 @@ import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import { useRouter } from "expo-router";
 import { useMemo, useState } from "react";
 import {
+  Alert,
   FlatList,
   Pressable,
-  ScrollView,
   StyleSheet,
   Text,
   TextInput,
@@ -16,7 +16,7 @@ import { SirajBottomSheet } from "@/components/ui/bottom-sheet";
 import { SpringPressable } from "@/components/ui/spring-pressable";
 import { SIRAJ_FONTS, SIRAJ_RADII } from "@/lib/design-tokens";
 import { type Chat, useSiraj, useSirajColors } from "@/lib/siraj-store";
-import { isSupabaseConfigured } from "@/lib/supabase";
+import { useSupabaseStatus } from "@/lib/supabase";
 
 function ChatRow({
   chat,
@@ -184,16 +184,38 @@ function AssistantShortcut() {
 
 export default function ChatsScreen() {
   const router = useRouter();
-  const { state, t, isRTL, markChatUnread, setChatMuted } = useSiraj();
+  const {
+    state,
+    t,
+    isRTL,
+    markChatUnread,
+    setChatMuted,
+    setChatHidden,
+    deleteChat,
+    openSelfNotes,
+  } = useSiraj();
   const colors = useSirajColors();
+  const { configured: cloudConfigured } = useSupabaseStatus();
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<"all" | "unread" | "muted">("all");
   const [sheetChat, setSheetChat] = useState<Chat | null>(null);
 
+  const blockedSet = useMemo(
+    () => new Set(state.blockedHandles.map((item) => item.toLowerCase())),
+    [state.blockedHandles],
+  );
+
+  const visibleChats = useMemo(
+    () =>
+      state.chats.filter(
+        (chat) => !chat.hidden && !blockedSet.has(chat.handle.toLowerCase()),
+      ),
+    [blockedSet, state.chats],
+  );
+
   const chats = useMemo(
     () =>
-      state.chats.filter((chat) => {
-        if (chat.hidden) return false;
+      visibleChats.filter((chat) => {
         const matchesQuery = `${chat.name} ${chat.handle}`
           .toLowerCase()
           .includes(query.trim().toLowerCase());
@@ -202,39 +224,53 @@ export default function ChatsScreen() {
         if (filter === "muted") return Boolean(chat.muted);
         return true;
       }),
-    [filter, query, state.chats],
+    [filter, query, visibleChats],
   );
+
+  const launchSelfNotes = () => {
+    const notesChat = openSelfNotes();
+    router.push({
+      pathname: "/chat/[id]",
+      params: { id: notesChat.id },
+    } as never);
+  };
 
   const quickShortcuts = [
     {
       id: "lan",
       label: "غرفة LAN",
       icon: "wifi-tethering" as const,
-      route: "/local-network",
       accent: colors.mint,
+      bg: colors.mintSoft,
+      onPress: () => router.push("/local-network" as never),
     },
     {
       id: "bt",
       label: "بلوتوث",
       icon: "bluetooth" as const,
-      route: "/bluetooth-chat",
       accent: colors.primary,
+      bg: colors.primarySoft,
+      onPress: () => router.push("/bluetooth-chat" as never),
+    },
+    {
+      id: "notes",
+      label: "ملاحظاتي",
+      icon: "edit-note" as const,
+      accent: colors.primary,
+      bg: colors.primarySoft,
+      onPress: launchSelfNotes,
     },
     {
       id: "hidden",
-      label: "المساحة الخاصة",
+      label: "المخفية",
       icon: "lock-outline" as const,
-      route: "/hidden-chats",
       accent: colors.text,
-    },
-    {
-      id: "friend",
-      label: "إضافة صديق",
-      icon: "person-add-alt-1" as const,
-      route: "/add-friend",
-      accent: colors.primary,
+      bg: colors.elevated,
+      onPress: () => router.push("/hidden-chats" as never),
     },
   ];
+
+  const isBrandNew = visibleChats.length === 0 && !query.trim() && filter === "all";
 
   return (
     <AppScreen padded={false}>
@@ -248,11 +284,107 @@ export default function ChatsScreen() {
         )}
         ListEmptyComponent={
           <View style={{ paddingHorizontal: 18 }}>
-            <EmptyState
-              icon="forum"
-              title="لا توجد محادثات مطابقة"
-              description="جرّب إزالة الفلتر أو أضف صديقاً جديداً عبر معرّف سراج أو افتح غرفة LAN محلية."
-            />
+            {isBrandNew ? (
+              <EmptyState
+                icon="flare"
+                title="مساحتك النظيفة جاهزة"
+                description="سراج خالٍ تماماً من البيانات التجريبية. ابدأ محادثة حقيقية عبر معرّف سراج، أو افتح غرفة LAN بدون إنترنت، أو دوّن ملاحظاتك الشخصية على جهازك."
+                action={
+                  <>
+                    <SpringPressable
+                      onPress={() => router.push("/add-friend" as never)}
+                      haptic="medium"
+                      style={[
+                        styles.emptyPrimaryBtn,
+                        {
+                          backgroundColor: colors.primary,
+                          flexDirection: isRTL ? "row-reverse" : "row",
+                        },
+                      ]}
+                    >
+                      <MaterialIcons
+                        name="person-add-alt-1"
+                        size={18}
+                        color={colors.primaryInk}
+                      />
+                      <Text
+                        style={[
+                          styles.emptyPrimaryText,
+                          { color: colors.primaryInk },
+                        ]}
+                      >
+                        إضافة صديق بمعرّف سراج
+                      </Text>
+                    </SpringPressable>
+                    <View
+                      style={[
+                        styles.emptySecondaryRow,
+                        { flexDirection: isRTL ? "row-reverse" : "row" },
+                      ]}
+                    >
+                      <SpringPressable
+                        containerStyle={{ flex: 1 }}
+                        onPress={() => router.push("/local-network" as never)}
+                        style={[
+                          styles.emptySecondaryBtn,
+                          {
+                            backgroundColor: colors.elevated,
+                            borderColor: colors.border,
+                            flexDirection: isRTL ? "row-reverse" : "row",
+                          },
+                        ]}
+                      >
+                        <MaterialIcons
+                          name="wifi-tethering"
+                          size={17}
+                          color={colors.mint}
+                        />
+                        <Text
+                          style={[
+                            styles.emptySecondaryText,
+                            { color: colors.text },
+                          ]}
+                        >
+                          غرفة LAN
+                        </Text>
+                      </SpringPressable>
+                      <SpringPressable
+                        containerStyle={{ flex: 1 }}
+                        onPress={launchSelfNotes}
+                        style={[
+                          styles.emptySecondaryBtn,
+                          {
+                            backgroundColor: colors.elevated,
+                            borderColor: colors.border,
+                            flexDirection: isRTL ? "row-reverse" : "row",
+                          },
+                        ]}
+                      >
+                        <MaterialIcons
+                          name="edit-note"
+                          size={18}
+                          color={colors.primary}
+                        />
+                        <Text
+                          style={[
+                            styles.emptySecondaryText,
+                            { color: colors.text },
+                          ]}
+                        >
+                          دفتر ملاحظاتي
+                        </Text>
+                      </SpringPressable>
+                    </View>
+                  </>
+                }
+              />
+            ) : (
+              <EmptyState
+                icon="search-off"
+                title="لا توجد محادثات مطابقة"
+                description="جرّب إزالة نص البحث أو تبديل الفلتر إلى الكل لعرض محادثاتك."
+              />
+            )}
           </View>
         }
         ListHeaderComponent={
@@ -270,7 +402,9 @@ export default function ChatsScreen() {
                     { color: colors.primary, textAlign: isRTL ? "right" : "left" },
                   ]}
                 >
-                  {isSupabaseConfigured ? "سراج · مزامنة فورية" : "سراج · مساحتك الخاصة"}
+                  {cloudConfigured
+                    ? "سراج · مزامنة سحابية نشطة"
+                    : "سراج · تطبيق مستقل على جهازك"}
                 </Text>
                 <Text
                   style={[
@@ -300,34 +434,46 @@ export default function ChatsScreen() {
               </View>
             </View>
 
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={[
-                styles.quickStrip,
+            <View
+              style={[
+                styles.quickDock,
                 { flexDirection: isRTL ? "row-reverse" : "row" },
               ]}
             >
               {quickShortcuts.map((item) => (
                 <SpringPressable
                   key={item.id}
-                  onPress={() => router.push(item.route as never)}
+                  containerStyle={styles.quickDockSlot}
+                  onPress={item.onPress}
                   style={[
-                    styles.quickChip,
+                    styles.quickDockItem,
                     {
                       backgroundColor: colors.surface,
                       borderColor: colors.border,
-                      flexDirection: isRTL ? "row-reverse" : "row",
                     },
                   ]}
                 >
-                  <MaterialIcons name={item.icon} size={17} color={item.accent} />
-                  <Text style={[styles.quickChipText, { color: colors.text }]}>
+                  <View
+                    style={[
+                      styles.quickDockIcon,
+                      { backgroundColor: item.bg },
+                    ]}
+                  >
+                    <MaterialIcons
+                      name={item.icon}
+                      size={18}
+                      color={item.accent}
+                    />
+                  </View>
+                  <Text
+                    numberOfLines={1}
+                    style={[styles.quickDockText, { color: colors.text }]}
+                  >
                     {item.label}
                   </Text>
                 </SpringPressable>
               ))}
-            </ScrollView>
+            </View>
 
             <AssistantShortcut />
 
@@ -402,7 +548,7 @@ export default function ChatsScreen() {
               ]}
             >
               <Text style={[styles.subHeaderTitle, { color: colors.text }]}>
-                {query ? "نتائج البحث" : "أحدث المحادثات"}
+                {query ? "نتائج البحث" : "المحادثات"}
               </Text>
               <StatusPill text={`${chats.length} نشطة`} tone="mint" />
             </View>
@@ -415,6 +561,10 @@ export default function ChatsScreen() {
         accessibilityLabel={t("newMessage")}
         onPress={() => router.push("/add-friend" as never)}
         haptic="medium"
+        containerStyle={[
+          styles.fabWrap,
+          isRTL ? { left: 20 } : { right: 20 },
+        ]}
         style={[styles.fab, { backgroundColor: colors.primary }]}
       >
         <MaterialIcons name="edit" size={23} color={colors.primaryInk} />
@@ -446,10 +596,39 @@ export default function ChatsScreen() {
                   onPress: () => setChatMuted(sheetChat.id, !sheetChat.muted),
                 },
                 {
+                  id: "hide",
+                  label: "نقل إلى المساحة الخاصة",
+                  subtitle: "تُخفى خلف رمز القفل المحلي",
+                  icon: "lock-outline",
+                  onPress: () => setChatHidden(sheetChat.id, true),
+                },
+                {
                   id: "unread",
                   label: "تعليم كغير مقروءة",
                   icon: "mark-email-unread",
                   onPress: () => markChatUnread(sheetChat.id),
+                },
+                {
+                  id: "delete",
+                  label: "حذف المحادثة من الجهاز",
+                  icon: "delete-outline",
+                  tone: "danger",
+                  onPress: () => {
+                    const targetId = sheetChat.id;
+                    const targetName = sheetChat.name;
+                    Alert.alert(
+                      "حذف المحادثة",
+                      `هل تريد حذف محادثة "${targetName}" نهائياً من هذا الجهاز؟`,
+                      [
+                        { text: "إلغاء", style: "cancel" },
+                        {
+                          text: "حذف",
+                          style: "destructive",
+                          onPress: () => deleteChat(targetId),
+                        },
+                      ],
+                    );
+                  },
                 },
               ]
             : []
@@ -461,7 +640,7 @@ export default function ChatsScreen() {
 
 const styles = StyleSheet.create({
   listContent: {
-    paddingBottom: 110,
+    paddingBottom: 112,
   },
   headerBlock: {
     paddingHorizontal: 18,
@@ -485,21 +664,37 @@ const styles = StyleSheet.create({
   headerActions: {
     gap: 8,
   },
-  quickStrip: {
+  quickDock: {
+    width: "100%",
     gap: 8,
-    paddingBottom: 14,
+    marginBottom: 14,
   },
-  quickChip: {
+  quickDockSlot: {
+    flex: 1,
+    minWidth: 0,
+  },
+  quickDockItem: {
+    width: "100%",
     alignItems: "center",
-    gap: 7,
-    paddingHorizontal: 13,
-    paddingVertical: 9,
-    borderRadius: 14,
+    justifyContent: "center",
+    paddingVertical: 10,
+    paddingHorizontal: 4,
+    borderRadius: 16,
     borderWidth: 1,
+    gap: 6,
   },
-  quickChipText: {
-    fontFamily: SIRAJ_FONTS.bodySemi,
-    fontSize: 12,
+  quickDockIcon: {
+    width: 34,
+    height: 34,
+    borderRadius: 12,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  quickDockText: {
+    fontFamily: SIRAJ_FONTS.bodyBold,
+    fontSize: 11,
+    textAlign: "center",
+    includeFontPadding: false,
   },
   assistantCard: {
     alignItems: "center",
@@ -634,10 +829,42 @@ const styles = StyleSheet.create({
     fontSize: 11,
     includeFontPadding: false,
   },
-  fab: {
+  emptyPrimaryBtn: {
+    width: "100%",
+    minHeight: 48,
+    borderRadius: 15,
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+    paddingHorizontal: 16,
+  },
+  emptyPrimaryText: {
+    fontFamily: SIRAJ_FONTS.displaySemi,
+    fontSize: 13.5,
+  },
+  emptySecondaryRow: {
+    width: "100%",
+    gap: 8,
+  },
+  emptySecondaryBtn: {
+    width: "100%",
+    minHeight: 44,
+    borderRadius: 14,
+    borderWidth: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+    paddingHorizontal: 10,
+  },
+  emptySecondaryText: {
+    fontFamily: SIRAJ_FONTS.bodyBold,
+    fontSize: 12,
+  },
+  fabWrap: {
     position: "absolute",
     bottom: 20,
-    left: 20,
+  },
+  fab: {
     width: 56,
     height: 56,
     borderRadius: 20,

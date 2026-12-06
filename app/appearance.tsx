@@ -1,8 +1,10 @@
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import { useRouter } from "expo-router";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 
 import { AppScreen, IconTap, SectionTitle } from "@/components/siraj";
+import { SpringPressable } from "@/components/ui/spring-pressable";
+import { SIRAJ_FONTS } from "@/lib/design-tokens";
 import { AppTheme, useSiraj, useSirajColors } from "@/lib/siraj-store";
 
 const themes: {
@@ -13,21 +15,21 @@ const themes: {
 }[] = [
   {
     id: "light",
-    title: "فاتح",
-    description: "ألوان هادئة للاستخدام اليومي",
-    colors: ["#F7F8FC", "#FFFFFF", "#5B5CE2"],
+    title: "الورق الدافئ · فاتح",
+    description: "خلفية ورقية هادئة مع توهج سراج العنبري للاستخدام اليومي",
+    colors: ["#F8F5EE", "#FFFFFF", "#D97706"],
   },
   {
     id: "dark",
-    title: "داكن",
-    description: "تباين مريح في الإضاءة المنخفضة",
-    colors: ["#111827", "#1B2433", "#8586FF"],
+    title: "سماء منتصف الليل · داكن",
+    description: "تباين عميق ومريح للعين في الإضاءة المنخفضة",
+    colors: ["#0C1020", "#141A30", "#F59E0B"],
   },
   {
     id: "amoled",
     title: "أسود عميق AMOLED",
-    description: "خلفيات سوداء خالصة لشاشات AMOLED وOLED",
-    colors: ["#000000", "#121212", "#A5A6FF"],
+    description: "خلفيات سوداء خالصة لشاشات OLED وAMOLED",
+    colors: ["#000000", "#0F1322", "#F59E0B"],
   },
 ];
 
@@ -50,7 +52,7 @@ export default function AppearanceScreen() {
         </Text>
         <View style={{ width: 42 }} />
       </View>
-      <SectionTitle eyebrow="DISPLAY" title="اختيار المظهر" />
+      <SectionTitle eyebrow="هوية سراج" title="اختيار المظهر" />
       <Text
         style={[
           styles.intro,
@@ -64,15 +66,14 @@ export default function AppearanceScreen() {
         {themes.map((option) => {
           const selected = state.theme === option.id;
           return (
-            <Pressable
+            <SpringPressable
               key={option.id}
               onPress={() => setTheme(option.id)}
-              style={({ pressed }) => [
+              style={[
                 styles.option,
                 {
                   backgroundColor: colors.surface,
                   borderColor: selected ? colors.primary : colors.border,
-                  opacity: pressed ? 0.76 : 1,
                   flexDirection: isRTL ? "row-reverse" : "row",
                 },
               ]}
@@ -125,7 +126,7 @@ export default function AppearanceScreen() {
                 size={23}
                 color={selected ? colors.primary : colors.muted}
               />
-            </Pressable>
+            </SpringPressable>
           );
         })}
       </View>
@@ -133,9 +134,8 @@ export default function AppearanceScreen() {
         style={[
           styles.tip,
           {
-            backgroundColor:
-              state.theme === "amoled" ? "#121212" : colors.elevated,
-            borderColor: state.theme === "amoled" ? "#252525" : colors.border,
+            backgroundColor: colors.elevated,
+            borderColor: colors.border,
             flexDirection: isRTL ? "row-reverse" : "row",
           },
         ]}
@@ -151,8 +151,8 @@ export default function AppearanceScreen() {
             { color: colors.muted, textAlign: isRTL ? "right" : "left" },
           ]}
         >
-          الوضع الأسود العميق يُظهر الخلفيات بالأسود الخالص، لكنه لا يغيّر سطوع
-          الشاشة الذي تضبطه من جهازك.
+          الوضع الأسود العميق يُظهر الخلفيات بالأسود الخالص ويحافظ على سطوع نص
+          سراج وتوهجه العنبري المريح.
         </Text>
       </View>
     </AppScreen>
@@ -165,8 +165,14 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     paddingTop: 10,
   },
-  title: { fontSize: 18, fontWeight: "900" },
-  intro: { fontSize: 11, lineHeight: 18, marginTop: -9, marginBottom: 18 },
+  title: { fontFamily: SIRAJ_FONTS.displaySemi, fontSize: 18 },
+  intro: {
+    fontFamily: SIRAJ_FONTS.body,
+    fontSize: 12,
+    lineHeight: 19,
+    marginTop: -9,
+    marginBottom: 18,
+  },
   list: { gap: 11 },
   option: {
     minHeight: 86,
@@ -176,19 +182,36 @@ const styles = StyleSheet.create({
     borderWidth: 1.5,
     borderRadius: 19,
   },
-  preview: { width: 52, height: 60, borderRadius: 13, padding: 6 },
+  preview: {
+    width: 52,
+    height: 60,
+    borderRadius: 13,
+    padding: 6,
+    borderWidth: 1,
+    borderColor: "rgba(128,128,128,0.18)",
+  },
   previewTop: { height: 10, borderRadius: 5, opacity: 0.92 },
   previewLine: { height: 7, borderRadius: 4, marginTop: 12, width: "100%" },
   previewLineShort: { height: 7, borderRadius: 4, marginTop: 5, width: "62%" },
-  optionTitle: { fontSize: 13, fontWeight: "900" },
-  optionDescription: { fontSize: 10, lineHeight: 15, marginTop: 3 },
+  optionTitle: { fontFamily: SIRAJ_FONTS.displaySemi, fontSize: 13.5 },
+  optionDescription: {
+    fontFamily: SIRAJ_FONTS.body,
+    fontSize: 11,
+    lineHeight: 16,
+    marginTop: 3,
+  },
   tip: {
     alignItems: "center",
     gap: 8,
     borderWidth: 1,
     borderRadius: 16,
-    padding: 12,
+    padding: 13,
     marginTop: 20,
   },
-  tipText: { flex: 1, fontSize: 10, lineHeight: 16 },
+  tipText: {
+    flex: 1,
+    fontFamily: SIRAJ_FONTS.body,
+    fontSize: 11,
+    lineHeight: 17,
+  },
 });

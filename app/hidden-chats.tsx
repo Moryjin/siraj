@@ -1,17 +1,18 @@
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
+import { useRouter } from "expo-router";
 import { useState } from "react";
 import {
   Alert,
   FlatList,
-  Pressable,
   StyleSheet,
   Text,
   TextInput,
   View,
 } from "react-native";
-import { useRouter } from "expo-router";
 
-import { AppScreen, Avatar, IconTap } from "@/components/siraj";
+import { AppScreen, Avatar, EmptyState, IconTap } from "@/components/siraj";
+import { SpringPressable } from "@/components/ui/spring-pressable";
+import { SIRAJ_FONTS, SIRAJ_RADII } from "@/lib/design-tokens";
 import {
   hasVaultPin,
   vaultPinLockout,
@@ -21,7 +22,7 @@ import { useSiraj, useSirajColors } from "@/lib/siraj-store";
 
 export default function HiddenChatsScreen() {
   const router = useRouter();
-  const { state, isRTL } = useSiraj();
+  const { state, isRTL, setChatHidden } = useSiraj();
   const colors = useSirajColors();
   const [pin, setPin] = useState("");
   const [unlocked, setUnlocked] = useState(false);
@@ -92,7 +93,7 @@ export default function HiddenChatsScreen() {
           ]}
         >
           <View style={[styles.lockIcon, { backgroundColor: colors.primary }]}>
-            <MaterialIcons name="lock" size={30} color="#FFFFFF" />
+            <MaterialIcons name="lock" size={30} color={colors.primaryInk} />
           </View>
           <Text style={[styles.lockTitle, { color: colors.text }]}>
             أدخل رمز القفل
@@ -113,17 +114,18 @@ export default function HiddenChatsScreen() {
               styles.pin,
               { backgroundColor: colors.elevated, color: colors.text },
             ]}
-            onSubmitEditing={unlock}
+            onSubmitEditing={() => void unlock()}
           />
-          <Pressable
-            onPress={unlock}
-            style={({ pressed }) => [
-              styles.unlock,
-              { backgroundColor: colors.primary, opacity: pressed ? 0.8 : 1 },
-            ]}
+          <SpringPressable
+            onPress={() => void unlock()}
+            haptic="medium"
+            containerStyle={{ width: "100%" }}
+            style={[styles.unlock, { backgroundColor: colors.primary }]}
           >
-            <Text style={styles.unlockText}>فتح المساحة</Text>
-          </Pressable>
+            <Text style={[styles.unlockText, { color: colors.primaryInk }]}>
+              فتح المساحة
+            </Text>
+          </SpringPressable>
         </View>
       </AppScreen>
     );
@@ -148,8 +150,15 @@ export default function HiddenChatsScreen() {
         style={{ marginTop: 20 }}
         data={hidden}
         keyExtractor={(chat) => chat.id}
+        ListEmptyComponent={
+          <EmptyState
+            icon="lock-open"
+            title="لا توجد محادثات مخفية حالياً"
+            description="لإخفاء أي محادثة هنا، اضغط مطولاً عليها في قائمة المحادثات ثم اختر «نقل إلى المساحة الخاصة»."
+          />
+        }
         renderItem={({ item }) => (
-          <Pressable
+          <SpringPressable
             onPress={() =>
               router.push({
                 pathname: "/chat/[id]",
@@ -176,6 +185,7 @@ export default function HiddenChatsScreen() {
                 {item.name}
               </Text>
               <Text
+                numberOfLines={1}
                 style={[
                   styles.hiddenSub,
                   { color: colors.muted, textAlign: isRTL ? "right" : "left" },
@@ -184,8 +194,17 @@ export default function HiddenChatsScreen() {
                 {item.lastMessage}
               </Text>
             </View>
-            <MaterialIcons name="lock" size={19} color={colors.primary} />
-          </Pressable>
+            <SpringPressable
+              accessibilityLabel="إخراج من المساحة الخاصة"
+              onPress={() => setChatHidden(item.id, false)}
+              style={[
+                styles.unhideBtn,
+                { backgroundColor: colors.elevated, borderColor: colors.border },
+              ]}
+            >
+              <MaterialIcons name="visibility" size={17} color={colors.primary} />
+            </SpringPressable>
+          </SpringPressable>
         )}
       />
     </AppScreen>
@@ -198,13 +217,13 @@ const styles = StyleSheet.create({
     alignItems: "center",
     paddingTop: 10,
   },
-  title: { fontSize: 18, fontWeight: "900" },
+  title: { fontFamily: SIRAJ_FONTS.displaySemi, fontSize: 18 },
   lockCard: {
     borderWidth: 1,
-    borderRadius: 25,
+    borderRadius: SIRAJ_RADII.card,
     padding: 24,
     alignItems: "center",
-    marginTop: 70,
+    marginTop: 56,
   },
   lockIcon: {
     width: 64,
@@ -214,15 +233,21 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     marginBottom: 15,
   },
-  lockTitle: { fontSize: 20, fontWeight: "900" },
-  lockSub: { fontSize: 12, textAlign: "center", lineHeight: 18, marginTop: 8 },
+  lockTitle: { fontFamily: SIRAJ_FONTS.display, fontSize: 20 },
+  lockSub: {
+    fontFamily: SIRAJ_FONTS.body,
+    fontSize: 12.5,
+    textAlign: "center",
+    lineHeight: 19,
+    marginTop: 8,
+  },
   pin: {
     width: "100%",
     height: 52,
     borderRadius: 15,
     marginTop: 19,
     fontSize: 19,
-    fontWeight: "900",
+    fontFamily: SIRAJ_FONTS.display,
     letterSpacing: 7,
     textAlign: "center",
   },
@@ -232,9 +257,9 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     justifyContent: "center",
     alignItems: "center",
-    marginTop: 10,
+    marginTop: 12,
   },
-  unlockText: { color: "#FFFFFF", fontWeight: "900" },
+  unlockText: { fontFamily: SIRAJ_FONTS.displaySemi, fontSize: 14 },
   hiddenRow: {
     borderWidth: 1,
     borderRadius: 18,
@@ -243,6 +268,14 @@ const styles = StyleSheet.create({
     gap: 11,
     marginBottom: 10,
   },
-  hiddenName: { fontWeight: "900", fontSize: 14 },
-  hiddenSub: { fontSize: 11, marginTop: 4 },
+  hiddenName: { fontFamily: SIRAJ_FONTS.displaySemi, fontSize: 14.5 },
+  hiddenSub: { fontFamily: SIRAJ_FONTS.body, fontSize: 11.5, marginTop: 3 },
+  unhideBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: 12,
+    borderWidth: 1,
+    alignItems: "center",
+    justifyContent: "center",
+  },
 });

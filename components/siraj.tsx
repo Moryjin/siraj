@@ -15,7 +15,6 @@ export function AppScreen({
   padded?: boolean;
 }) {
   const colors = useSirajColors();
-  const { isRTL } = useSiraj();
   return (
     <SafeAreaView
       style={[
@@ -23,7 +22,7 @@ export function AppScreen({
         {
           backgroundColor: colors.background,
           paddingHorizontal: padded ? SIRAJ_SPACING.screenX : 0,
-          direction: isRTL ? "rtl" : "ltr",
+          direction: "ltr",
         },
       ]}
       edges={["top", "left", "right"]}
@@ -220,10 +219,12 @@ export function EmptyState({
   icon,
   title,
   description,
+  action,
 }: {
   icon: keyof typeof MaterialIcons.glyphMap;
   title: string;
   description: string;
+  action?: ReactNode;
 }) {
   const colors = useSirajColors();
   return (
@@ -240,6 +241,7 @@ export function EmptyState({
       <Text style={[styles.emptyDescription, { color: colors.muted }]}>
         {description}
       </Text>
+      {action ? <View style={styles.emptyAction}>{action}</View> : null}
     </View>
   );
 }
@@ -312,5 +314,10 @@ const styles = StyleSheet.create({
     textAlign: "center",
     lineHeight: 21,
     fontSize: 13,
+  },
+  emptyAction: {
+    width: "100%",
+    marginTop: 18,
+    gap: 9,
   },
 });

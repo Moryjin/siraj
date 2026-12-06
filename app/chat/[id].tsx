@@ -30,7 +30,7 @@ import {
   protectedCopyNotice,
 } from "@/lib/conversation-privacy";
 import { SIRAJ_FONTS } from "@/lib/design-tokens";
-import { isSupabaseConfigured, supabase } from "@/lib/supabase";
+import { useSupabaseStatus } from "@/lib/supabase";
 import { createRealtimeMessagingService } from "@/lib/realtime-sync";
 import { createChatCoreBinding } from "@/lib/siraj-core-bridge";
 import { type ChatMessage, useSiraj, useSirajColors } from "@/lib/siraj-store";
@@ -47,18 +47,24 @@ export default function ChatScreen() {
     toggleMessageSaved,
     toggleMessagePinned,
     setChatMuted,
+    setChatHidden,
     markChatUnread,
     markChatRead,
     setChatDisappearingSeconds,
+    blockHandle,
     isRTL,
   } = useSiraj();
   const colors = useSirajColors();
+  const { configured: cloudConfigured, client } = useSupabaseStatus();
   const chat = useMemo(
     () => state.chats.find((item) => item.id === id),
     [id, state.chats],
   );
 
-  const realtime = useMemo(() => createRealtimeMessagingService(supabase), []);
+  const realtime = useMemo(
+    () => createRealtimeMessagingService(client),
+    [client],
+  );
 
   const [text, setText] = useState("");
   const [selectedMessage, setSelectedMessage] = useState<ChatMessage>();
@@ -184,7 +190,7 @@ export default function ChatScreen() {
         <ChatHeader
           chat={chat}
           typing={text.trim().length > 0}
-          realtimeConnected={isSupabaseConfigured}
+          realtimeConnected={cloudConfigured}
           onBack={() => router.back()}
           onOpenProfile={() => router.push("/profile" as never)}
           onAudioCall={() => launchCall("audio")}
@@ -335,11 +341,36 @@ export default function ChatScreen() {
                 ),
             },
             {
+              id: "hide",
+              label: chat.hidden
+                ? "إخراج من المساحة الخاصة"
+                : "نقل إلى المساحة الخاصة",
+              icon: chat.hidden ? "visibility" : "lock-outline",
+              onPress: () => {
+                setChatHidden(chat.id, !chat.hidden);
+                if (!chat.hidden) router.back();
+              },
+            },
+            {
               id: "saved",
               label: "عرض الرسائل المحفوظة",
               icon: "bookmark-outline",
               onPress: () => router.push("/saved-messages" as never),
             },
+            ...(chat.id !== "siraj-self-notes"
+              ? [
+                  {
+                    id: "block",
+                    label: `حظر ${chat.handle}`,
+                    icon: "block" as const,
+                    tone: "danger" as const,
+                    onPress: () => {
+                      blockHandle(chat.handle);
+                      router.back();
+                    },
+                  },
+                ]
+              : []),
           ]}
         />
       </KeyboardAvoidingView>

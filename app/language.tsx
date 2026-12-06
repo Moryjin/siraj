@@ -23,7 +23,6 @@ export default function LanguageScreen() {
         <View style={{ width: 42 }} />
       </View>
       <ScrollView
-        style={{ direction: isRTL ? "rtl" : "ltr" }}
         contentContainerStyle={styles.content}
       >
         {languageOptions.map((language) => {
@@ -35,7 +34,7 @@ export default function LanguageScreen() {
               style={({ pressed }) => [
                 styles.row,
                 {
-                  backgroundColor: selected ? "#ECEBFF" : colors.surface,
+                  backgroundColor: selected ? colors.primarySoft : colors.surface,
                   borderColor: selected ? colors.primary : colors.border,
                   opacity: pressed ? 0.75 : 1,
                   flexDirection: language.rtl ? "row-reverse" : "row",

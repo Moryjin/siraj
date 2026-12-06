@@ -9,7 +9,7 @@
 
   <p>
     <a href="https://github.com/Moryjin/siraj/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/Moryjin/siraj/ci.yml?branch=main&label=CI&style=flat-square" alt="CI Status" /></a>
-    <a href="https://github.com/Moryjin/siraj/releases/latest"><img src="https://img.shields.io/badge/Android%20APK-v2.0.0-d97706?style=flat-square&logo=android&logoColor=white" alt="Download Android APK" /></a>
+    <a href="https://github.com/Moryjin/siraj/releases/latest"><img src="https://img.shields.io/badge/Android%20APK-v3.0.0-d97706?style=flat-square&logo=android&logoColor=white" alt="Download Android APK" /></a>
     <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-0f766e?style=flat-square" alt="MIT License" /></a>
     <img src="https://img.shields.io/badge/Expo-SDK%2054-141933?style=flat-square&logo=expo&logoColor=white" alt="Expo SDK 54" />
     <img src="https://img.shields.io/badge/TypeScript-5.9-3178c6?style=flat-square&logo=typescript&logoColor=white" alt="TypeScript" />
@@ -62,7 +62,7 @@
 
 ```mermaid
 flowchart LR
-    App["Siraj v2.0 App<br/>Lantern &amp; Proof · Reanimated 4 · RTL"] --> Core["siraj-core<br/>Envelopes · Identity · Policies · Audit"]
+    App["Siraj v3.0 Standalone<br/>Lantern &amp; Proof · QR · Local Backup · RTL"] --> Core["siraj-core<br/>Envelopes · Identity · Policies · Audit"]
     App --> Local["Offline Transport<br/>LAN TCP Rooms &amp; Android Bluetooth"]
     App --> Vault["Local Security<br/>Salted Vault · PIN Lockout · Wipe"]
     App -. "Live Sync (Optional)" .-> Supa["Supabase Realtime + RLS<br/>Profiles · Conversations · Messages"]
