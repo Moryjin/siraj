@@ -28,6 +28,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Block
 import androidx.compose.material.icons.rounded.DeleteForever
+import androidx.compose.material.icons.rounded.Devices
 import androidx.compose.material.icons.rounded.FileDownload
 import androidx.compose.material.icons.rounded.FileUpload
 import androidx.compose.material.icons.rounded.Flag
@@ -46,6 +47,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -530,7 +532,13 @@ fun DataBackupScreen(
     val palette = LocalSirajPalette.current
     val context = LocalContext.current
     val state by vm.state.collectAsState()
+    val cloudSignedIn by vm.cloudSignedIn.collectAsState()
+    val devices by vm.registeredDevices.collectAsState()
     val stats = LocalBackupEngine.computeStats(state)
+
+    LaunchedEffect(cloudSignedIn) {
+        if (cloudSignedIn) vm.registerAndRefreshDevices()
+    }
 
     var feedback by remember { mutableStateOf("") }
     var customUrl by remember { mutableStateOf(vm.cloud.activeEndpoint().first) }
@@ -750,6 +758,80 @@ fun DataBackupScreen(
                 }
             }
 
+            if (cloudSignedIn) {
+                Surface(
+                    shape = RoundedCornerShape(20.dp),
+                    color = palette.surface,
+                    border = BorderStroke(1.dp, palette.border),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Icon(Icons.Rounded.Devices, contentDescription = null, tint = palette.primary)
+                                Text("الأجهزة والجلسات النشطة", style = MaterialTheme.typography.titleMedium, color = palette.text)
+                            }
+                            StatusChip(text = "${devices.size.coerceAtLeast(1)} جهاز", mint = true)
+                        }
+
+                        devices.forEach { dev ->
+                            Surface(
+                                shape = RoundedCornerShape(14.dp),
+                                color = palette.elevated,
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                ) {
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = if (dev.isCurrentDevice) "${dev.deviceName} (هذا الجهاز)" else dev.deviceName,
+                                            style = MaterialTheme.typography.labelLarge,
+                                            color = palette.text,
+                                        )
+                                        Text(
+                                            text = "v${dev.appVersion} · آخر نشاط: ${dev.lastSeenAtLabel}",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = palette.muted,
+                                        )
+                                    }
+                                    if (!dev.isCurrentDevice) {
+                                        OutlinedButton(
+                                            onClick = {
+                                                vm.revokeRegisteredDevice(dev.deviceId)
+                                                feedback = "تم إلغاء جلسة الجهاز ${dev.deviceName}."
+                                            },
+                                            border = BorderStroke(1.dp, palette.danger),
+                                            shape = RoundedCornerShape(10.dp),
+                                        ) {
+                                            Text("إنهاء", color = palette.danger, style = MaterialTheme.typography.labelSmall)
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        OutlinedButton(
+                            onClick = {
+                                vm.signOutAllCloudDevices()
+                                feedback = "تم تسجيل الخروج من جميع الأجهزة النشطة."
+                            },
+                            shape = RoundedCornerShape(12.dp),
+                            border = BorderStroke(1.dp, palette.primary),
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Text("تسجيل الخروج من جميع الأجهزة", color = palette.primary, style = MaterialTheme.typography.labelMedium)
+                        }
+                    }
+                }
+            }
+
             Surface(
                 shape = RoundedCornerShape(20.dp),
                 color = palette.dangerSoft,
@@ -776,12 +858,12 @@ fun DataBackupScreen(
                     )
                     Button(
                         enabled = wipePhrase.trim() == "امسح سراج",
-                        onClick = { vm.emergencyWipeAll(onWiped) },
+                        onClick = { vm.deleteAccountAndWipe(onWiped) },
                         shape = RoundedCornerShape(13.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = palette.danger),
                         modifier = Modifier.fillMaxWidth(),
                     ) {
-                        Text("تنفيذ المسح النهائي الآن")
+                        Text("مسح الحساب والبيانات نهائياً الآن")
                     }
                 }
             }

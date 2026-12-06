@@ -2,7 +2,9 @@ package com.app.sirajmessenger.data.cloud
 
 import com.app.sirajmessenger.data.local.SirajStorage
 import com.app.sirajmessenger.data.model.ChatMessage
+import com.app.sirajmessenger.data.model.RegisteredDevice
 import com.app.sirajmessenger.data.model.isUuid
+import java.net.URLEncoder
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.delay
@@ -72,6 +74,13 @@ sealed class CloudAuthResult {
     data class Error(val message: String) : CloudAuthResult()
 }
 
+sealed class RealtimeConversationEvent {
+    data class MessageInserted(val message: ChatMessage) : RealtimeConversationEvent()
+    data class MessageUpdated(val message: ChatMessage) : RealtimeConversationEvent()
+    data class MessageDeleted(val messageId: String) : RealtimeConversationEvent()
+    data class PeerTyping(val isTyping: Boolean) : RealtimeConversationEvent()
+}
+
 object CloudErrorTranslator {
     fun translate(raw: String): String {
         val msg = raw.lowercase(Locale.ROOT)
@@ -106,6 +115,11 @@ class SirajCloudClient(private val storage: SirajStorage) {
         .readTimeout(20, TimeUnit.SECONDS)
         .writeTimeout(20, TimeUnit.SECONDS)
         .build()
+
+    @Volatile
+    private var liveSocket: WebSocket? = null
+    @Volatile
+    private var liveTopic: String? = null
 
     fun activeEndpoint(): Pair<String, String> =
         storage.loadCustomSupabaseConfig() ?: (DEFAULT_SUPABASE_URL to DEFAULT_SUPABASE_KEY)
@@ -147,6 +161,24 @@ class SirajCloudClient(private val storage: SirajStorage) {
             reqBuilder.header("Prefer", "return=representation")
         }
         http.newCall(reqBuilder.build()).execute().use { resp ->
+            return resp.code to (resp.body?.string().orEmpty())
+        }
+    }
+
+    private fun patchJson(
+        path: String,
+        payload: JsonObject,
+        bearer: String,
+    ): Pair<Int, String> {
+        val (baseUrl, apiKey) = activeEndpoint()
+        val req = Request.Builder()
+            .url("$baseUrl$path")
+            .header("apikey", apiKey)
+            .header("Authorization", "Bearer $bearer")
+            .header("Content-Type", "application/json")
+            .patch(payload.toString().toRequestBody(jsonMedia))
+            .build()
+        http.newCall(req).execute().use { resp ->
             return resp.code to (resp.body?.string().orEmpty())
         }
     }
@@ -337,6 +369,82 @@ class SirajCloudClient(private val storage: SirajStorage) {
         storage.clearCloudSession()
     }
 
+    suspend fun signOutAllDevices(): Result<Unit> = withContext(Dispatchers.IO) {
+        runCatching {
+            val token = storage.loadCloudSession()?.accessToken
+            if (!token.isNullOrBlank()) {
+                postJson("/auth/v1/logout?scope=global", buildJsonObject {}, bearer = token)
+            }
+            storage.clearCloudSession()
+        }
+    }
+
+    suspend fun registerCurrentDevice(deviceName: String, appVersion: String = "5.1.0"): Result<Unit> =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                val payload = buildJsonObject {
+                    put("p_device_id", storage.getOrCreateDeviceId())
+                    put("p_device_name", deviceName.ifBlank { "Android Device" })
+                    put("p_platform", "android")
+                    put("p_app_version", appVersion)
+                }
+                withValidAuth { session ->
+                    val (code, _) = postJson("/rest/v1/rpc/register_my_device", payload, bearer = session.accessToken)
+                    code to (code in 200..299)
+                }
+                Unit
+            }
+        }
+
+    suspend fun listMyDevices(): List<RegisteredDevice> = withContext(Dispatchers.IO) {
+        val myDeviceId = storage.getOrCreateDeviceId()
+        withValidAuth { session ->
+            val (code, body) = getJson(
+                "/rest/v1/user_devices?revoked_at=is.null&select=device_id,device_name,platform,app_version,last_seen_at&order=last_seen_at.desc",
+                bearer = session.accessToken,
+            )
+            val list = if (code in 200..299) {
+                runCatching {
+                    json.parseToJsonElement(body).jsonArray.mapNotNull { elem ->
+                        val o = elem.jsonObject
+                        val id = o["device_id"]?.jsonPrimitive?.contentOrNull ?: return@mapNotNull null
+                        RegisteredDevice(
+                            deviceId = id,
+                            deviceName = o["device_name"]?.jsonPrimitive?.contentOrNull ?: "جهاز أندرويد",
+                            platform = o["platform"]?.jsonPrimitive?.contentOrNull ?: "android",
+                            appVersion = o["app_version"]?.jsonPrimitive?.contentOrNull ?: "5.1.0",
+                            lastSeenAtLabel = formatIsoTime(o["last_seen_at"]?.jsonPrimitive?.contentOrNull),
+                            isCurrentDevice = id == myDeviceId,
+                        )
+                    }
+                }.getOrDefault(emptyList())
+            } else emptyList()
+            code to list
+        }.orEmpty()
+    }
+
+    suspend fun revokeDevice(deviceId: String): Result<Unit> = withContext(Dispatchers.IO) {
+        runCatching {
+            val payload = buildJsonObject { put("p_device_id", deviceId) }
+            val ok = withValidAuth { session ->
+                val (code, _) = postJson("/rest/v1/rpc/revoke_my_device", payload, bearer = session.accessToken)
+                code to (code in 200..299)
+            } ?: false
+            if (!ok) error("تعذر إلغاء الجلسة عن بُعد.")
+        }
+    }
+
+    suspend fun deleteMyAccountData(): Result<Unit> = withContext(Dispatchers.IO) {
+        runCatching {
+            val ok = withValidAuth { session ->
+                val (code, _) = postJson("/rest/v1/rpc/delete_my_account_data", buildJsonObject {}, bearer = session.accessToken)
+                code to (code in 200..299)
+            } ?: false
+            signOut()
+            if (!ok) error("تم تسجيل الخروج محلياً؛ تأكد من تطبيق مهاجرة 0005 على الخادم.")
+        }
+    }
+
     @Synchronized
     private fun refreshTokenBlocking(): SirajStorage.CloudSessionTokens? {
         val current = storage.loadCloudSession() ?: return null
@@ -469,6 +577,149 @@ class SirajCloudClient(private val storage: SirajStorage) {
         }
     }
 
+    suspend fun editMessage(messageId: String, newBody: String): Result<Unit> = withContext(Dispatchers.IO) {
+        if (!isUuid(messageId)) return@withContext Result.success(Unit)
+        runCatching {
+            val isoNow = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'", Locale.US).apply {
+                timeZone = TimeZone.getTimeZone("UTC")
+            }.format(Date())
+            val payload = buildJsonObject {
+                put("body", newBody)
+                put("edited_at", isoNow)
+            }
+            val ok = withValidAuth { session ->
+                val (code, _) = patchJson("/rest/v1/messages?id=eq.$messageId", payload, bearer = session.accessToken)
+                code to (code in 200..299)
+            } ?: false
+            if (!ok) error("تعذر تحديث الرسالة على السحابة.")
+        }
+    }
+
+    suspend fun toggleReaction(messageId: String, emoji: String, add: Boolean): Result<Unit> =
+        withContext(Dispatchers.IO) {
+            if (!isUuid(messageId)) return@withContext Result.success(Unit)
+            runCatching {
+                withValidAuth { session ->
+                    if (add) {
+                        val payload = buildJsonObject {
+                            put("message_id", messageId)
+                            put("user_id", session.userId)
+                            put("emoji", emoji)
+                        }
+                        val (code, _) = postJson("/rest/v1/message_reactions", payload, bearer = session.accessToken)
+                        code to (code in 200..299)
+                    } else {
+                        val enc = URLEncoder.encode(emoji, "UTF-8")
+                        val (code, _) = deleteRequest(
+                            "/rest/v1/message_reactions?message_id=eq.$messageId&user_id=eq.${session.userId}&emoji=eq.$enc",
+                            bearer = session.accessToken,
+                        )
+                        code to (code in 200..299)
+                    }
+                }
+                Unit
+            }
+        }
+
+    suspend fun markConversationRead(conversationId: String): Result<Unit> = withContext(Dispatchers.IO) {
+        if (!isUuid(conversationId)) return@withContext Result.success(Unit)
+        runCatching {
+            val payload = buildJsonObject { put("p_conversation_id", conversationId) }
+            withValidAuth { session ->
+                val (code, _) = postJson("/rest/v1/rpc/mark_conversation_read", payload, bearer = session.accessToken)
+                code to (code in 200..299)
+            }
+            Unit
+        }
+    }
+
+    suspend fun syncBlockHandle(targetHandle: String, block: Boolean): Result<Unit> = withContext(Dispatchers.IO) {
+        val clean = targetHandle.trim().trimStart('@').lowercase(Locale.ROOT)
+        if (clean.length < 2) return@withContext Result.success(Unit)
+        runCatching {
+            withValidAuth { session ->
+                val (pCode, pBody) = getJson(
+                    "/rest/v1/profiles?siraj_id=eq.$clean&select=id",
+                    bearer = session.accessToken,
+                )
+                val peerId = if (pCode in 200..299) {
+                    runCatching {
+                        json.parseToJsonElement(pBody).jsonArray.firstOrNull()
+                            ?.jsonObject?.get("id")?.jsonPrimitive?.contentOrNull
+                    }.getOrNull()
+                } else null
+                if (peerId.isNullOrBlank()) return@withValidAuth pCode to false
+                if (block) {
+                    val payload = buildJsonObject {
+                        put("blocker_id", session.userId)
+                        put("blocked_id", peerId)
+                    }
+                    val (c, _) = postJson("/rest/v1/user_blocks", payload, bearer = session.accessToken)
+                    c to (c in 200..299)
+                } else {
+                    val (c, _) = deleteRequest(
+                        "/rest/v1/user_blocks?blocker_id=eq.${session.userId}&blocked_id=eq.$peerId",
+                        bearer = session.accessToken,
+                    )
+                    c to (c in 200..299)
+                }
+            }
+            Unit
+        }
+    }
+
+    suspend fun submitCloudReport(targetHandle: String, reason: String): Result<Unit> = withContext(Dispatchers.IO) {
+        runCatching {
+            val clean = targetHandle.trim().trimStart('@').lowercase(Locale.ROOT)
+            withValidAuth { session ->
+                val peerId = if (clean.length >= 2) {
+                    val (pCode, pBody) = getJson("/rest/v1/profiles?siraj_id=eq.$clean&select=id", bearer = session.accessToken)
+                    if (pCode in 200..299) {
+                        runCatching {
+                            json.parseToJsonElement(pBody).jsonArray.firstOrNull()
+                                ?.jsonObject?.get("id")?.jsonPrimitive?.contentOrNull
+                        }.getOrNull()
+                    } else null
+                } else null
+                val payload = buildJsonObject {
+                    put("reporter_id", session.userId)
+                    if (!peerId.isNullOrBlank()) put("target_user_id", peerId)
+                    put("reason", reason.trim().take(500))
+                }
+                val (c, _) = postJson("/rest/v1/content_reports", payload, bearer = session.accessToken)
+                c to (c in 200..299)
+            }
+            Unit
+        }
+    }
+
+    fun sendTypingIndicator(conversationId: String, isTyping: Boolean) {
+        val sock = liveSocket ?: return
+        val topic = liveTopic ?: return
+        val session = storage.loadCloudSession() ?: return
+        if (topic != "realtime:siraj-conv-$conversationId") return
+        val frame = buildJsonObject {
+            put("topic", topic)
+            put("event", "broadcast")
+            put("ref", System.currentTimeMillis().toString())
+            put(
+                "payload",
+                buildJsonObject {
+                    put("type", "broadcast")
+                    put("event", "typing")
+                    put(
+                        "payload",
+                        buildJsonObject {
+                            put("user_id", session.userId)
+                            put("is_typing", isTyping)
+                        },
+                    )
+                },
+            )
+        }
+        runCatching { sock.send(frame.toString()) }
+    }
+
     suspend fun sendMessage(conversationId: String, text: String): Result<ChatMessage> =
         withContext(Dispatchers.IO) {
             if (!isUuid(conversationId)) {
@@ -503,7 +754,7 @@ class SirajCloudClient(private val storage: SirajStorage) {
             Result.success(msg)
         }
 
-    fun subscribeConversationMessages(conversationId: String): Flow<ChatMessage> = callbackFlow {
+    fun subscribeConversationEvents(conversationId: String): Flow<RealtimeConversationEvent> = callbackFlow {
         if (!isUuid(conversationId)) {
             close()
             return@callbackFlow
@@ -524,6 +775,8 @@ class SirajCloudClient(private val storage: SirajStorage) {
 
             val listener = object : WebSocketListener() {
                 override fun onOpen(webSocket: WebSocket, response: Response) {
+                    liveSocket = webSocket
+                    liveTopic = topic
                     val joinFrame = buildJsonObject {
                         put("topic", topic)
                         put("event", "phx_join")
@@ -534,12 +787,13 @@ class SirajCloudClient(private val storage: SirajStorage) {
                                 put(
                                     "config",
                                     buildJsonObject {
+                                        put("broadcast", buildJsonObject { put("self", false) })
                                         put(
                                             "postgres_changes",
                                             JsonArray(
                                                 listOf(
                                                     buildJsonObject {
-                                                        put("event", "INSERT")
+                                                        put("event", "*")
                                                         put("schema", "public")
                                                         put("table", "messages")
                                                         put("filter", "conversation_id=eq.$conversationId")
@@ -557,16 +811,7 @@ class SirajCloudClient(private val storage: SirajStorage) {
                 }
 
                 override fun onMessage(webSocket: WebSocket, text: String) {
-                    runCatching {
-                        val frame = json.parseToJsonElement(text).jsonObject
-                        if (frame["event"]?.jsonPrimitive?.contentOrNull == "postgres_changes") {
-                            val record = frame["payload"]?.jsonObject
-                                ?.get("data")?.jsonObject
-                                ?.get("record")?.jsonObject
-                                ?: return
-                            parseMessageRecord(record, session.userId)?.let { trySend(it) }
-                        }
-                    }
+                    parseRealtimeFrame(text, session.userId)?.let { trySend(it) }
                 }
 
                 override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
@@ -600,6 +845,10 @@ class SirajCloudClient(private val storage: SirajStorage) {
 
         awaitClose {
             closedByCollector = true
+            if (liveTopic == topic) {
+                liveSocket = null
+                liveTopic = null
+            }
             activeHeartbeat?.cancel()
             activeSocket?.close(1000, "closed")
         }
@@ -629,6 +878,63 @@ class SirajCloudClient(private val storage: SirajStorage) {
     }
 
     companion object {
+        private val staticJson = Json { ignoreUnknownKeys = true; isLenient = true }
+
+        fun parseRealtimeFrame(rawFrame: String, myUserId: String): RealtimeConversationEvent? {
+            return runCatching {
+                val frame = staticJson.parseToJsonElement(rawFrame).jsonObject
+                when (frame["event"]?.jsonPrimitive?.contentOrNull) {
+                    "postgres_changes" -> {
+                        val data = frame["payload"]?.jsonObject?.get("data")?.jsonObject ?: return null
+                        when (data["type"]?.jsonPrimitive?.contentOrNull?.uppercase(Locale.ROOT)) {
+                            "INSERT" -> {
+                                val rec = data["record"]?.jsonObject ?: return null
+                                parseMessageRecordStatic(rec, myUserId)?.let { RealtimeConversationEvent.MessageInserted(it) }
+                            }
+                            "UPDATE" -> {
+                                val rec = data["record"]?.jsonObject ?: return null
+                                parseMessageRecordStatic(rec, myUserId)?.let { RealtimeConversationEvent.MessageUpdated(it) }
+                            }
+                            "DELETE" -> {
+                                val oldId = data["old_record"]?.jsonObject?.get("id")?.jsonPrimitive?.contentOrNull
+                                    ?: return null
+                                RealtimeConversationEvent.MessageDeleted(oldId)
+                            }
+                            else -> null
+                        }
+                    }
+                    "broadcast" -> {
+                        val payload = frame["payload"]?.jsonObject ?: return null
+                        if (payload["event"]?.jsonPrimitive?.contentOrNull != "typing") return null
+                        val inner = payload["payload"]?.jsonObject ?: return null
+                        val sender = inner["user_id"]?.jsonPrimitive?.contentOrNull.orEmpty()
+                        if (sender == myUserId) return null
+                        val typing = inner["is_typing"]?.jsonPrimitive?.contentOrNull?.toBooleanStrictOrNull() ?: false
+                        RealtimeConversationEvent.PeerTyping(typing)
+                    }
+                    else -> null
+                }
+            }.getOrNull()
+        }
+
+        private fun parseMessageRecordStatic(obj: JsonObject, myUserId: String): ChatMessage? {
+            val id = obj["id"]?.jsonPrimitive?.contentOrNull ?: return null
+            val senderId = obj["sender_id"]?.jsonPrimitive?.contentOrNull.orEmpty()
+            val body = obj["body"]?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() } ?: return null
+            val createdIso = obj["created_at"]?.jsonPrimitive?.contentOrNull
+            val expiresIso = obj["expires_at"]?.jsonPrimitive?.contentOrNull
+            val editedIso = obj["edited_at"]?.jsonPrimitive?.contentOrNull
+            return ChatMessage(
+                id = id,
+                fromMe = senderId == myUserId,
+                text = body,
+                createdAtLabel = formatIsoTime(createdIso),
+                createdAtMs = parseIsoMillis(createdIso),
+                expiresAtMs = expiresIso?.let { parseIsoMillis(it) },
+                editedAtMs = editedIso?.let { parseIsoMillis(it) },
+            )
+        }
+
         fun formatIsoTime(iso: String?): String {
             if (iso.isNullOrBlank()) return "الآن"
             val ms = parseIsoMillis(iso)

@@ -590,6 +590,8 @@ fun ChatDetailScreen(
     val strings = LocalSirajStrings.current
     val context = LocalContext.current
     val state by vm.state.collectAsState()
+    val peerTypingChatId by vm.peerTypingChatId.collectAsState()
+    val isPeerTyping = peerTypingChatId == chatId
     val chat = state.chats.find { it.id == chatId }
 
     var draft by remember(chatId) { mutableStateOf(chat?.draftText.orEmpty()) }
@@ -677,9 +679,14 @@ fun ChatDetailScreen(
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
                         Text(
-                            text = chat?.handle.orEmpty(),
+                            text = if (isPeerTyping) {
+                                if (strings.tabChats == "Chats") "typing..." else "يكتب الآن..."
+                            } else {
+                                chat?.handle.orEmpty()
+                            },
                             style = MaterialTheme.typography.bodySmall,
-                            color = palette.muted,
+                            color = if (isPeerTyping) palette.mint else palette.muted,
+                            fontWeight = if (isPeerTyping) FontWeight.SemiBold else FontWeight.Normal,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
@@ -782,7 +789,10 @@ fun ChatDetailScreen(
             text = draft,
             onTextChange = {
                 draft = it
-                if (editTarget == null) vm.saveDraft(chatId, it)
+                if (editTarget == null) {
+                    vm.saveDraft(chatId, it)
+                    vm.notifyTyping(chatId, it.isNotBlank())
+                }
             },
             replyPreview = replyTarget?.text,
             onClearReply = { replyTarget = null },

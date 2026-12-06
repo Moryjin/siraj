@@ -103,6 +103,16 @@ data class CommunityPost(
 )
 
 @Serializable
+data class RegisteredDevice(
+    val deviceId: String,
+    val deviceName: String,
+    val platform: String = "android",
+    val appVersion: String = "5.1.0",
+    val lastSeenAtLabel: String = "الآن",
+    val isCurrentDevice: Boolean = false,
+)
+
+@Serializable
 data class SafetyReport(
     val id: String,
     val targetHandle: String,

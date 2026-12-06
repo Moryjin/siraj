@@ -1,9 +1,11 @@
 package com.app.sirajmessenger
 
 import android.app.Application
+import android.os.Build
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.app.sirajmessenger.data.cloud.CloudAuthResult
+import com.app.sirajmessenger.data.cloud.RealtimeConversationEvent
 import com.app.sirajmessenger.data.cloud.SirajCloudClient
 import com.app.sirajmessenger.data.cloud.SirajOutboxWorker
 import com.app.sirajmessenger.data.lan.LanRoomEngine
@@ -19,6 +21,7 @@ import com.app.sirajmessenger.data.model.ChatMessage
 import com.app.sirajmessenger.data.model.ChatThread
 import com.app.sirajmessenger.data.model.CommunityPost
 import com.app.sirajmessenger.data.model.MessageDeliveryStatus
+import com.app.sirajmessenger.data.model.RegisteredDevice
 import com.app.sirajmessenger.data.model.ReplyReference
 import com.app.sirajmessenger.data.model.SELF_NOTES_CHAT_ID
 import com.app.sirajmessenger.data.model.SafetyReport
@@ -66,12 +69,19 @@ class SirajViewModel(application: Application) : AndroidViewModel(application) {
     private val _syncingInbox = MutableStateFlow(false)
     val syncingInbox: StateFlow<Boolean> = _syncingInbox.asStateFlow()
 
+    private val _peerTypingChatId = MutableStateFlow<String?>(null)
+    val peerTypingChatId: StateFlow<String?> = _peerTypingChatId.asStateFlow()
+
+    private val _registeredDevices = MutableStateFlow<List<RegisteredDevice>>(emptyList())
+    val registeredDevices: StateFlow<List<RegisteredDevice>> = _registeredDevices.asStateFlow()
+
     val pendingOutboxCount: StateFlow<Int> = storage.pendingOutboxCount
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0)
 
     val lanState: StateFlow<LanRoomUiState> = lanEngine.state
 
     private var activeRealtimeJob: Job? = null
+    private var typingClearJob: Job? = null
 
     init {
         viewModelScope.launch {
@@ -191,6 +201,57 @@ class SirajViewModel(application: Application) : AndroidViewModel(application) {
             )
         }
         syncCloudInbox()
+        registerAndRefreshDevices()
+    }
+
+    fun registerAndRefreshDevices() {
+        if (!_cloudSignedIn.value) return
+        viewModelScope.launch {
+            val modelName = listOf(Build.MANUFACTURER, Build.MODEL)
+                .filter { !it.isNullOrBlank() }
+                .joinToString(" ")
+                .ifBlank { "Android Device" }
+            runCatching { cloud.registerCurrentDevice(modelName, BuildConfig.VERSION_NAME) }
+            val devices = runCatching { cloud.listMyDevices() }.getOrDefault(emptyList())
+            if (devices.isNotEmpty()) {
+                _registeredDevices.value = devices
+            } else {
+                _registeredDevices.value = listOf(
+                    RegisteredDevice(
+                        deviceId = storage.getOrCreateDeviceId(),
+                        deviceName = modelName,
+                        platform = "android",
+                        appVersion = BuildConfig.VERSION_NAME,
+                        lastSeenAtLabel = "الآن",
+                        isCurrentDevice = true,
+                    ),
+                )
+            }
+        }
+    }
+
+    fun revokeRegisteredDevice(deviceId: String) {
+        viewModelScope.launch {
+            cloud.revokeDevice(deviceId)
+            _registeredDevices.value = _registeredDevices.value.filterNot { it.deviceId == deviceId }
+        }
+    }
+
+    fun signOutAllCloudDevices() {
+        viewModelScope.launch {
+            cloud.signOutAllDevices()
+            _cloudSignedIn.value = false
+            _registeredDevices.value = emptyList()
+        }
+    }
+
+    fun deleteAccountAndWipe(onDone: () -> Unit) {
+        viewModelScope.launch {
+            if (_cloudSignedIn.value) {
+                runCatching { cloud.deleteMyAccountData() }
+            }
+            emergencyWipeAll(onDone)
+        }
     }
 
     fun signOutCloud() {
@@ -335,6 +396,7 @@ class SirajViewModel(application: Application) : AndroidViewModel(application) {
     fun openChatSession(chatId: String) {
         markChatRead(chatId)
         activeRealtimeJob?.cancel()
+        _peerTypingChatId.value = null
         if (!isUuid(chatId) || !_cloudSignedIn.value) return
 
         activeRealtimeJob = viewModelScope.launch {
@@ -342,15 +404,86 @@ class SirajViewModel(application: Application) : AndroidViewModel(application) {
             if (history.isNotEmpty()) {
                 mergeIncomingMessages(chatId, history)
             }
-            cloud.subscribeConversationMessages(chatId).collect { incoming ->
-                mergeIncomingMessages(chatId, listOf(incoming))
+            cloud.subscribeConversationEvents(chatId).collect { event ->
+                when (event) {
+                    is RealtimeConversationEvent.MessageInserted -> {
+                        mergeIncomingMessages(chatId, listOf(event.message))
+                        if (!event.message.fromMe) {
+                            _peerTypingChatId.value = null
+                            if (_state.value.readReceipts) {
+                                launch { runCatching { cloud.markConversationRead(chatId) } }
+                            }
+                        }
+                    }
+                    is RealtimeConversationEvent.MessageUpdated -> {
+                        updateAndPersist { current ->
+                            current.copy(
+                                chats = current.chats.map { chat ->
+                                    if (chat.id != chatId) chat
+                                    else {
+                                        val updatedMsgs = chat.messages.map { m ->
+                                            if (m.id == event.message.id) {
+                                                m.copy(
+                                                    text = event.message.text,
+                                                    editedAtMs = event.message.editedAtMs ?: System.currentTimeMillis(),
+                                                )
+                                            } else m
+                                        }
+                                        chat.copy(
+                                            messages = updatedMsgs,
+                                            lastMessage = updatedMsgs.lastOrNull()?.text ?: chat.lastMessage,
+                                        )
+                                    }
+                                },
+                            )
+                        }
+                    }
+                    is RealtimeConversationEvent.MessageDeleted -> {
+                        updateAndPersist { current ->
+                            current.copy(
+                                chats = current.chats.map { chat ->
+                                    if (chat.id != chatId) chat
+                                    else {
+                                        val remaining = chat.messages.filterNot { it.id == event.messageId }
+                                        chat.copy(
+                                            messages = remaining,
+                                            lastMessage = remaining.lastOrNull()?.text ?: "",
+                                        )
+                                    }
+                                },
+                            )
+                        }
+                    }
+                    is RealtimeConversationEvent.PeerTyping -> {
+                        typingClearJob?.cancel()
+                        if (event.isTyping) {
+                            _peerTypingChatId.value = chatId
+                            typingClearJob = launch {
+                                kotlinx.coroutines.delay(4_000L)
+                                if (_peerTypingChatId.value == chatId) {
+                                    _peerTypingChatId.value = null
+                                }
+                            }
+                        } else if (_peerTypingChatId.value == chatId) {
+                            _peerTypingChatId.value = null
+                        }
+                    }
+                }
             }
+        }
+    }
+
+    fun notifyTyping(chatId: String, isTyping: Boolean) {
+        if (isUuid(chatId) && _cloudSignedIn.value) {
+            cloud.sendTypingIndicator(chatId, isTyping)
         }
     }
 
     fun closeChatSession() {
         activeRealtimeJob?.cancel()
         activeRealtimeJob = null
+        typingClearJob?.cancel()
+        _peerTypingChatId.value = null
     }
 
     private fun mergeIncomingMessages(chatId: String, incoming: List<ChatMessage>) {
@@ -506,6 +639,11 @@ class SirajViewModel(application: Application) : AndroidViewModel(application) {
                 },
             )
         }
+        if (isUuid(chatId) && isUuid(messageId) && _cloudSignedIn.value) {
+            viewModelScope.launch {
+                runCatching { cloud.editMessage(messageId, newText) }
+            }
+        }
     }
 
     fun deleteMessage(chatId: String, messageId: String) {
@@ -575,6 +713,7 @@ class SirajViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun toggleReaction(chatId: String, messageId: String, emoji: String) {
+        var added = true
         updateAndPersist { current ->
             current.copy(
                 chats = current.chats.map { chat ->
@@ -583,13 +722,19 @@ class SirajViewModel(application: Application) : AndroidViewModel(application) {
                         messages = chat.messages.map { msg ->
                             if (msg.id != messageId) msg
                             else {
-                                val next = if (emoji in msg.reactions) msg.reactions - emoji else msg.reactions + emoji
+                                added = emoji !in msg.reactions
+                                val next = if (added) msg.reactions + emoji else msg.reactions - emoji
                                 msg.copy(reactions = next)
                             }
                         },
                     )
                 },
             )
+        }
+        if (isUuid(chatId) && isUuid(messageId) && _cloudSignedIn.value) {
+            viewModelScope.launch {
+                runCatching { cloud.toggleReaction(messageId, emoji, added) }
+            }
         }
     }
 
@@ -649,6 +794,11 @@ class SirajViewModel(application: Application) : AndroidViewModel(application) {
         updateAndPersist { s ->
             s.copy(chats = s.chats.map { if (it.id == chatId) it.copy(unreadCount = 0) else it })
         }
+        if (isUuid(chatId) && _cloudSignedIn.value && _state.value.readReceipts) {
+            viewModelScope.launch {
+                runCatching { cloud.markConversationRead(chatId) }
+            }
+        }
     }
 
     fun deleteChat(chatId: String) {
@@ -661,12 +811,18 @@ class SirajViewModel(application: Application) : AndroidViewModel(application) {
         updateAndPersist { s ->
             if (h in s.blockedHandles) s else s.copy(blockedHandles = listOf(h) + s.blockedHandles)
         }
+        if (_cloudSignedIn.value) {
+            viewModelScope.launch { runCatching { cloud.syncBlockHandle(h, block = true) } }
+        }
         return true
     }
 
     fun unblockHandle(rawHandle: String) {
         val h = normalizeSirajHandle(rawHandle)
         updateAndPersist { s -> s.copy(blockedHandles = s.blockedHandles.filterNot { it == h }) }
+        if (_cloudSignedIn.value) {
+            viewModelScope.launch { runCatching { cloud.syncBlockHandle(h, block = false) } }
+        }
     }
 
     fun submitSafetyReport(rawHandle: String, reason: String): Boolean {
@@ -680,6 +836,9 @@ class SirajViewModel(application: Application) : AndroidViewModel(application) {
             createdAtMs = System.currentTimeMillis(),
         )
         updateAndPersist { s -> s.copy(reports = (listOf(report) + s.reports).take(50)) }
+        if (_cloudSignedIn.value) {
+            viewModelScope.launch { runCatching { cloud.submitCloudReport(h, cleanReason) } }
+        }
         return true
     }
 
