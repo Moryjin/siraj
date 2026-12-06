@@ -19,12 +19,15 @@ import com.app.sirajmessenger.core.database.SafetyReportEntity
 import com.app.sirajmessenger.core.database.SirajDatabase
 import com.app.sirajmessenger.core.security.AndroidKeystoreVault
 import com.app.sirajmessenger.core.security.SirajE2eeProtocol
+import com.app.sirajmessenger.data.model.AiAssistantConfig
 import com.app.sirajmessenger.data.model.AppLanguage
 import com.app.sirajmessenger.data.model.AppThemeMode
+import com.app.sirajmessenger.data.model.CallLogEntry
 import com.app.sirajmessenger.data.model.ChatMessage
 import com.app.sirajmessenger.data.model.ChatThread
 import com.app.sirajmessenger.data.model.CommunityPost
 import com.app.sirajmessenger.data.model.E2eePrivateIdentity
+import com.app.sirajmessenger.data.model.IceServerConfig
 import com.app.sirajmessenger.data.model.MediaAttachment
 import com.app.sirajmessenger.data.model.MessageDeliveryStatus
 import com.app.sirajmessenger.data.model.PostAudience
@@ -112,6 +115,15 @@ class SirajStorage(context: Context) {
                 followingHandles = prefs[PREF_FOLLOWING_JSON]?.let { raw ->
                     runCatching { LocalBackupEngine.json.decodeFromString<List<String>>(raw) }.getOrDefault(emptyList())
                 }.orEmpty(),
+                callHistory = prefs[PREF_CALL_HISTORY_JSON]?.let { raw ->
+                    runCatching { LocalBackupEngine.json.decodeFromString<List<CallLogEntry>>(raw) }.getOrDefault(emptyList())
+                }.orEmpty(),
+                iceServerConfig = prefs[PREF_ICE_CONFIG_JSON]?.let { raw ->
+                    runCatching { LocalBackupEngine.json.decodeFromString<IceServerConfig>(raw) }.getOrNull()
+                } ?: IceServerConfig(),
+                aiConfig = prefs[PREF_AI_CONFIG_JSON]?.let { raw ->
+                    runCatching { LocalBackupEngine.json.decodeFromString<AiAssistantConfig>(raw) }.getOrNull()
+                } ?: AiAssistantConfig(),
                 blockedHandles = blocked,
                 reports = reports,
             )
@@ -155,6 +167,9 @@ class SirajStorage(context: Context) {
             p[PREF_NOTIFICATIONS] = state.notificationsEnabled
             p[PREF_STORIES_JSON] = LocalBackupEngine.json.encodeToString(state.stories)
             p[PREF_FOLLOWING_JSON] = LocalBackupEngine.json.encodeToString(state.followingHandles)
+            p[PREF_CALL_HISTORY_JSON] = LocalBackupEngine.json.encodeToString(state.callHistory.take(100))
+            p[PREF_ICE_CONFIG_JSON] = LocalBackupEngine.json.encodeToString(state.iceServerConfig)
+            p[PREF_AI_CONFIG_JSON] = LocalBackupEngine.json.encodeToString(state.aiConfig)
         }
 
         db.withTransaction {
@@ -369,6 +384,31 @@ class SirajStorage(context: Context) {
             .apply()
     }
 
+    // ---- Milestone 13: Hardware Keystore-Encrypted AI Provider API Key (Isolated from Backups) ----
+
+    fun saveAiApiKey(apiKey: String) {
+        val clean = apiKey.trim()
+        if (clean.isEmpty()) {
+            clearAiApiKey()
+            return
+        }
+        val encrypted = runCatching { AndroidKeystoreVault.encryptSecret(clean) }.getOrDefault(clean)
+        securePrefs.edit().putString(KEY_AI_API_KEY, encrypted).apply()
+    }
+
+    fun loadAiApiKey(): String {
+        val raw = securePrefs.getString(KEY_AI_API_KEY, null) ?: return ""
+        return if (raw.startsWith("ks5:")) {
+            AndroidKeystoreVault.decryptSecret(raw).orEmpty()
+        } else raw
+    }
+
+    fun hasAiApiKey(): Boolean = !securePrefs.getString(KEY_AI_API_KEY, null).isNullOrBlank()
+
+    fun clearAiApiKey() {
+        securePrefs.edit().remove(KEY_AI_API_KEY).apply()
+    }
+
     suspend fun wipeAllLocalData() = withContext(Dispatchers.IO) {
         writeMutex.withLock {
             securePrefs.edit().clear().commit()
@@ -409,8 +449,12 @@ class SirajStorage(context: Context) {
         private val PREF_NOTIFICATIONS = booleanPreferencesKey("notifications_enabled")
         private val PREF_STORIES_JSON = stringPreferencesKey("social_stories_json")
         private val PREF_FOLLOWING_JSON = stringPreferencesKey("social_following_json")
+        private val PREF_CALL_HISTORY_JSON = stringPreferencesKey("call_history_json")
+        private val PREF_ICE_CONFIG_JSON = stringPreferencesKey("ice_server_config_json")
+        private val PREF_AI_CONFIG_JSON = stringPreferencesKey("ai_assistant_config_json")
 
         private const val KEY_DEVICE_ID = "siraj_device_id"
+        private const val KEY_AI_API_KEY = "siraj_ai_api_key_ks5"
         private const val KEY_E2EE_IDENTITY = "siraj_e2ee_identity_v1"
         private const val KEY_SAFETY_PREFIX = "siraj_verified_sn_"
         private const val KEY_CHAIN_IDX_PREFIX = "siraj_e2ee_chain_"

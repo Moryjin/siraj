@@ -8,6 +8,9 @@ import androidx.lifecycle.viewModelScope
 import com.app.sirajmessenger.core.security.ReplayWindowTracker
 import com.app.sirajmessenger.core.security.SirajE2eeProtocol
 import com.app.sirajmessenger.core.security.SirajSafetyNumber
+import com.app.sirajmessenger.data.ai.SirajAiEngine
+import com.app.sirajmessenger.data.calls.ActiveCallUiState
+import com.app.sirajmessenger.data.calls.SirajCallEngine
 import com.app.sirajmessenger.data.cloud.CloudAuthResult
 import com.app.sirajmessenger.data.cloud.RealtimeConversationEvent
 import com.app.sirajmessenger.data.cloud.SirajCloudClient
@@ -22,8 +25,12 @@ import com.app.sirajmessenger.data.local.VaultPinLockout
 import com.app.sirajmessenger.data.media.SirajMediaEngine
 import com.app.sirajmessenger.data.media.VoicePlaybackState
 import com.app.sirajmessenger.data.media.VoiceRecordingState
+import com.app.sirajmessenger.data.model.AiAssistantConfig
+import com.app.sirajmessenger.data.model.AiChatMessage
 import com.app.sirajmessenger.data.model.AppLanguage
 import com.app.sirajmessenger.data.model.AppThemeMode
+import com.app.sirajmessenger.data.model.CallLogEntry
+import com.app.sirajmessenger.data.model.CallType
 import com.app.sirajmessenger.data.model.ChatMessage
 import com.app.sirajmessenger.data.model.ChatThread
 import com.app.sirajmessenger.data.model.CommunityPost
@@ -31,6 +38,7 @@ import com.app.sirajmessenger.data.model.E2eePublicKeyBundle
 import com.app.sirajmessenger.data.model.GroupMember
 import com.app.sirajmessenger.data.model.GroupRbac
 import com.app.sirajmessenger.data.model.GroupRole
+import com.app.sirajmessenger.data.model.IceServerConfig
 import com.app.sirajmessenger.data.model.MediaAttachment
 import com.app.sirajmessenger.data.model.MediaAttachmentType
 import com.app.sirajmessenger.data.model.MessageDeliveryStatus
@@ -70,6 +78,7 @@ class SirajViewModel(application: Application) : AndroidViewModel(application) {
     val lanEngine = LanRoomEngine(application)
     val bluetoothEngine = BluetoothRoomEngine(application)
     val mediaEngine = SirajMediaEngine(application)
+    val callEngine = SirajCallEngine(application, cloud)
     val vaultLockout = VaultPinLockout().apply {
         restore(storage.loadLockoutSnapshot())
     }
@@ -111,6 +120,13 @@ class SirajViewModel(application: Application) : AndroidViewModel(application) {
     val bluetoothState: StateFlow<BluetoothRoomUiState> = bluetoothEngine.state
     val voiceRecordingState: StateFlow<VoiceRecordingState> = mediaEngine.recordingState
     val voicePlaybackState: StateFlow<VoicePlaybackState> = mediaEngine.playbackState
+    val activeCallState: StateFlow<ActiveCallUiState> = callEngine.state
+
+    private val _aiMessages = MutableStateFlow<List<AiChatMessage>>(emptyList())
+    val aiMessages: StateFlow<List<AiChatMessage>> = _aiMessages.asStateFlow()
+
+    private val _aiBusy = MutableStateFlow(false)
+    val aiBusy: StateFlow<Boolean> = _aiBusy.asStateFlow()
 
     private var activeRealtimeJob: Job? = null
     private var typingClearJob: Job? = null
@@ -1444,6 +1460,73 @@ class SirajViewModel(application: Application) : AndroidViewModel(application) {
         )
     }
 
+    // ---- Milestone 11: WebRTC Audio/Video Calls & STUN/TURN Settings ----
+
+    fun startCall(chatId: String, callType: CallType) {
+        val chat = _state.value.chats.find { it.id == chatId } ?: return
+        callEngine.startOutgoingCall(
+            conversationId = chatId,
+            peerName = chat.name,
+            peerHandle = chat.handle,
+            callType = callType,
+            iceConfig = _state.value.iceServerConfig,
+            onFinished = { entry -> appendCallLog(entry) },
+        )
+    }
+
+    fun endActiveCall() {
+        val log = callEngine.endCall(saveLog = true)
+        if (log != null) appendCallLog(log)
+    }
+
+    private fun appendCallLog(entry: CallLogEntry) {
+        updateAndPersist { s ->
+            s.copy(callHistory = (listOf(entry) + s.callHistory).take(100))
+        }
+    }
+
+    fun updateIceServerConfig(config: IceServerConfig) {
+        updateAndPersist { s -> s.copy(iceServerConfig = config) }
+    }
+
+    // ---- Milestone 13: Strictly Opt-In Isolated AI Assistant ----
+
+    fun updateAiConfig(config: AiAssistantConfig, newApiKey: String? = null) {
+        if (!newApiKey.isNullOrBlank()) {
+            storage.saveAiApiKey(newApiKey)
+        }
+        updateAndPersist { s -> s.copy(aiConfig = config) }
+    }
+
+    fun hasStoredAiKey(): Boolean = storage.hasAiApiKey()
+
+    fun clearAiKey() {
+        storage.clearAiApiKey()
+    }
+
+    fun clearAiSession() {
+        _aiMessages.value = emptyList()
+    }
+
+    suspend fun sendAiPrompt(prompt: String): Result<String> {
+        val clean = prompt.trim()
+        if (clean.isEmpty()) return Result.failure(IllegalArgumentException("النص فارغ"))
+        val userMsg = AiChatMessage(id = "ai-u-${System.currentTimeMillis()}", fromUser = true, text = clean)
+        _aiMessages.value = _aiMessages.value + userMsg
+        _aiBusy.value = true
+        val res = SirajAiEngine.ask(
+            config = _state.value.aiConfig,
+            apiKey = storage.loadAiApiKey(),
+            userPrompt = clean,
+        )
+        _aiBusy.value = false
+        res.onSuccess { reply ->
+            val botMsg = AiChatMessage(id = "ai-b-${System.currentTimeMillis()}", fromUser = false, text = reply)
+            _aiMessages.value = _aiMessages.value + botMsg
+        }
+        return res
+    }
+
     override fun onCleared() {
         super.onCleared()
         activeRealtimeJob?.cancel()
@@ -1451,5 +1534,6 @@ class SirajViewModel(application: Application) : AndroidViewModel(application) {
         lanEngine.stopDiscovery()
         bluetoothEngine.stop()
         mediaEngine.release()
+        callEngine.endCall(saveLog = false)
     }
 }

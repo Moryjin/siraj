@@ -39,3 +39,15 @@
 -dontwarn com.google.errorprone.annotations.**
 -dontwarn javax.annotation.**
 -keep class com.google.crypto.tink.subtle.** { *; }
+
+# WebRTC Android SDK (Milestone 11)
+-dontwarn org.webrtc.**
+-keep class org.webrtc.** { *; }
+-keep,includedescriptorclasses class com.app.sirajmessenger.data.calls.**$$serializer { *; }
+-keepclassmembers class com.app.sirajmessenger.data.calls.** {
+    *** Companion;
+}
+-keep,includedescriptorclasses class com.app.sirajmessenger.data.ai.**$$serializer { *; }
+-keepclassmembers class com.app.sirajmessenger.data.ai.** {
+    *** Companion;
+}

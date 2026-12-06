@@ -33,6 +33,8 @@ import com.app.sirajmessenger.ui.components.SirajFloatingBottomBar
 import com.app.sirajmessenger.ui.components.SirajSplashScreen
 import com.app.sirajmessenger.ui.screens.AccountScreen
 import com.app.sirajmessenger.ui.screens.AddFriendScreen
+import com.app.sirajmessenger.ui.screens.AiAssistantScreen
+import com.app.sirajmessenger.ui.screens.CallScreen
 import com.app.sirajmessenger.ui.screens.ChatDetailScreen
 import com.app.sirajmessenger.ui.screens.ChatsScreen
 import com.app.sirajmessenger.ui.screens.CommunityScreen
@@ -247,6 +249,21 @@ private fun SirajAppRoot(vm: SirajViewModel) {
                     vm = vm,
                     chatId = id,
                     onBack = { navController.popBackStack() },
+                    onStartCall = { navController.navigate("call") },
+                )
+            }
+
+            composable("call") {
+                CallScreen(
+                    vm = vm,
+                    onCallEnded = { navController.popBackStack() },
+                )
+            }
+
+            composable("ai-assistant") {
+                AiAssistantScreen(
+                    vm = vm,
+                    onBack = { navController.popBackStack() },
                 )
             }
 
@@ -284,6 +301,7 @@ private fun SirajAppRoot(vm: SirajViewModel) {
                     onOpenPrivacy = { navController.navigate("privacy") },
                     onOpenVault = { navController.navigate("vault") },
                     onOpenLan = { navController.navigate(SirajBottomTab.LAN.route) },
+                    onOpenAiAssistant = { navController.navigate("ai-assistant") },
                 )
             }
 

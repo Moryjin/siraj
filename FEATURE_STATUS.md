@@ -1,6 +1,6 @@
 # Siraj — Honest Feature Implementation Status (`FEATURE_STATUS.md`)
 
-> **Last Verified Against:** Milestones 9–10 (`v5.4.0-m9-m10`, branch `feat/m9-m10-groups-social`) — updated at completion of every milestone.
+> **Last Verified Against:** Milestones 11 & 13 (`v5.5.0-m11-m13`, branch `feat/m11-m13-calls-ai`) — updated at completion of every milestone.
 > **Legend:**
 > - `✅ REAL` — Implemented with real backend/OS functionality and verified by build/tests.
 > - `🟡 PARTIAL` — Working core exists, but missing production hardening or secondary capabilities noted explicitly.
@@ -29,6 +29,6 @@
 | **Offline** | Bluetooth Classic RFCOMM Direct Transport (`AEAD`) | 🟡 PARTIAL (NEEDS 2 PHYSICAL DEVICES) | Implemented real Android `BluetoothRoomEngine` (`RFCOMM` sockets + `AES-256-GCM AEAD` + Android 12+ runtime permissions + bonded peer list + Store-and-Forward). **Requires physical two-phone Bluetooth pairing validation.** | M8 ✅ |
 | **Groups** | Private/Public Groups, Roles (RBAC), Announcements & QR Invite Links | ✅ REAL | `0008_groups_and_social.sql` (`create_siraj_group`, `join_group_by_invite`), `GroupRbac` (`OWNER`/`ADMIN`/`MODERATOR`/`MEMBER`), `siraj://group/{code}` deep links + QR, `Room Migration(2, 3)`, `CreateOrJoinGroupSheet` & `GroupManagementSheet`. *(Apply `0008` SQL in Supabase Dashboard for cloud sync.)* | M9 ✅ |
 | **Social** | Cloud Social Feed, Comments, 24h Stories, Follows & Audience Privacy | ✅ REAL | `social_posts`, `social_comments`, `user_follows`, 24h `social_stories` (`0008`), audience selector (`PUBLIC`/`FOLLOWERS`), feed filters, story viewer, comments bottom sheet & direct moderation reporting. | M10 ✅ |
-| **Calls** | Real Audio & Video Calling (WebRTC) | 🔴 NOT IMPLEMENTED | Scheduled in M11 (WebRTC + signaling + STUN/TURN). | M11 |
-| **AI** | Opt-In Isolated AI Assistant (BYOK / Self-Hosted) | 🔴 NOT IMPLEMENTED | Scheduled in M13. | M13 |
+| **Calls** | Audio & Video Calling (`WebRTC Android SDK` + Realtime Signaling + STUN/TURN) | 🟡 PARTIAL (NEEDS 2-DEVICE NAT TEST) | Real `stream-webrtc-android` (`PeerConnectionFactory`, SDP/ICE over Supabase Realtime Broadcast, `AudioManager` controls, configurable STUN/TURN, `CallScreen`, `callHistory`, `0009_calls_signaling.sql`). **Live end-to-end audio/video NAT traversal requires two physical Android devices & a TURN server.** | M11 ✅ |
+| **AI** | Opt-In Isolated AI Assistant (`OpenAI-compatible` / `Gemini` / local `Ollama`) | ✅ REAL | Disabled by default; strictly isolated from chats/Vault; Keystore-encrypted API key (never exported in backups); `SirajAiEngine` + `AiAssistantScreen` + unit tests. | M13 ✅ |
 | **QA** | Unit, Room, Sync, UI & Multi-Device Tests | 🟡 PARTIAL | Expanding JUnit suite across all `:core:*` modules in M2; Compose UI & physical device matrix in M14–M15. | M2, M15 |
