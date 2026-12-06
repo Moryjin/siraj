@@ -140,11 +140,12 @@ class BluetoothRoomEngine(context: Context) {
     @SuppressLint("MissingPermission")
     fun refreshBondedPeers() {
         val perm = hasBluetoothPermission()
-        val enabled = adapter?.isEnabled == true
-        if (!perm || adapter == null || !enabled) {
+        val bt = adapter
+        val enabled = bt?.isEnabled == true
+        if (!perm || bt == null || !enabled) {
             _state.update {
                 it.copy(
-                    supported = adapter != null,
+                    supported = bt != null,
                     enabled = enabled,
                     hasPermission = perm,
                     bondedPeers = emptyList(),
@@ -153,7 +154,7 @@ class BluetoothRoomEngine(context: Context) {
             return
         }
         val peers = runCatching {
-            adapter.bondedDevices.orEmpty().map { dev ->
+            bt.bondedDevices.orEmpty().map { dev ->
                 BondedBluetoothPeer(
                     name = dev.name?.takeIf { it.isNotBlank() } ?: "جهاز بلوتوث",
                     address = dev.address,
