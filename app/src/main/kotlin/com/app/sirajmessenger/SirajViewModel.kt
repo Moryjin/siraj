@@ -29,8 +29,10 @@ import com.app.sirajmessenger.data.qr.ParsedSirajInvite
 import com.app.sirajmessenger.data.qr.QrCodeUtils
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
@@ -62,6 +64,9 @@ class SirajViewModel(application: Application) : AndroidViewModel(application) {
 
     private val _syncingInbox = MutableStateFlow(false)
     val syncingInbox: StateFlow<Boolean> = _syncingInbox.asStateFlow()
+
+    val pendingOutboxCount: StateFlow<Int> = storage.pendingOutboxCount
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0)
 
     val lanState: StateFlow<LanRoomUiState> = lanEngine.state
 
@@ -462,6 +467,106 @@ class SirajViewModel(application: Application) : AndroidViewModel(application) {
                             },
                         )
                     }
+                }
+            }
+        }
+    }
+
+    fun saveDraft(chatId: String, draft: String) {
+        val currentDraft = _state.value.chats.find { it.id == chatId }?.draftText ?: return
+        if (currentDraft == draft) return
+        updateAndPersist { current ->
+            current.copy(
+                chats = current.chats.map { chat ->
+                    if (chat.id == chatId) chat.copy(draftText = draft) else chat
+                },
+            )
+        }
+    }
+
+    fun editMessage(chatId: String, messageId: String, newRawText: String) {
+        val newText = newRawText.trim()
+        if (newText.isEmpty()) return
+        val now = System.currentTimeMillis()
+        updateAndPersist { current ->
+            current.copy(
+                chats = current.chats.map { chat ->
+                    if (chat.id != chatId) chat
+                    else {
+                        val updatedMsgs = chat.messages.map { m ->
+                            if (m.id == messageId && m.fromMe) m.copy(text = newText, editedAtMs = now) else m
+                        }
+                        chat.copy(
+                            messages = updatedMsgs,
+                            lastMessage = updatedMsgs.lastOrNull()?.text ?: chat.lastMessage,
+                        )
+                    }
+                },
+            )
+        }
+    }
+
+    fun deleteMessage(chatId: String, messageId: String) {
+        updateAndPersist { current ->
+            current.copy(
+                chats = current.chats.map { chat ->
+                    if (chat.id != chatId) chat
+                    else {
+                        val remaining = chat.messages.filterNot { it.id == messageId }
+                        chat.copy(
+                            messages = remaining,
+                            lastMessage = remaining.lastOrNull()?.text ?: "",
+                        )
+                    }
+                },
+            )
+        }
+        if (isUuid(chatId) && isUuid(messageId) && _cloudSignedIn.value) {
+            viewModelScope.launch {
+                runCatching { cloud.deleteMessage(messageId) }
+            }
+        }
+    }
+
+    fun forwardMessage(fromChatId: String, messageId: String, targetChatId: String) {
+        val sourceMsg = _state.value.chats
+            .find { it.id == fromChatId }
+            ?.messages
+            ?.find { it.id == messageId }
+            ?: return
+        sendMessage(targetChatId, sourceMsg.text)
+    }
+
+    fun retryOfflineOutbox() {
+        if (!_cloudSignedIn.value) return
+        viewModelScope.launch {
+            val pending = storage.pendingOutbox()
+            for (item in pending) {
+                val res = cloud.sendMessage(item.conversationId, item.body)
+                val remoteMsg = res.getOrNull()
+                if (remoteMsg != null) {
+                    storage.removeOutbox(item.clientMsgId)
+                    updateAndPersist { current ->
+                        current.copy(
+                            chats = current.chats.map { chat ->
+                                if (chat.id != item.conversationId) chat
+                                else {
+                                    val reconciled = chat.messages.map { m ->
+                                        if (m.id == item.clientMsgId || m.clientMsgId == item.clientMsgId) {
+                                            remoteMsg.copy(
+                                                replyTo = m.replyTo,
+                                                deliveryStatus = MessageDeliveryStatus.SENT,
+                                                clientMsgId = item.clientMsgId,
+                                            )
+                                        } else m
+                                    }.distinctBy { it.id }
+                                    chat.copy(messages = reconciled)
+                                }
+                            },
+                        )
+                    }
+                } else {
+                    storage.recordOutboxFailure(item.clientMsgId, res.exceptionOrNull()?.message)
                 }
             }
         }

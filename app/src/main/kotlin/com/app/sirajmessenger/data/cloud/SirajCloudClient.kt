@@ -436,6 +436,30 @@ class SirajCloudClient(private val storage: SirajStorage) {
         }.orEmpty()
     }
 
+    private fun deleteRequest(path: String, bearer: String): Pair<Int, String> {
+        val (baseUrl, apiKey) = activeEndpoint()
+        val req = Request.Builder()
+            .url("$baseUrl$path")
+            .header("apikey", apiKey)
+            .header("Authorization", "Bearer $bearer")
+            .delete()
+            .build()
+        http.newCall(req).execute().use { resp ->
+            return resp.code to (resp.body?.string().orEmpty())
+        }
+    }
+
+    suspend fun deleteMessage(messageId: String): Result<Unit> = withContext(Dispatchers.IO) {
+        if (!isUuid(messageId)) return@withContext Result.success(Unit)
+        runCatching {
+            val ok = withValidAuth { session ->
+                val (code, _) = deleteRequest("/rest/v1/messages?id=eq.$messageId", bearer = session.accessToken)
+                code to (code in 200..299)
+            } ?: false
+            if (!ok) error("تعذر حذف الرسالة من السحابة.")
+        }
+    }
+
     suspend fun sendMessage(conversationId: String, text: String): Result<ChatMessage> =
         withContext(Dispatchers.IO) {
             if (!isUuid(conversationId)) {

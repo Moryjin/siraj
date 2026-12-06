@@ -301,6 +301,7 @@ fun SirajTheme(
         LocalSirajPalette provides palette,
         LocalSirajSpacing provides SirajSpacing(),
         LocalSirajRadii provides SirajRadii(),
+        LocalSirajStrings provides if (isRtl) ArabicSirajStrings else EnglishSirajStrings,
         LocalLayoutDirection provides if (isRtl) LayoutDirection.Rtl else LayoutDirection.Ltr,
     ) {
         MaterialTheme(
