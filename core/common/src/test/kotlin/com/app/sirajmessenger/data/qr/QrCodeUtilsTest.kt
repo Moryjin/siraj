@@ -18,6 +18,10 @@ class QrCodeUtilsTest {
             QrCodeUtils.parseInvite(lanUri),
         )
         assertEquals(ParsedSirajInvite.Invalid, QrCodeUtils.parseInvite("siraj://lan?host=192.168.1.1&port=99999&code=ABC"))
+
+        val groupUri = QrCodeUtils.buildGroupInviteUri("grp-99aa22")
+        assertEquals("siraj://group/GRP-99AA22", groupUri)
+        assertEquals(ParsedSirajInvite.GroupInvite("GRP-99AA22"), QrCodeUtils.parseInvite(groupUri))
     }
 
     @Test

@@ -21,6 +21,8 @@ data class ConversationEntity(
     val disappearingSeconds: Long?,
     val isCloud: Boolean,
     val draftText: String,
+    val isGroup: Boolean = false,
+    val groupInfoJson: String? = null,
 )
 
 @Entity(
@@ -82,6 +84,8 @@ data class CommunityPostEntity(
     val liked: Boolean,
     val saved: Boolean,
     val likesCount: Int,
+    val audience: String = "PUBLIC",
+    val commentsJson: String = "[]",
 )
 
 @Entity(tableName = "blocked_handles")

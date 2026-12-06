@@ -9,6 +9,7 @@ import com.google.zxing.qrcode.decoder.ErrorCorrectionLevel
 sealed class ParsedSirajInvite {
     data class Handle(val handle: String) : ParsedSirajInvite()
     data class LanRoom(val host: String, val port: Int, val code: String) : ParsedSirajInvite()
+    data class GroupInvite(val code: String) : ParsedSirajInvite()
     data object Invalid : ParsedSirajInvite()
 }
 
@@ -23,6 +24,11 @@ object QrCodeUtils {
         val cleanHost = host.trim()
         val cleanCode = code.trim().uppercase()
         return "siraj://lan?host=$cleanHost&port=$port&code=$cleanCode"
+    }
+
+    fun buildGroupInviteUri(code: String): String {
+        val cleanCode = code.trim().uppercase().replace(Regex("[^A-Z0-9-]"), "")
+        return "siraj://group/$cleanCode"
     }
 
     fun parseInvite(rawInput: String): ParsedSirajInvite {
@@ -43,6 +49,12 @@ object QrCodeUtils {
             } else {
                 ParsedSirajInvite.Invalid
             }
+        }
+
+        if (trimmed.startsWith("siraj://group/", ignoreCase = true)) {
+            val rawCode = trimmed.substringAfter("siraj://group/", "").substringBefore("?").trim().uppercase()
+            val cleanCode = rawCode.replace(Regex("[^A-Z0-9-]"), "")
+            return if (cleanCode.length >= 4) ParsedSirajInvite.GroupInvite(cleanCode) else ParsedSirajInvite.Invalid
         }
 
         if (trimmed.startsWith("siraj://add/", ignoreCase = true)) {

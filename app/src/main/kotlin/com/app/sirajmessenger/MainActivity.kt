@@ -139,6 +139,13 @@ private fun SirajAppRoot(vm: SirajViewModel) {
                 )
                 navController.navigate(SirajBottomTab.LAN.route)
             }
+            is ParsedSirajInvite.GroupInvite -> {
+                vm.consumeDeepLink()
+                val joinedId = vm.joinGroupByInvite(invite.code)
+                if (joinedId != null) {
+                    navController.navigate("chat/$joinedId")
+                }
+            }
             ParsedSirajInvite.Invalid -> vm.consumeDeepLink()
         }
     }

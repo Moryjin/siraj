@@ -92,6 +92,75 @@ data class ChatMessage(
 )
 
 @Serializable
+enum class GroupRole {
+    OWNER,
+    ADMIN,
+    MODERATOR,
+    MEMBER,
+}
+
+@Serializable
+data class GroupMember(
+    val handle: String,
+    val displayName: String,
+    val role: GroupRole = GroupRole.MEMBER,
+    val joinedAtMs: Long = System.currentTimeMillis(),
+)
+
+@Serializable
+data class SirajGroupInfo(
+    val groupId: String,
+    val title: String,
+    val description: String = "",
+    val inviteCode: String = "",
+    val isPublic: Boolean = false,
+    val pinnedAnnouncement: String = "",
+    val myRole: GroupRole = GroupRole.OWNER,
+    val members: List<GroupMember> = emptyList(),
+)
+
+object GroupRbac {
+    fun canManageMembers(role: GroupRole): Boolean = role == GroupRole.OWNER || role == GroupRole.ADMIN
+    fun canPinAnnouncement(role: GroupRole): Boolean =
+        role == GroupRole.OWNER || role == GroupRole.ADMIN || role == GroupRole.MODERATOR
+    fun canDeleteOthersMessages(role: GroupRole): Boolean =
+        role == GroupRole.OWNER || role == GroupRole.ADMIN || role == GroupRole.MODERATOR
+    fun canPromoteTo(actor: GroupRole, target: GroupRole): Boolean = when (actor) {
+        GroupRole.OWNER -> target != GroupRole.OWNER
+        GroupRole.ADMIN -> target == GroupRole.MODERATOR || target == GroupRole.MEMBER
+        else -> false
+    }
+}
+
+@Serializable
+enum class PostAudience {
+    PUBLIC,
+    FOLLOWERS,
+}
+
+@Serializable
+data class PostComment(
+    val id: String,
+    val authorName: String,
+    val authorHandle: String,
+    val text: String,
+    val createdAtLabel: String = "الآن",
+    val createdAtMs: Long = System.currentTimeMillis(),
+)
+
+@Serializable
+data class SocialStory(
+    val id: String,
+    val authorName: String,
+    val authorHandle: String,
+    val text: String,
+    val bgColorHex: Long = 0xFF1E3A8AL,
+    val createdAtMs: Long = System.currentTimeMillis(),
+    val expiresAtMs: Long = createdAtMs + 86_400_000L,
+    val viewed: Boolean = false,
+)
+
+@Serializable
 data class ChatThread(
     val id: String,
     val name: String,
@@ -108,6 +177,8 @@ data class ChatThread(
     val isCloud: Boolean = false,
     val draftText: String = "",
     val messages: List<ChatMessage> = emptyList(),
+    val isGroup: Boolean = false,
+    val groupInfo: SirajGroupInfo? = null,
 )
 
 @Serializable
@@ -121,6 +192,8 @@ data class CommunityPost(
     val liked: Boolean = false,
     val saved: Boolean = false,
     val likesCount: Int = 0,
+    val audience: PostAudience = PostAudience.PUBLIC,
+    val comments: List<PostComment> = emptyList(),
 )
 
 @Serializable
@@ -153,6 +226,8 @@ data class SirajState(
     val notificationsEnabled: Boolean = true,
     val chats: List<ChatThread> = emptyList(),
     val posts: List<CommunityPost> = emptyList(),
+    val stories: List<SocialStory> = emptyList(),
+    val followingHandles: List<String> = emptyList(),
     val blockedHandles: List<String> = emptyList(),
     val reports: List<SafetyReport> = emptyList(),
 )
