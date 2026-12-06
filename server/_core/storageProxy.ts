@@ -1,11 +1,21 @@
 import type { Express } from "express";
 import { ENV } from "./env";
+import { sdk } from "./sdk";
+import { sanitizeStorageKey } from "./security";
 
 export function registerStorageProxy(app: Express) {
   app.get("/manus-storage/*", async (req, res) => {
-    const key = (req.params as Record<string, string>)[0];
+    try {
+      await sdk.authenticateRequest(req);
+    } catch {
+      res.status(401).send("Authentication required");
+      return;
+    }
+
+    const rawKey = (req.params as Record<string, string>)[0];
+    const key = sanitizeStorageKey(rawKey);
     if (!key) {
-      res.status(400).send("Missing storage key");
+      res.status(400).send("Invalid storage key");
       return;
     }
 

@@ -1,3 +1,10 @@
 # انسخ هذا الملف محلياً إلى .env عند الحاجة ولا ترفعه إلى GitHub
 # Gemini اختياري ويُقرأ في الخادم فقط
 GEMINI_API_KEY=
+
+# قائمة النطاقات المسموح لها بالوصول عبر CORS في الإنتاج (مفصولة بفاصلة)
+# مثال: ALLOWED_ORIGINS=https://siraj.example,https://app.siraj.example
+ALLOWED_ORIGINS=
+
+# عنوان الخادم الاختياري لتطبيق العميل (Expo)
+EXPO_PUBLIC_API_BASE_URL=

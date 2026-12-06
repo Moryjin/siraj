@@ -1,72 +1,428 @@
 <!doctype html>
-<html lang="ar" dir="rtl">
+<html lang="ar" dir="rtl" data-theme="light">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#23245C" />
-    <meta name="description" content="سراج مساحة مراسلة عربية هادئة للحديث الخاص والمجتمعات." />
-    <title>سراج — مراسلة خاصة على طريقتك</title>
+    <meta name="theme-color" content="#141933" />
+    <meta
+      name="description"
+      content="سراج — نموذج أولي مفتوح المصدر لتجربة مراسلة عربية من اليمين إلى اليسار مع اتصال محلي و Siraj Core."
+    />
+    <title>سراج · Siraj — مراسلة عربية، هادئة، وقابلة للبناء</title>
     <link rel="icon" href="assets/icon.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Readex+Pro:wght@600;700&display=swap"
+      rel="stylesheet"
+    />
     <link rel="stylesheet" href="styles.css" />
   </head>
   <body>
-    <main>
-      <nav class="nav shell" aria-label="التنقل الرئيسي">
-        <a class="brand" href="#البداية" aria-label="سراج الصفحة الرئيسية">
-          <img src="assets/icon.png" alt="شعار سراج" width="40" height="40" />
-          <span>سراج</span>
-        </a>
-        <a class="button button-small" href="https://github.com/Moryjin/siraj" target="_blank" rel="noreferrer">عرض المصدر <span aria-hidden="true">↗</span></a>
-      </nav>
+    <div class="lantern-backdrop" aria-hidden="true"></div>
 
-      <section id="البداية" class="hero shell">
+    <header class="topbar">
+      <nav class="shell nav" aria-label="التنقل الرئيسي">
+        <a class="brand" href="#البداية" aria-label="سراج الصفحة الرئيسية">
+          <img src="assets/icon.png" alt="شعار سراج" width="38" height="38" />
+          <div class="brand-meta">
+            <strong>سراج</strong>
+            <span>v1.2 · Prototype</span>
+          </div>
+        </a>
+
+        <div class="nav-links" aria-label="أقسام الصفحة">
+          <a href="#المزايا">المزايا</a>
+          <a href="#النواة">Siraj Core</a>
+          <a href="#الحدود">الحدود الصريحة</a>
+          <a href="#التشغيل">ابدأ محلياً</a>
+        </div>
+
+        <div class="nav-controls">
+          <div class="theme-switcher" role="group" aria-label="تبديل مظهر الصفحة">
+            <button type="button" data-theme-set="light" aria-pressed="true">فاتح</button>
+            <button type="button" data-theme-set="dark" aria-pressed="false">داكن</button>
+            <button type="button" data-theme-set="amoled" aria-pressed="false">AMOLED</button>
+          </div>
+          <a
+            class="btn btn-ink btn-compact"
+            href="https://github.com/Moryjin/siraj"
+            target="_blank"
+            rel="noreferrer"
+          >
+            GitHub <span aria-hidden="true">↗</span>
+          </a>
+        </div>
+      </nav>
+    </header>
+
+    <main>
+      <section id="البداية" class="shell hero">
         <div class="hero-copy">
-          <p class="eyebrow"><span></span> مراسلة عربية على طريقتك</p>
-          <h1>مساحة أهدأ<br />لحديثك ومجتمعك</h1>
-          <p class="hero-text">يجمع سراج المحادثات الخاصة والمجتمعات والمساعد الذكي في تجربة عربية واضحة، بلا تعقيد وبمساحة تمنحك التركيز.</p>
+          <div class="pill-row">
+            <span class="status-pill">
+              <span class="pulse-dot" aria-hidden="true"></span>
+              نموذج أولي مفتوح المصدر · MIT
+            </span>
+            <span class="origin-pill">من ليبيا · Arabic-First RTL</span>
+          </div>
+
+          <h1>
+            مساحة مراسلة عربية
+            <span class="accent-underline">أهدأ وأوضح</span>،
+            قابلة للبناء عليها
+          </h1>
+
+          <p class="hero-lead">
+            <strong>سراج</strong> ليس استنساخاً لتطبيق قائم؛ إنه أساس عملي مفتوح المصدر بـ
+            <code>Expo</code> و<code>React Native</code> يجمع المحادثات الخاصة، والغرف المحلية دون
+            إنترنت، ونواة <code>Siraj Core</code>، بحدود تقنية واضحة بلا وعود مبالغ فيها.
+          </p>
+
           <div class="hero-actions">
-            <a class="button button-primary" href="https://github.com/Moryjin/siraj#readme" target="_blank" rel="noreferrer">ابدأ مع سراج <span aria-hidden="true">←</span></a>
-            <a class="button button-ghost" href="#المزايا">استكشف المزايا</a>
+            <a
+              class="btn btn-lantern"
+              href="https://github.com/Moryjin/siraj"
+              target="_blank"
+              rel="noreferrer"
+            >
+              تصفّح المستودع <span aria-hidden="true">←</span>
+            </a>
+            <a class="btn btn-outline" href="#التشغيل">تشغيل محلي خلال دقيقة</a>
+          </div>
+
+          <dl class="hero-facts" aria-label="حقائق تقنية سريعة">
+            <div>
+              <dt>التقنية</dt>
+              <dd>Expo 54 · TypeScript</dd>
+            </div>
+            <div>
+              <dt>اللغات</dt>
+              <dd>العربية + 4 لغات</dd>
+            </div>
+            <div>
+              <dt>الأسرار المدمجة</dt>
+              <dd>صفر مفاتيح في العميل</dd>
+            </div>
+          </dl>
+        </div>
+
+        <aside class="device-stage" aria-label="معاينة تفاعلية لتجارب سراج">
+          <div class="stage-tabs" role="tablist" aria-label="اختر وضع المعاينة">
+            <button
+              type="button"
+              role="tab"
+              aria-selected="true"
+              data-preview-tab="chat"
+              class="is-active"
+            >
+              محادثة خاصة
+            </button>
+            <button type="button" role="tab" aria-selected="false" data-preview-tab="lan">
+              غرفة LAN
+            </button>
+            <button type="button" role="tab" aria-selected="false" data-preview-tab="ai">
+              مساعد سراج
+            </button>
+          </div>
+
+          <article class="preview-card" data-preview-panel="chat">
+            <header class="preview-head">
+              <div class="avatar avatar-mint">ل</div>
+              <div>
+                <strong>لينا الحربي</strong>
+                <small>مؤقت الاختفاء: 24 ساعة · محلي</small>
+              </div>
+              <span class="badge-proof">Core 0.1.0</span>
+            </header>
+            <div class="chat-stream">
+              <p class="msg msg-in">هل راجعت ترتيب الواجهة العربية في الوضع الليلي؟</p>
+              <p class="msg msg-out">نعم، محاذاة RTL والخطوط صارت أهدأ بكثير ✨</p>
+              <div class="core-chip">
+                <span>envelopeId</span>
+                <code dir="ltr">env-m9q2k-local</code>
+                <span>content-free</span>
+              </div>
+            </div>
+            <div class="composer">
+              <span class="composer-icon" aria-hidden="true">＋</span>
+              <span>رسالة جديدة…</span>
+              <span class="composer-send" aria-hidden="true">↑</span>
+            </div>
+          </article>
+
+          <article class="preview-card" data-preview-panel="lan" hidden>
+            <header class="preview-head">
+              <div class="avatar avatar-amber">⌘</div>
+              <div>
+                <strong>غرفة الشبكة المحلية</strong>
+                <small dir="ltr">192.168.1.14:31337 · SIRAJ-4K9M</small>
+              </div>
+              <span class="badge-proof">2 متصلان</span>
+            </header>
+            <div class="chat-stream">
+              <p class="msg msg-sys">تم التحقق من رمز الغرفة وانضمام سارة إلى الشبكة.</p>
+              <div class="file-card">
+                <div>
+                  <strong>architecture-notes.pdf</strong>
+                  <small>1.4 MB · اكتمل النقل المحلي 100%</small>
+                </div>
+                <span class="progress-bar"><span style="width: 100%"></span></span>
+              </div>
+            </div>
+            <div class="composer">
+              <span class="composer-icon" aria-hidden="true">📎</span>
+              <span>إرسال رسالة أو ملف (حتى 3MB)</span>
+              <span class="composer-send" aria-hidden="true">↑</span>
+            </div>
+          </article>
+
+          <article class="preview-card" data-preview-panel="ai" hidden>
+            <header class="preview-head">
+              <div class="avatar avatar-indigo">س</div>
+              <div>
+                <strong>مساعد سراج</strong>
+                <small>اختياري عبر الخادم فقط · محمي بحد معدل</small>
+              </div>
+              <span class="badge-proof">Server-Only</span>
+            </header>
+            <div class="chat-stream">
+              <p class="msg msg-out">لخّص لي نقاط الإصدار القادم في ثلاث نقاط قصيرة.</p>
+              <p class="msg msg-in">
+                1) توثيق الغرفة المحلية برمز.<br />
+                2) تجزئة رمز الخزينة وحماية المحاولات.<br />
+                3) تقييد CORS وحد معدل طلبات المساعد.
+              </p>
+            </div>
+            <div class="composer">
+              <span class="composer-icon" aria-hidden="true">✦</span>
+              <span>اطلب صياغة أو تلخيصاً…</span>
+              <span class="composer-send" aria-hidden="true">↑</span>
+            </div>
+          </article>
+        </aside>
+      </section>
+
+      <section id="المزايا" class="shell section">
+        <div class="section-head">
+          <p class="kicker">لماذا سراج؟</p>
+          <h2>مبني بهدوء معماري، لا كنسخة مكررة</h2>
+          <p class="section-sub">
+            كل طبقة في المشروع مصممة بحيث يمكن قراءتها، فصلها، أو إعادة استخدامها كنواة لتطبيقك
+            العربي الخاص.
+          </p>
+        </div>
+
+        <div class="bento">
+          <article class="bento-card bento-wide">
+            <span class="card-tag">01 · الهوية العربية</span>
+            <h3>تصميم عربي أصيل من اليمين إلى اليسار</h3>
+            <p>
+              اتجاه القراءة، ترتيب الأيقونات، انتقالات التبويبات، وثلاث سمات أصلية (فاتح، داكن،
+              و<code>AMOLED</code>) صُممت للعربية أولاً مع دعم الإنجليزية والفرنسية والتركية
+              والإسبانية.
+            </p>
+          </article>
+
+          <article class="bento-card">
+            <span class="card-tag">02 · الخصوصية المحلية</span>
+            <h3>مساحة خفية وخزينة محصّنة</h3>
+            <p>
+              تجزئة مملّحة للرموز، حماية ضد محاولات التخمين، منع التقاط الشاشة في المحادثات على
+              الأجهزة الأصلية، ومسح محلي شامل يشمل ملفات الغرف المحلية.
+            </p>
+          </article>
+
+          <article class="bento-card">
+            <span class="card-tag">03 · بدون إنترنت</span>
+            <h3>غرف LAN وBluetooth</h3>
+            <p>
+              بروتوكول غرف محلية عبر <code>TCP</code> مع التحقق من رمز الغرفة وربط هوية المرسل
+              بالمقبس، بالإضافة إلى دردشة <code>Bluetooth Classic</code> للأندرويد.
+            </p>
+          </article>
+
+          <article class="bento-card bento-wide bento-dark" id="النواة">
+            <div class="core-layout">
+              <div>
+                <span class="card-tag card-tag-light">04 · SIRAJ CORE</span>
+                <h3>نواة عقود مستقلة بلا ثقة افتراضية</h3>
+                <p>
+                  حزمة <code>siraj-core</code> منفصلة تماماً عن واجهة التطبيق؛ تحدد عقود الهوية
+                  والجهاز ومغلفات الرسائل وترتيب وسائل النقل وسجلات التدقيق وصلاحيات الإضافات، دون
+                  تمرير محتوى الرسائل أو المفاتيح.
+                </p>
+                <a
+                  class="text-link"
+                  href="https://github.com/Moryjin/siraj/blob/main/docs/SIRAJ_CORE_AR.md"
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  اقرأ دليل Siraj Core ←
+                </a>
+              </div>
+              <pre class="code-frame" dir="ltr"><code>{
+  "protocolVersion": "0.1.0",
+  "envelopeId": "env-m9q2k-7f1",
+  "deliveryState": "local-only",
+  "verification": "evidence-based",
+  "payloadBody": null
+}</code></pre>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <section id="الحدود" class="shell section">
+        <div class="section-head">
+          <p class="kicker">الشفافية أولاً</p>
+          <h2>نعرض ما يعمل الآن، وما يحتاج خادماً</h2>
+        </div>
+
+        <div class="boundary-grid">
+          <article class="boundary-card boundary-ready">
+            <h3>متاح للتجربة والبناء الآن</h3>
+            <ul>
+              <li>تجربة محادثات ومجتمعات وموجز «من أجلك» وحالات محلية كاملة</li>
+              <li>غرف شبكة محلية <code>LAN</code> مع نقل ملفات و<code>Bluetooth</code> للأندرويد</li>
+              <li>حزمة <code>siraj-core</code> مع اختبارات <code>Vitest</code> وفحص أنواع صارم</li>
+              <li>خادم <code>Express + tRPC</code> مع مساعد <code>Gemini</code> اختياري ومحمي بحد معدل</li>
+            </ul>
+          </article>
+
+          <article class="boundary-card boundary-next">
+            <h3>قبل الإطلاق الإنتاجي لمستخدمين حقيقيين</h3>
+            <ul>
+              <li>بروتوكول تشفير طرفي مدقق ومراجعة أمنية مستقلة لإدارة المفاتيح</li>
+              <li>مزامنة فورية عبر <code>WebSockets</code> وقاعدة بيانات رسائل وحسابات مشتركة</li>
+              <li>طبقة <code>WebRTC</code> وخوادم إشارات و<code>STUN/TURN</code> للمكالمات الحقيقية</li>
+              <li>اختبار ميداني شامل لغرف الـ <code>LAN</code> والبلوتوث على أجهزة فعلية متعددة</li>
+            </ul>
+          </article>
+        </div>
+      </section>
+
+      <section id="التشغيل" class="shell section">
+        <div class="quickstart-box">
+          <div class="quickstart-copy">
+            <p class="kicker">التشغيل المحلي</p>
+            <h2>شغّل سراج على جهازك خلال دقائق</h2>
+            <p>
+              يتطلب <code>Node.js 22</code> و<code>pnpm</code> فقط. لا تحتاج أي مفتاح
+              <code>API</code> لتجربة الواجهة أو تشغيل الاختبارات.
+            </p>
+            <div class="hero-actions">
+              <a
+                class="btn btn-lantern"
+                href="https://github.com/Moryjin/siraj/blob/main/docs/BUILD_AND_RUN_AR.md"
+                target="_blank"
+                rel="noreferrer"
+              >
+                دليل البناء والتشغيل ←
+              </a>
+              <a
+                class="btn btn-outline"
+                href="https://github.com/Moryjin/siraj/blob/main/SECURITY.md"
+                target="_blank"
+                rel="noreferrer"
+              >
+                سياسة الأمان
+              </a>
+            </div>
+          </div>
+
+          <div class="terminal-card" dir="ltr">
+            <div class="terminal-bar">
+              <span class="dot"></span><span class="dot"></span><span class="dot"></span>
+              <span class="terminal-title">quickstart.sh</span>
+              <button type="button" class="copy-btn" id="copy-cmd">نسخ الأوامر</button>
+            </div>
+            <pre id="install-code"><code>git clone https://github.com/Moryjin/siraj.git
+cd siraj
+pnpm install
+pnpm dev</code></pre>
           </div>
         </div>
-
-        <article class="chat-preview" aria-label="معاينة لمحادثة مع مساعد سراج">
-          <header class="chat-header">
-            <div class="avatar">س</div>
-            <div>
-              <strong>مساعد سراج</strong>
-              <small>جاهز لمساعدتك الآن</small>
-            </div>
-            <span class="more" aria-hidden="true">•••</span>
-          </header>
-          <p class="bubble bubble-user">كيف أرتب أفكاري قبل نشرها في المجتمع؟</p>
-          <p class="bubble bubble-assistant">ابدأ بعنوان واضح، ثم أضف فكرة واحدة ومثالاً صغيراً. سأساعدك في الصياغة.</p>
-          <div class="composer"><span class="plus" aria-hidden="true">＋</span><span>اكتب طلبك هنا</span><span class="send" aria-hidden="true">↑</span></div>
-        </article>
-      </section>
-
-      <section class="stats shell" aria-label="سمات سراج">
-        <div><strong>عربية أولاً</strong><span>واجهة RTL متسقة</span></div>
-        <div><strong>خاصة ومحلية</strong><span>خيارات اتصال مرنة</span></div>
-        <div><strong>على وتيرتك</strong><span>مظهر هادئ وAMOLED</span></div>
-      </section>
-
-      <section id="المزايا" class="features shell">
-        <p class="section-kicker">لماذا سراج</p>
-        <h2>مصمم ليبقى قريباً منك، لا فوقك</h2>
-        <div class="feature-grid">
-          <article class="feature"><div class="feature-icon">⌑</div><h3>خصوصية أولاً</h3><p>محادثات خاصة ومساحة خفية وإعدادات مفهومة.</p></article>
-          <article class="feature"><div class="feature-icon">✦</div><h3>مساعد ذكي</h3><p>صياغة وتلخيص وأفكار سريعة داخل تجربتك اليومية.</p></article>
-          <article class="feature"><div class="feature-icon">◉</div><h3>مساحة اجتماعية</h3><p>موجز ومجتمعات وحالات قصيرة تركز على ما يهمك.</p></article>
-          <article class="feature"><div class="feature-icon">⌘</div><h3>متصل أو محلي</h3><p>غرف محلية وبلوتوث وخيارات اتصال متدرجة.</p></article>
-        </div>
-      </section>
-
-      <section class="cta shell">
-        <div><h2>ابدأ مساحة سراج الخاصة بك</h2><p>المصدر متاح علناً لتستكشفه وتساهم في تطويره.</p></div>
-        <a class="button button-primary" href="https://github.com/Moryjin/siraj" target="_blank" rel="noreferrer">فتح المستودع <span aria-hidden="true">←</span></a>
       </section>
     </main>
-    <footer>سراج · مراسلة خاصة، على طريقتك</footer>
+
+    <footer class="footer">
+      <div class="shell footer-inner">
+        <div>
+          <strong>سراج · Siraj</strong>
+          <p>مشروع عربي مفتوح المصدر من ليبيا · تطوير عبدالعظيم الشريقي · رخصة MIT</p>
+        </div>
+        <div class="footer-links">
+          <a href="https://github.com/Moryjin/siraj" target="_blank" rel="noreferrer">المستودع</a>
+          <a
+            href="https://github.com/Moryjin/siraj/blob/main/CONTRIBUTING.md"
+            target="_blank"
+            rel="noreferrer"
+            >المساهمة</a
+          >
+          <a
+            href="https://github.com/Moryjin/siraj/blob/main/README_EN.md"
+            target="_blank"
+            rel="noreferrer"
+            >English</a
+          >
+        </div>
+      </div>
+    </footer>
+
+    <script>
+      (function () {
+        const root = document.documentElement;
+        const themeButtons = document.querySelectorAll("[data-theme-set]");
+        const savedTheme = localStorage.getItem("siraj-web-theme");
+        const applyTheme = (theme) => {
+          root.setAttribute("data-theme", theme);
+          localStorage.setItem("siraj-web-theme", theme);
+          themeButtons.forEach((btn) => {
+            const active = btn.getAttribute("data-theme-set") === theme;
+            btn.setAttribute("aria-pressed", String(active));
+            btn.classList.toggle("is-active", active);
+          });
+        };
+        if (savedTheme === "light" || savedTheme === "dark" || savedTheme === "amoled") {
+          applyTheme(savedTheme);
+        }
+        themeButtons.forEach((btn) => {
+          btn.addEventListener("click", () => applyTheme(btn.getAttribute("data-theme-set")));
+        });
+
+        const tabButtons = document.querySelectorAll("[data-preview-tab]");
+        const panels = document.querySelectorAll("[data-preview-panel]");
+        tabButtons.forEach((tab) => {
+          tab.addEventListener("click", () => {
+            const target = tab.getAttribute("data-preview-tab");
+            tabButtons.forEach((item) => {
+              const active = item === tab;
+              item.setAttribute("aria-selected", String(active));
+              item.classList.toggle("is-active", active);
+            });
+            panels.forEach((panel) => {
+              panel.hidden = panel.getAttribute("data-preview-panel") !== target;
+            });
+          });
+        });
+
+        const copyBtn = document.getElementById("copy-cmd");
+        const codeEl = document.getElementById("install-code");
+        if (copyBtn && codeEl && navigator.clipboard) {
+          copyBtn.addEventListener("click", async () => {
+            try {
+              await navigator.clipboard.writeText(codeEl.textContent.trim());
+              copyBtn.textContent = "تم النسخ ✓";
+              setTimeout(() => {
+                copyBtn.textContent = "نسخ الأوامر";
+              }, 1800);
+            } catch {
+              copyBtn.textContent = "انسخ يدوياً";
+            }
+          });
+        }
+      })();
+    </script>
   </body>
 </html>

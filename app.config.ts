@@ -21,10 +21,7 @@ const bundleId =
       return /^[a-zA-Z]/.test(segment) ? segment : "x" + segment;
     })
     .join(".") || "space.manus.app";
-// Extract timestamp from bundle ID and prefix with "manus" for deep link scheme
-// e.g., "space.manus.my.app.t20240115103045" -> "manus20240115103045"
-const timestamp = bundleId.split(".").pop()?.replace(/^t/, "") ?? "";
-const schemeFromBundleId = `manus${timestamp}`;
+const deepLinkScheme = "siraj";
 
 const env = {
   // App branding - update these values directly (do not use env vars)
@@ -32,7 +29,7 @@ const env = {
   appSlug: "siraj-messenger",
   // يُستخدم الشعار المحلي المدرج في المستودع كي ينجح البناء في جميع البيئات.
   logoUrl: "",
-  scheme: schemeFromBundleId,
+  scheme: deepLinkScheme,
   iosBundleId: bundleId,
   androidPackage: bundleId,
 };
@@ -45,7 +42,7 @@ const config: ExpoConfig = {
   icon: "./assets/images/icon.png",
   scheme: env.scheme,
   extra: {
-    apiBaseUrl: "https://sirajmsg-enbwj2m8.manus.space",
+    apiBaseUrl: process.env.EXPO_PUBLIC_API_BASE_URL ?? "",
   },
   userInterfaceStyle: "automatic",
   newArchEnabled: true,

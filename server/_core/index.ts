@@ -9,6 +9,8 @@ import { registerOAuthRoutes } from "./oauth";
 import { registerStorageProxy } from "./storageProxy";
 import { appRouter } from "../routers";
 import { createContext } from "./context";
+import { ENV } from "./env";
+import { isOriginAllowed, parseAllowedOrigins } from "./security";
 
 function isPortAvailable(port: number): Promise<boolean> {
   return new Promise((resolve) => {
@@ -33,18 +35,21 @@ async function startServer() {
   const app = express();
   const server = createServer(app);
 
-  // Enable CORS for all routes - reflect the request origin to support credentials
+  const allowedOrigins = parseAllowedOrigins(ENV.allowedOrigins);
+
+  // Restrict CORS with credentials to explicitly allowed origins (plus localhost in dev)
   app.use((req, res, next) => {
     const origin = req.headers.origin;
-    if (origin) {
+    res.header("Vary", "Origin");
+    if (origin && isOriginAllowed(origin, { allowedOrigins, isProduction: ENV.isProduction })) {
       res.header("Access-Control-Allow-Origin", origin);
+      res.header("Access-Control-Allow-Credentials", "true");
     }
     res.header("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS");
     res.header(
       "Access-Control-Allow-Headers",
       "Origin, X-Requested-With, Content-Type, Accept, Authorization",
     );
-    res.header("Access-Control-Allow-Credentials", "true");
 
     // Handle preflight requests
     if (req.method === "OPTIONS") {
