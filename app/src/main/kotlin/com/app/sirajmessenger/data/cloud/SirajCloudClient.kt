@@ -279,6 +279,15 @@ class SirajCloudClient(private val storage: SirajStorage) {
         }
     }
 
+    suspend fun requestPasswordRecovery(email: String): Result<Unit> = withContext(Dispatchers.IO) {
+        runCatching {
+            val clean = email.trim().lowercase(Locale.ROOT)
+            val payload = buildJsonObject { put("email", clean) }
+            val (code, body) = postJson("/auth/v1/recover", payload)
+            if (code !in 200..299) error(extractError(body))
+        }
+    }
+
     suspend fun verifyEmailOtp(
         email: String,
         token: String,
@@ -495,84 +504,104 @@ class SirajCloudClient(private val storage: SirajStorage) {
         }
 
     fun subscribeConversationMessages(conversationId: String): Flow<ChatMessage> = callbackFlow {
-        val session = storage.loadCloudSession()
-        if (session == null || !isUuid(conversationId)) {
+        if (!isUuid(conversationId)) {
             close()
             return@callbackFlow
         }
-        val (baseUrl, apiKey) = activeEndpoint()
-        val wsUrl = baseUrl.replace("https://", "wss://").replace("http://", "ws://") +
-            "/realtime/v1/websocket?apikey=$apiKey&vsn=1.0.0"
-
-        val request = Request.Builder().url(wsUrl).build()
         val topic = "realtime:siraj-conv-$conversationId"
-        var refCounter = 1
+        var activeSocket: WebSocket? = null
+        var activeHeartbeat: kotlinx.coroutines.Job? = null
+        var closedByCollector = false
 
-        val listener = object : WebSocketListener() {
-            override fun onOpen(webSocket: WebSocket, response: Response) {
-                val joinFrame = buildJsonObject {
-                    put("topic", topic)
-                    put("event", "phx_join")
-                    put("ref", (refCounter++).toString())
-                    put(
-                        "payload",
-                        buildJsonObject {
-                            put(
-                                "config",
-                                buildJsonObject {
-                                    put(
-                                        "postgres_changes",
-                                        JsonArray(
-                                            listOf(
-                                                buildJsonObject {
-                                                    put("event", "INSERT")
-                                                    put("schema", "public")
-                                                    put("table", "messages")
-                                                    put("filter", "conversation_id=eq.$conversationId")
-                                                },
+        fun connect(attempt: Int) {
+            if (closedByCollector || !isActive) return
+            val session = storage.loadCloudSession() ?: return
+            val (baseUrl, apiKey) = activeEndpoint()
+            val wsUrl = baseUrl.replace("https://", "wss://").replace("http://", "ws://") +
+                "/realtime/v1/websocket?apikey=$apiKey&vsn=1.0.0"
+            val request = Request.Builder().url(wsUrl).build()
+            var refCounter = 1
+
+            val listener = object : WebSocketListener() {
+                override fun onOpen(webSocket: WebSocket, response: Response) {
+                    val joinFrame = buildJsonObject {
+                        put("topic", topic)
+                        put("event", "phx_join")
+                        put("ref", (refCounter++).toString())
+                        put(
+                            "payload",
+                            buildJsonObject {
+                                put(
+                                    "config",
+                                    buildJsonObject {
+                                        put(
+                                            "postgres_changes",
+                                            JsonArray(
+                                                listOf(
+                                                    buildJsonObject {
+                                                        put("event", "INSERT")
+                                                        put("schema", "public")
+                                                        put("table", "messages")
+                                                        put("filter", "conversation_id=eq.$conversationId")
+                                                    },
+                                                ),
                                             ),
-                                        ),
-                                    )
-                                },
-                            )
-                            put("access_token", session.accessToken)
-                        },
-                    )
+                                        )
+                                    },
+                                )
+                                put("access_token", session.accessToken)
+                            },
+                        )
+                    }
+                    webSocket.send(joinFrame.toString())
                 }
-                webSocket.send(joinFrame.toString())
-            }
 
-            override fun onMessage(webSocket: WebSocket, text: String) {
-                runCatching {
-                    val frame = json.parseToJsonElement(text).jsonObject
-                    if (frame["event"]?.jsonPrimitive?.contentOrNull == "postgres_changes") {
-                        val record = frame["payload"]?.jsonObject
-                            ?.get("data")?.jsonObject
-                            ?.get("record")?.jsonObject
-                            ?: return
-                        parseMessageRecord(record, session.userId)?.let { trySend(it) }
+                override fun onMessage(webSocket: WebSocket, text: String) {
+                    runCatching {
+                        val frame = json.parseToJsonElement(text).jsonObject
+                        if (frame["event"]?.jsonPrimitive?.contentOrNull == "postgres_changes") {
+                            val record = frame["payload"]?.jsonObject
+                                ?.get("data")?.jsonObject
+                                ?.get("record")?.jsonObject
+                                ?: return
+                            parseMessageRecord(record, session.userId)?.let { trySend(it) }
+                        }
+                    }
+                }
+
+                override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
+                    if (closedByCollector || !isActive) return
+                    activeHeartbeat?.cancel()
+                    val backoffMs = (2_000L * (1L shl attempt.coerceAtMost(4))).coerceAtMost(30_000L)
+                    launch(Dispatchers.IO) {
+                        delay(backoffMs)
+                        connect(attempt + 1)
                     }
                 }
             }
-        }
 
-        val socket = http.newWebSocket(request, listener)
-        val heartbeatJob = launch(Dispatchers.IO) {
-            while (isActive) {
-                delay(28_000L)
-                val hb = buildJsonObject {
-                    put("topic", "phoenix")
-                    put("event", "heartbeat")
-                    put("payload", buildJsonObject {})
-                    put("ref", (refCounter++).toString())
+            activeSocket = http.newWebSocket(request, listener)
+            activeHeartbeat?.cancel()
+            activeHeartbeat = launch(Dispatchers.IO) {
+                while (isActive) {
+                    delay(28_000L)
+                    val hb = buildJsonObject {
+                        put("topic", "phoenix")
+                        put("event", "heartbeat")
+                        put("payload", buildJsonObject {})
+                        put("ref", (refCounter++).toString())
+                    }
+                    activeSocket?.send(hb.toString())
                 }
-                socket.send(hb.toString())
             }
         }
 
+        connect(attempt = 0)
+
         awaitClose {
-            heartbeatJob.cancel()
-            socket.close(1000, "closed")
+            closedByCollector = true
+            activeHeartbeat?.cancel()
+            activeSocket?.close(1000, "closed")
         }
     }
 

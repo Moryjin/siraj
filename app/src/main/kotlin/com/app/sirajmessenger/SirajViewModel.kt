@@ -5,6 +5,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.app.sirajmessenger.data.cloud.CloudAuthResult
 import com.app.sirajmessenger.data.cloud.SirajCloudClient
+import com.app.sirajmessenger.data.cloud.SirajOutboxWorker
 import com.app.sirajmessenger.data.lan.LanRoomEngine
 import com.app.sirajmessenger.data.lan.LanRoomUiState
 import com.app.sirajmessenger.data.local.BackupParseResult
@@ -448,13 +449,14 @@ class SirajViewModel(application: Application) : AndroidViewModel(application) {
                         )
                     }
                 } else {
-                    // Enqueue in durable Room outbox instead of silently dropping
+                    // Enqueue in durable Room outbox & schedule WorkManager background retry
                     storage.enqueueOutbox(
                         clientMsgId = localId,
                         conversationId = chatId,
                         body = text,
                         replyToId = replyTo?.id,
                     )
+                    SirajOutboxWorker.schedule(getApplication())
                     updateAndPersist { current ->
                         current.copy(
                             chats = current.chats.map { chat ->

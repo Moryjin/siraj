@@ -644,6 +644,9 @@ fun AccountScreen(
                         if (errorMsg.isNotBlank()) {
                             Text(errorMsg, color = palette.danger, style = MaterialTheme.typography.bodySmall)
                         }
+                        if (infoMsg.isNotBlank()) {
+                            Text(infoMsg, color = palette.mint, style = MaterialTheme.typography.bodySmall)
+                        }
 
                         Button(
                             enabled = !busy,
@@ -726,6 +729,37 @@ fun AccountScreen(
                                         else -> "تسجيل الدخول"
                                     },
                                     style = MaterialTheme.typography.titleMedium,
+                                )
+                            }
+                        }
+                        if (!createMode && !useOtpLogin) {
+                            TextButton(
+                                enabled = !busy,
+                                onClick = {
+                                    val cleanEmail = email.trim().lowercase()
+                                    if (!Regex("^\\S+@\\S+\\.\\S+$").matches(cleanEmail)) {
+                                        errorMsg = "أدخل بريدك الإلكتروني أولاً لإرسال رابط استعادة كلمة المرور."
+                                        return@TextButton
+                                    }
+                                    scope.launch {
+                                        busy = true
+                                        errorMsg = ""
+                                        vm.cloud.requestPasswordRecovery(cleanEmail)
+                                            .onSuccess {
+                                                infoMsg = "أرسلنا رابط إعادة تعيين كلمة المرور إلى $cleanEmail."
+                                            }
+                                            .onFailure {
+                                                errorMsg = it.message ?: "تعذر إرسال رابط الاستعادة."
+                                            }
+                                        busy = false
+                                    }
+                                },
+                                modifier = Modifier.align(Alignment.CenterHorizontally),
+                            ) {
+                                Text(
+                                    "نسيت كلمة المرور؟ استعادة عبر البريد",
+                                    color = palette.primary,
+                                    style = MaterialTheme.typography.labelMedium,
                                 )
                             }
                         }

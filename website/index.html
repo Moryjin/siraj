@@ -3,12 +3,12 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#141933" />
+    <meta name="theme-color" content="#0B1021" />
     <meta
       name="description"
-      content="سراج v4.0 — تطبيق مراسلة عربي أصلي بلغة Kotlin وJetpack Compose Material 3 بحجم 2.31 MB مع سحابة Supabase PostgreSQL وغرف LAN التلقائية."
+      content="سراج v5.0 — تطبيق مراسلة عربي أصلي متعدد الوحدات بلغة Kotlin وJetpack Compose بحجم 2.64 MB مع Room SQLite، تشفير Keystore AES-256-GCM، سحابة Supabase، وغرف LAN التلقائية."
     />
-    <title>سراج · Siraj v4.0 — تطبيق مراسلة عربي أصلي بلغة Kotlin</title>
+    <title>سراج · Siraj v5.0 — مراسلة عربية أصلية متعددة الوحدات بلغة Kotlin</title>
     <link rel="icon" href="assets/icon.png" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -27,14 +27,14 @@
           <img src="assets/icon.png" alt="شعار سراج" width="38" height="38" />
           <div class="brand-meta">
             <strong>سراج</strong>
-            <span>v4.0 · Kotlin Native</span>
+            <span>v5.0 · 6-Module Kotlin</span>
           </div>
         </a>
 
         <div class="nav-links" aria-label="أقسام الصفحة">
           <a href="#المزايا">المزايا</a>
-          <a href="#السحابة">السحابة والخصوصية</a>
-          <a href="#الشفافية">الشفافية التقنية</a>
+          <a href="#المعمارية">المعمارية والأمان</a>
+          <a href="#الشفافية">خارطة الطريق</a>
           <a href="#التشغيل">البناء بالمصدر</a>
         </div>
 
@@ -62,22 +62,22 @@
           <div class="pill-row">
             <span class="status-pill">
               <span class="pulse-dot" aria-hidden="true"></span>
-              أصلي 100% بلغة Kotlin · حجم 2.31 MB فقط
+              إصدار v5.0.0 الكامل · 6 وحدات Kotlin · 2.64 MB
             </span>
-            <span class="origin-pill">من ليبيا · Arabic-First RTL</span>
+            <span class="origin-pill">من ليبيا · Arabic RTL + English LTR</span>
           </div>
 
           <h1>
             مساحة مراسلة عربية
-            <span class="accent-underline">أسرع، أهدأ، ومستقلة</span>
+            <span class="accent-underline">أصلية، محصّنة، ومستقلة</span>
           </h1>
 
           <p class="hero-lead">
-            <strong>سراج v4.0</strong> تطبيق أندرويد أصلي بالكامل بـ
-            <code>Kotlin 2.1</code> و<code>Jetpack Compose Material 3</code> — يجمع المراسلة
-            السحابية الفورية بالبريد الإلكتروني (دون الحاجة لرقم هاتف) مع غرف
-            <code>Wi-Fi LAN</code> التلقائية بدون إنترنت، وخزينة مقفلة بـ <code>SHA-256</code>،
-            بصفر بيانات تجريبية.
+            <strong>سراج v5.0</strong> مبني بالكامل بـ <code>Kotlin 2.1</code> و<code>Jetpack Compose Material 3</code>
+            عبر 6 وحدات معيارية — مع قاعدة بيانات <code>Room SQLite</code>، وتشفير
+            <code>Android Keystore AES-256-GCM</code> و<code>PBKDF2 120k</code>، وطابور
+            <code>WorkManager</code> للعمل عند انقطاع الإنترنت، وتجربة محادثة بالسحب للرد والتعديل
+            والبحث الشامل، وغرف <code>Wi-Fi LAN</code> التلقائية بدون إنترنت.
           </p>
 
           <div class="hero-actions">
@@ -87,7 +87,7 @@
               target="_blank"
               rel="noreferrer"
             >
-              تحميل للأندرويد APK (2.31 MB) <span aria-hidden="true">↓</span>
+              تحميل سراج v5.0.0 للأندرويد (APK) <span aria-hidden="true">↓</span>
             </a>
             <a
               class="btn btn-outline"
@@ -95,27 +95,27 @@
               target="_blank"
               rel="noreferrer"
             >
-              تصفّح المصدر على GitHub ↗
+              تصفّح الشيفرة على GitHub ↗
             </a>
           </div>
 
           <dl class="hero-facts" aria-label="حقائق تقنية سريعة">
             <div>
-              <dt>التقنية الأصلية</dt>
-              <dd>Kotlin 2.1 · Compose M3</dd>
+              <dt>البنية والتخزين</dt>
+              <dd>6 Modules · Room + DataStore</dd>
             </div>
             <div>
-              <dt>حجم الـ APK</dt>
-              <dd>2.31 MB (-96.4%)</dd>
+              <dt>الحجم النهائي</dt>
+              <dd>~2.64 MB (-95.8%)</dd>
             </div>
             <div>
-              <dt>السحابة والمصادقة</dt>
-              <dd>Supabase RLS · Email OTP</dd>
+              <dt>الأمان المحلي</dt>
+              <dd>Keystore AES-256 · PBKDF2</dd>
             </div>
           </dl>
         </div>
 
-        <aside class="device-stage" aria-label="معاينة تفاعلية لتجارب سراج">
+        <aside class="device-stage" aria-label="معاينة تفاعلية لتجارب سراج v5.0">
           <div class="stage-tabs" role="tablist" aria-label="اختر وضع المعاينة">
             <button
               type="button"
@@ -124,13 +124,13 @@
               data-preview-tab="cloud"
               class="is-active"
             >
-              مراسلة سحابية
+              محادثة v5.0
             </button>
             <button type="button" role="tab" aria-selected="false" data-preview-tab="lan">
               غرفة LAN تلقائية
             </button>
             <button type="button" role="tab" aria-selected="false" data-preview-tab="vault">
-              الخزينة والنسخ
+              الأمان والنسخ
             </button>
           </div>
 
@@ -139,22 +139,22 @@
               <div class="avatar avatar-mint">أ</div>
               <div>
                 <strong>أحمد المنصوري · @ahmed.ly</strong>
-                <small>متصل الآن · Supabase Realtime RLS</small>
+                <small>Supabase RLS · إعادة اتصال تلقائية</small>
               </div>
-              <span class="badge-proof">Email Verified</span>
+              <span class="badge-proof">Swipe-Reply</span>
             </header>
             <div class="chat-stream">
-              <p class="msg msg-in">جربت سراج v4 بلغة Kotlin؟ حجمه 2.3 ميجا بس!</p>
-              <p class="msg msg-out">إيه، سرعة التمرير والعربية RTL فيه فورية كأنه من النظام ✨</p>
+              <p class="msg msg-in">السحب للرد وحفظ المسودات والتعديل في v5.0 صاروا سلسين جداً!</p>
+              <p class="msg msg-out">حتى لو انقطع النت، WorkManager يحفظ الرسالة ويرسلها تلقائياً ✨</p>
               <div class="core-chip">
-                <span>Auth</span>
-                <code dir="ltr">Email OTP / Link · No Phone</code>
-                <span>RLS Active</span>
+                <span>Engine</span>
+                <code dir="ltr">Room SQLite + WorkManager</code>
+                <span>Synced</span>
               </div>
             </div>
             <div class="composer">
-              <span class="composer-icon" aria-hidden="true">＋</span>
-              <span>اكتب رسالتك…</span>
+              <span class="composer-icon" aria-hidden="true">↩</span>
+              <span>اسحب للرد أو اكتب رسالتك…</span>
               <span class="composer-send" aria-hidden="true">↑</span>
             </div>
           </article>
@@ -169,7 +169,7 @@
               <span class="badge-proof">اكتشاف تلقائي</span>
             </header>
             <div class="chat-stream">
-              <p class="msg msg-sys">تم اكتشاف «غرفة المكتب» تلقائياً على شبكة Wi-Fi دون كتابة IP.</p>
+              <p class="msg msg-sys">تم اكتشاف «غرفة المكتب» تلقائياً على شبكة Wi-Fi وفتحها عبر رابط siraj://.</p>
               <div class="file-card">
                 <div>
                   <strong>اتصال TCP مباشر بدون إنترنت</strong>
@@ -189,22 +189,22 @@
             <header class="preview-head">
               <div class="avatar avatar-indigo">🔐</div>
               <div>
-                <strong>الخزينة والنسخ الاحتياطي</strong>
-                <small>SHA-256 مملّح · قفل محاولات · FLAG_SECURE</small>
+                <strong>الخزينة والنسخ المشفّر</strong>
+                <small>PBKDF2 120k · Keystore · FLAG_SECURE</small>
               </div>
-              <span class="badge-proof">100% محلي</span>
+              <span class="badge-proof">AES-256-GCM</span>
             </header>
             <div class="chat-stream">
-              <p class="msg msg-out">تصدير نسخة احتياطية كاملة بملف JSON موثّق ببصمة تحقق.</p>
+              <p class="msg msg-out">نسخة احتياطية مشفّرة بكلمة مرور عبر AES-256-GCM.</p>
               <p class="msg msg-in">
-                ✓ حماية الخزينة برمز PIN مملّح بـ SHA-256.<br />
-                ✓ منع التقاط الشاشة تلقائياً داخل المحادثات.<br />
-                ✓ استعادة كاملة على أي جهاز بنقرة واحدة.
+                ✓ تشفير توكنات الجلسة بعتاد Android Keystore.<br />
+                ✓ قفل محاولات الخزينة دائم حتى بعد إعادة التشغيل.<br />
+                ✓ حماية شاشة حقيقية عبر FLAG_SECURE.
               </p>
             </div>
             <div class="composer">
               <span class="composer-icon" aria-hidden="true">💾</span>
-              <span>siraj-backup-verified.json</span>
+              <span>siraj-encrypted-2026.json</span>
               <span class="composer-send" aria-hidden="true">✓</span>
             </div>
           </article>
@@ -213,71 +213,68 @@
 
       <section id="المزايا" class="shell section">
         <div class="section-head">
-          <p class="kicker">لماذا سراج v4.0؟</p>
-          <h2>قفزة كاملة إلى Kotlin Native بدون وزن إضافي</h2>
+          <p class="kicker">ماذا يقدّم سراج v5.0؟</p>
+          <h2>معمارية هندسية متماسكة بحجم 2.64 ميجا فقط</h2>
           <p class="section-sub">
-            تخلّصنا من جسر JavaScript الثقيل وحجم الـ 63 ميجا — كل شاشة الآن أصلية بـ Jetpack
-            Compose ومصممة للعربية من اليمين إلى اليسار.
+            كل تفصيلة في الجيل الخامس مبنية على مكتبات Android الرسمية وبوحدات مستقلة قابلة للاختبار والتوسّع.
           </p>
         </div>
 
         <div class="bento">
           <article class="bento-card bento-wide">
-            <span class="card-tag">01 · الهوية العربية الأصلية</span>
-            <h3>تصميم عربي أصيل من اليمين إلى اليسار بـ 120 Hz</h3>
+            <span class="card-tag">01 · تجربة المحادثة والهوية</span>
+            <h3>نظام تصميم <code>:core:ui</code> بـ 3 سمات و4 ألوان تمييز</h3>
             <p>
-              اتجاه القراءة <code>LayoutDirection.Rtl</code> أصلي على مستوى النظام مع 6 أوزان
-              مدمجة من خطوط <code>Readex Pro</code> و<code>IBM Plex Sans Arabic</code>، وثلاث
-              سمات كاملة (فاتح، داكن، و<code>AMOLED</code>) دون أي انعكاس مزدوج.
+              تجميع تلقائي للفقاعات، سحب أفقي للرد السريع، تعديل وحذف وتحويل الرسائل، حفظ المسودات،
+              شريط الرسائل المثبّتة، وبحث شامل يعزل محادثات الخزينة تلقائياً — مع تبديل فوري بين
+              <strong>العربية (`RTL`)</strong> و<strong>الإنجليزية (`LTR`)</strong>.
             </p>
           </article>
 
           <article class="bento-card">
-            <span class="card-tag">02 · الخصوصية المحلية</span>
-            <h3>خزينة SHA-256 ونسخ احتياطي SAF</h3>
+            <span class="card-tag">02 · قاعدة البيانات والمزامنة</span>
+            <h3>Room SQLite + طابور WorkManager</h3>
             <p>
-              قفل محادثاتك الحساسة برمز <code>PIN</code> مملّح ضد التخمين، منع التقاط الشاشة
-              <code>FLAG_SECURE</code>، حظر فوري، وتصدير/استعادة <code>JSON</code> ببصمة تحقق.
+              6 جداول علائقية مفهرسة + طابور <code>outbox_queue</code> يعيد إرسال الرسائل المعلّقة
+              تلقائياً فور عودة الشبكة مع إعادة اتصال تلقائية لـ <code>WebSocket</code>.
             </p>
           </article>
 
           <article class="bento-card">
             <span class="card-tag">03 · بدون إنترنت</span>
-            <h3>غرف LAN باكتشاف NSD التلقائي</h3>
+            <h3>غرف LAN باكتشاف NSD وروابط <code>siraj://</code></h3>
             <p>
-              أنشئ غرفة محلية عبر <code>TCP</code> بكود دخول، وسيكتشفها أصدقاؤك تلقائياً عبر
-              <code>Android NsdManager</code> (<code>_siraj._tcp.</code>) أو بمسح رمز
-              <code>QR</code>.
+              غرف <code>TCP</code> على شبكة <code>Wi-Fi</code> المحلية باكتشاف تلقائي عبر
+              <code>Android NsdManager</code> وفتح مباشر عبر الروابط العميقة وبطاقات <code>QR</code>.
             </p>
           </article>
 
-          <article class="bento-card bento-wide bento-dark" id="السحابة">
+          <article class="bento-card bento-wide bento-dark" id="المعمارية">
             <div class="core-layout">
               <div>
-                <span class="card-tag card-tag-light">04 · السحابة والهوية الخاصة</span>
-                <h3>مراسلة فورية بالبريد الإلكتروني — بدون رقم هاتف</h3>
+                <span class="card-tag card-tag-light">04 · الأمان والهندسة الصريحة</span>
+                <h3>تشفير قياسي <code>AES-256-GCM</code> و<code>PBKDF2 120k</code> بدون رقم هاتف</h3>
                 <p>
-                  حساب سحابي مجاني على <code>Supabase PostgreSQL</code> محمي بسياسات
-                  <code>Row-Level Security</code>. يدعم التأكيد بالرمز الرقمي أو رابط التفعيل
-                  بضغطة واحدة، ويستبدل رقم الهاتف بمعرّف <code>@siraj_id</code> وبطاقة
-                  <code>QR</code> لحماية خصوصيتك.
+                  حساب سحابي مجاني بالبريد الإلكتروني (تأكيد بالرمز أو رابط التفعيل + استعادة كلمة
+                  المرور)، مع <code>Android Keystore</code> لحماية التوكنات، و<code>FLAG_SECURE</code>
+                  الحقيقي، و6 وثائق هندسية مفتوحة تراجع كل طبقة بشفافية كاملة.
                 </p>
                 <a
                   class="text-link"
-                  href="https://github.com/Moryjin/siraj/blob/main/docs/SUPABASE_REALTIME_AR.md"
+                  href="https://github.com/Moryjin/siraj/blob/main/ARCHITECTURE.md"
                   target="_blank"
                   rel="noreferrer"
                 >
-                  اقرأ دليل السحابة وقاعدة البيانات ←
+                  اقرأ وثيقة المعمارية ARCHITECTURE.md ←
                 </a>
               </div>
               <pre class="code-frame" dir="ltr"><code>{
-  "engine": "Kotlin 2.1 + Compose M3",
-  "apkSize": "2.31 MB (-96.4%)",
-  "auth": "Email OTP + 1-Tap Link",
-  "phoneRequired": false,
-  "realtime": "Supabase PostgreSQL + RLS",
-  "offlineLan": "TCP + Android NSD (_siraj._tcp.)"
+  "version": "5.0.0",
+  "modules": 6,
+  "storage": "Room SQLite + DataStore",
+  "crypto": "Keystore AES-256-GCM + PBKDF2 (120k)",
+  "sync": "Supabase RLS + WS Reconnect + WorkManager",
+  "offlineLan": "TCP + NsdManager (_siraj._tcp.)"
 }</code></pre>
             </div>
           </article>
@@ -286,28 +283,28 @@
 
       <section id="الشفافية" class="shell section">
         <div class="section-head">
-          <p class="kicker">الشفافية أولاً</p>
-          <h2>ما يعمل الآن مجاناً، وما خطّطنا له لاحقاً</h2>
+          <p class="kicker">الشفافية أولاً · FEATURE_STATUS.md</p>
+          <h2>ما يعمل اليوم فعلياً، وما نبنيه في المراحل القادمة</h2>
         </div>
 
         <div class="boundary-grid">
           <article class="boundary-card boundary-ready">
-            <h3>جاهز ويعمل فعلياً في v4.0 الآن</h3>
+            <h3>مُنجز ومختبَر فعلياً في v5.0.0 الآن</h3>
             <ul>
-              <li>حساب سحابي بالبريد الإلكتروني + تأكيد بالرمز أو رابط التفعيل بضغطة واحدة</li>
-              <li>مراسلة فورية حقيقية عبر الإنترنت (<code>Supabase PostgreSQL + RLS + WebSocket</code>)</li>
-              <li>غرف <code>Wi-Fi LAN</code> بدون إنترنت مع اكتشاف <code>NsdManager</code> التلقائي و<code>QR</code></li>
-              <li>خزينة <code>SHA-256</code>، نسخ احتياطي <code>JSON</code>، حظر فوري، وصفر بيانات تجريبية</li>
+              <li>6 وحدات <code>Kotlin</code> مستقلة + <code>Room SQLite</code> + <code>DataStore</code> + <code>WorkManager</code></li>
+              <li>حساب بالبريد (تأكيد بمسارين + استعادة كلمة المرور) ومراسلة <code>Supabase RLS</code> فورية</li>
+              <li>سحب للرد، تعديل، حذف سحابي، تحويل، مسودات، رسائل مثبّتة، وبحث شامل معزول عن الخزينة</li>
+              <li><code>Keystore AES-256-GCM</code>، <code>PBKDF2 120k</code>، <code>FLAG_SECURE</code>، ونسخ احتياطية مشفّرة</li>
             </ul>
           </article>
 
           <article class="boundary-card boundary-next">
-            <h3>ملاحظات صريحة وخارطة الطريق</h3>
+            <h3>قيد التطوير في المراحل التالية (M4–M16)</h3>
             <ul>
-              <li>لا نستخدم رقم الهاتف / <code>SMS</code> لأن بوابات الرسائل القصيرة مدفوعة وتكشف رقمك الشخصي</li>
-              <li>التشفير الطرفي المتقدم <code>E2EE</code> بمفاتيح الأجهزة مقرر للجيل القادم بعد التدقيق الأمني</li>
-              <li>المكالمات الصوتية والمرئية تحتاج طبقة <code>WebRTC</code> وخوادم <code>TURN</code> مخصصة</li>
-              <li>نسخة <code>Expo / TypeScript</code> القديمة محفوظة كمرجع في فرع <code>archive/expo-v3</code></li>
+              <li>إدارة الأجهزة المتعددة وحذف الحساب وحقن الاعتماديات <code>Hilt</code> (المرحلة 4)</li>
+              <li>تشفير الطرفين المدقّق <code>E2EE (X3DH + Double Ratchet)</code> عبر مكتبة معتمدة (المرحلة 6)</li>
+              <li>مشاركة الوسائط والرسائل الصوتية (المرحلة 7) + البلوتوث و<code>Wi-Fi Direct</code> (المرحلة 8)</li>
+              <li>المجموعات بصلاحياتها (المرحلة 9) + مكالمات <code>WebRTC</code> الحقيقية (المرحلة 11)</li>
             </ul>
           </article>
         </div>
@@ -316,11 +313,11 @@
       <section id="التشغيل" class="shell section">
         <div class="quickstart-box">
           <div class="quickstart-copy">
-            <p class="kicker">البناء من المصدر</p>
-            <h2>ابنِ سراج محلياً بـ Gradle خلال دقائق</h2>
+            <p class="kicker">البناء والاختبار من المصدر</p>
+            <h2>شغّل اختبارات الوحدات الست وابنِ الـ APK خلال دقائق</h2>
             <p>
-              يتطلب <code>JDK 17</code> و<code>Android SDK 35</code> فقط (أو افتح المجلد مباشرة
-              في <code>Android Studio</code>). السحابة الافتراضية مهيأة وجاهزة تلقائياً.
+              يتطلب <code>JDK 17</code> و<code>Android SDK 35</code> فقط (أو افتح المشروع مباشرة في
+              <code>Android Studio</code>).
             </p>
             <div class="hero-actions">
               <a
@@ -329,15 +326,15 @@
                 target="_blank"
                 rel="noreferrer"
               >
-                تحميل الـ APK الجاهز ↓
+                تحميل v5.0.0 APK ↓
               </a>
               <a
                 class="btn btn-outline"
-                href="https://github.com/Moryjin/siraj/blob/main/docs/RELEASE_NOTES_v4.0.0_AR.md"
+                href="https://github.com/Moryjin/siraj/blob/main/ROADMAP.md"
                 target="_blank"
                 rel="noreferrer"
               >
-                ملاحظات الإصدار v4.0
+                خارطة الـ 16 مرحلة
               </a>
             </div>
           </div>
@@ -345,13 +342,13 @@
           <div class="terminal-card" dir="ltr">
             <div class="terminal-bar">
               <span class="dot"></span><span class="dot"></span><span class="dot"></span>
-              <span class="terminal-title">build-kotlin.sh</span>
+              <span class="terminal-title">build-siraj-v5.sh</span>
               <button type="button" class="copy-btn" id="copy-cmd">نسخ الأوامر</button>
             </div>
             <pre id="install-code"><code>git clone https://github.com/Moryjin/siraj.git
 cd siraj
-./gradlew testDebugUnitTest
-./gradlew assembleRelease</code></pre>
+./gradlew :core:model:test :core:common:test :core:security:testDebugUnitTest :app:testDebugUnitTest
+./gradlew :app:assembleRelease</code></pre>
           </div>
         </div>
       </section>
@@ -360,23 +357,14 @@ cd siraj
     <footer class="footer">
       <div class="shell footer-inner">
         <div>
-          <strong>سراج · Siraj v4.0</strong>
+          <strong>سراج · Siraj v5.0</strong>
           <p>مشروع عربي مفتوح المصدر من ليبيا · تطوير عبدالعظيم الشريقي · رخصة MIT</p>
         </div>
         <div class="footer-links">
           <a href="https://github.com/Moryjin/siraj" target="_blank" rel="noreferrer">المستودع</a>
-          <a
-            href="https://github.com/Moryjin/siraj/releases/latest"
-            target="_blank"
-            rel="noreferrer"
-            >الإصدارات (APK)</a
-          >
-          <a
-            href="https://github.com/Moryjin/siraj/blob/main/README_EN.md"
-            target="_blank"
-            rel="noreferrer"
-            >English</a
-          >
+          <a href="https://github.com/Moryjin/siraj/blob/main/FEATURE_STATUS.md" target="_blank" rel="noreferrer">حالة المزايا</a>
+          <a href="https://github.com/Moryjin/siraj/releases/latest" target="_blank" rel="noreferrer">الإصدارات (APK)</a>
+          <a href="https://github.com/Moryjin/siraj/blob/main/README_EN.md" target="_blank" rel="noreferrer">English</a>
         </div>
       </div>
     </footer>

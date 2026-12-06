@@ -1,118 +1,122 @@
 <div align="center">
-  <img src="website/assets/icon.png" alt="Siraj Lantern & Proof Logo" width="96" height="96" />
+  <img src="website/assets/icon.png" alt="Siraj Lantern & Proof Logo" width="104" height="104" />
 
-  <h1>Siraj Messenger v4.0 · سراج</h1>
+  <h1>Siraj Messenger v5.0 · سراج</h1>
 
   <p>
-    <strong>Native Arabic-First RTL Android Messenger built 100% in <code>Kotlin 2.1</code> &amp; <code>Jetpack Compose Material 3</code></strong><br />
-    <strong>2.31 MB</strong> Release APK · Free Cloud Messaging on <code>Supabase PostgreSQL + RLS</code> · Automatic <code>NSD/mDNS</code> Offline LAN Rooms · <code>SHA-256</code> Vault
+    <strong>Native Arabic-First RTL (+ English LTR) Android Messenger built across 6 Modular <code>Kotlin 2.1</code> + <code>Jetpack Compose Material 3</code> Gradle Modules</strong><br />
+    <strong>~2.64 MB</strong> Release APK · <code>Room SQLite + DataStore</code> · <code>Android Keystore AES-256-GCM + PBKDF2 120k</code> · <code>WorkManager</code> Outbox · <code>Supabase RLS</code> · Auto <code>LAN NSD</code>
   </p>
 
   <p>
     <a href="https://github.com/Moryjin/siraj/actions/workflows/ci.yml">
-      <img src="https://github.com/Moryjin/siraj/actions/workflows/ci.yml/badge.svg" alt="Android Kotlin CI" />
+      <img src="https://github.com/Moryjin/siraj/actions/workflows/ci.yml/badge.svg" alt="Android Kotlin Multi-Module CI" />
     </a>
     <a href="https://github.com/Moryjin/siraj/releases/latest">
       <img src="https://img.shields.io/github/v/release/Moryjin/siraj?color=f59e0b&label=Release&style=flat" alt="Latest Release" />
     </a>
-    <img src="https://img.shields.io/badge/APK-2.31%20MB%20(-96.4%25)-10b981?style=flat" alt="APK 2.31 MB" />
-    <img src="https://img.shields.io/badge/Kotlin-2.1.20-7f52ff?logo=kotlin&logoColor=white&style=flat" alt="Kotlin 2.1.20" />
-    <img src="https://img.shields.io/badge/Jetpack%20Compose-Material%203-4285f4?logo=jetpackcompose&logoColor=white&style=flat" alt="Jetpack Compose Material 3" />
-    <img src="https://img.shields.io/badge/Cloud-Supabase%20RLS-3ecf8e?logo=supabase&logoColor=white&style=flat" alt="Supabase PostgreSQL RLS" />
+    <img src="https://img.shields.io/badge/APK-2.64%20MB%20(-95.8%25)-10b981?style=flat" alt="APK 2.64 MB" />
+    <img src="https://img.shields.io/badge/Modules-6%20Kotlin%20Gradle-7f52ff?logo=kotlin&logoColor=white&style=flat" alt="6 Kotlin Modules" />
+    <img src="https://img.shields.io/badge/Storage-Room%20SQLite%20%2B%20DataStore-3b82f6?style=flat" alt="Room + DataStore" />
+    <img src="https://img.shields.io/badge/Security-Keystore%20AES--256--GCM%20%2B%20PBKDF2-f59e0b?style=flat" alt="Keystore AES-256-GCM" />
     <a href="LICENSE">
       <img src="https://img.shields.io/badge/License-MIT-0f766e?style=flat" alt="MIT License" />
     </a>
   </p>
 
   <p>
-    <a href="https://github.com/Moryjin/siraj/releases/latest"><strong>⬇️ Download Android APK (2.31 MB)</strong></a>
+    <a href="https://github.com/Moryjin/siraj/releases/latest"><strong>⬇️ Download Full v5.0.0 Android APK</strong></a>
     &nbsp;·&nbsp;
     <a href="https://moryjin.github.io/siraj/"><strong>🌐 Live Website</strong></a>
     &nbsp;·&nbsp;
     <a href="README.md"><strong>🇱🇾 النسخة العربية</strong></a>
     &nbsp;·&nbsp;
+    <a href="FEATURE_STATUS.md"><strong>📊 Honest Feature Status</strong></a>
+    &nbsp;·&nbsp;
     <a href="https://github.com/Moryjin/siraj/tree/archive/expo-v3"><strong>📦 Expo v3 Archive</strong></a>
   </p>
 
   <br />
-  <img src="docs/images/siraj-v4-hero-banner.png" alt="Siraj v4.0 Kotlin Native Hero Banner" width="100%" />
+  <img src="docs/images/siraj-v5-hero-banner.png" alt="Siraj v5.0 Multi-Module Kotlin Native Hero Banner" width="100%" />
 </div>
 
 ---
 
-## ✨ Why Siraj `v4.0`?
+## 🚀 Evolution: `v3.1 (Expo)` → `v4.0 (Kotlin)` → `v5.0 (6-Module Platform)`
 
-In `v4.0`, **Siraj** migrated completely from `Expo / React Native` to a **100% Native Kotlin + Jetpack Compose Material 3** Android application—eliminating JS bridge overhead, solving RTL mirroring natively, and shrinking the APK by **96.4%**:
-
-| Metric | Legacy (`Expo v3.1`) | Siraj Native (`Kotlin v4.0`) | Improvement |
+| Dimension | Legacy (`Expo v3.1`) | `Kotlin v4.0` | Full Release (`Siraj v5.0`) |
 | :--- | :--- | :--- | :--- |
-| **Release APK Size** | `63.56 MB` | **`2.31 MB`** (`R8` + `ShrinkResources`) | **27× smaller (`-96.4%`)** |
-| **Arabic & RTL Support** | RN double-mirror workarounds | **100% Native** (`LayoutDirection.Rtl` + 6 bundled Arabic fonts) | **Zero layout drift** |
-| **Rendering Performance** | JS / Hermes bridge | **Native `120 Hz`** `Jetpack Compose M3` | **Instant startup & lower RAM** |
-| **Offline LAN Discovery** | Manual IP typing | **Automatic `Android NsdManager` (`_siraj._tcp.`)** | **1-tap Wi-Fi pairing** |
-| **Demo Data** | Bundled fake chats in v2 | **Zero mock data** (your real chats & private notes only) | **Truly standalone** |
-| **GitHub Actions CI Time** | `~12 min` + `Node/pnpm` | **`~4 min`** with `Gradle 8.13` only | **3× faster builds** |
+| **Release APK Size** | `63.56 MB` | `2.31 MB` | **`~2.64 MB`** (including Room + DataStore + WorkManager + 6 modules!) |
+| **Architecture** | Monolithic JS/TS | Single `:app` module | **6 Modular Gradle Libraries** (`model`, `common`, `security`, `database`, `ui`, `app`) |
+| **Local Persistence** | `AsyncStorage` | Single JSON file | **`Room SQLite` (6 indexed tables + `outbox_queue`) + `Jetpack DataStore`** |
+| **Local Security** | Basic `SHA-256` | Plain `SharedPreferences` | **`Android Keystore AES-256-GCM` + `PBKDF2 120k` + Persistent Lockout + `FLAG_SECURE`** |
+| **Backups** | Plain JSON | Plain JSON | **Password-Encrypted `AES-256-GCM` Backups + SHA-256 Verified JSON** |
+| **Chat Experience** | Basic | Replies & reactions | **Bubble Grouping, Swipe-to-Reply, Edit, Cloud Delete, Forward, Drafts, Pinned Banner, Global & In-Chat Search** |
+| **Offline Resilience** | None | Drops on disconnect | **Durable Room Outbox + `WorkManager` Auto-Retry + Exponential-Backoff WebSocket Reconnect** |
+| **Themes & BiDi** | Arabic RTL | 3 themes | **Light / Dark / AMOLED × 4 Accent Presets + Live Arabic RTL / English LTR Toggle** |
 
 ---
 
-## 💌 Cloud Messaging & Email Verification (No Phone Number Required)
+## ✨ What Works Today in `v5.0.0` (Verified on CI)
 
-Siraj works out-of-the-box in both **Cloud Mode** and **Standalone / Offline LAN Mode**:
+- **💬 Redesigned Native Messaging UI (`:core:ui`):** Branded `SirajSplashScreen`, grouped `SirajMessageBubble` with horizontal spring **Swipe-to-Reply**, delivery ticks, date dividers, sticky pinned banner, per-chat persistent drafts, message editing, local + cloud `DELETE`, message forwarding, and Vault-safe global & in-chat search.
+- **☁️ Free Cloud Auth & Realtime Sync (No Phone Number):** Email registration + dual confirmation (numeric `OTP` or 1-tap email link) + **Email Password Recovery** (`POST /auth/v1/recover`) + `Supabase PostgreSQL` with strict `RLS` + auto-reconnecting `WebSocket` + `WorkManager` offline outbox worker.
+- **🔐 Standards-Based Local Security:** Hardware-backed `Android Keystore AES-256-GCM` token storage, `PBKDF2WithHmacSHA256` (`120,000` iterations) Vault PINs with restart-proof lockout, OS-enforced `FLAG_SECURE`, and `AES-256-GCM` encrypted backups.
+- **📡 Zero-Internet LAN Rooms:** Local TCP rooms with automatic `Android NsdManager` (`_siraj._tcp.`) discovery, `SIRAJ-XXXX` room codes, QR cards, and real `siraj://` deep-link handling.
 
-- **Email + `@siraj_id` Identity (No Phone Number):** Siraj intentionally avoids phone/SMS verification so you never have to expose your phone number and the cloud backend stays 100% free (global SMS gateways like Twilio are paid). Add friends safely via `@siraj_id` or `siraj://add/...` QR cards.
-- **Dual Email Confirmation Flow (`v4.0.1`):** Supports both numeric email OTP codes **and** 1-tap **"I confirmed via the email link — Sign In"** right inside the verification screen, so users never get stuck regardless of email template format.
-- **Realtime PostgreSQL + RLS:** Live messaging powered by `Supabase` (`PostgreSQL` + `Row-Level Security` + `WebSocket Realtime`) with an automated GitHub Actions keep-alive ping ([supabase-keepalive.yml](.github/workflows/supabase-keepalive.yml)). Custom self-hosted endpoints are also configurable inside Settings.
-
----
-
-## 🛡️ Core Capabilities
-
-- **🎨 Native Arabic Design System (`Lantern & Proof`):** Light, Dark, and true `AMOLED` themes with bundled `Readex Pro` & `IBM Plex Sans Arabic` typography and a clean floating navigation pill.
-- **📡 Zero-Internet LAN Rooms:** Host or join local TCP rooms over Wi-Fi with automatic `NsdManager` (`_siraj._tcp.`) discovery and `siraj://lan?...` QR sharing.
-- **🔐 Hardened Private Vault:** Salted `SHA-256` PIN hashing, brute-force lockout, `FLAG_SECURE` screenshot blocking, and instant contact blocking.
-- **💾 Checksummed SAF JSON Backup & Restore:** Export and restore your full profile, contacts, and chats locally without third-party cloud lock-in.
+> **⚠️ Engineering Honesty:** True audited E2EE (`X3DH / Double Ratchet`), media/voice attachments, Bluetooth/Wi-Fi Direct, WebRTC calling, and cloud groups are **not yet complete** and are transparently tracked in [FEATURE_STATUS.md](FEATURE_STATUS.md) and [ROADMAP.md](ROADMAP.md).
 
 ---
 
-## 🧭 Architecture
+## 🧭 6-Module Architecture
 
 ```mermaid
-flowchart LR
-    UI["Jetpack Compose M3\nNative RTL + 3 Themes"] --> VM["SirajViewModel\nStateFlow & Coroutines"]
-    VM --> Cloud["SirajCloudClient\nOkHttp + Email OTP/Link\nSupabase Postgrest & Realtime WS"]
-    VM --> LAN["LanRoomEngine\nTCP Sockets + Android NSD\n(_siraj._tcp. Auto Discovery)"]
-    VM --> Local["SirajStorage & Vault\nSHA-256 PIN + SAF JSON Backup\nZXing QR Matrix"]
-    Cloud --> DB[("Supabase PostgreSQL\nRLS Policies + RPCs")]
+flowchart TD
+    APP[":app\nMainActivity (FLAG_SECURE + DeepLinks)\nSirajViewModel · Screens · WorkManager Outbox"]
+
+    APP --> UI[":core:ui\nSirajTheme (3 Modes × 4 Accents)\nArabic RTL / English LTR · Design System"]
+    APP --> DB[":core:database\nRoom SQLite (6 Tables + Outbox)\nJetpack DataStore · Auto v4 Migration"]
+    APP --> SEC[":core:security\nAndroid Keystore AES-256-GCM\nPBKDF2 120k · Encrypted Backups"]
+    APP --> COM[":core:common\nZXing QR Matrix · siraj:// Parser"]
+    APP --> MOD[":core:model\nPure Kotlin Domain Models (KMP-Ready)"]
+    APP --> CLOUD[("Supabase PostgreSQL + RLS\nAuth OTP/Link/Recover · Realtime WS")]
+    APP --> LAN["LanRoomEngine\nTCP Sockets + Android NSD (_siraj._tcp.)"]
+
+    UI --> MOD
+    UI --> COM
+    DB --> MOD
+    DB --> SEC
+    SEC --> MOD
+    COM --> MOD
 ```
 
 ---
 
-## ⚡ Build From Source
-
-No `Node.js`, `pnpm`, or `Expo` required—just `JDK 17` and `Android SDK 35` (or open directly in `Android Studio`):
+## ⚡ Build & Test From Source
 
 ```bash
 git clone https://github.com/Moryjin/siraj.git
 cd siraj
 
-# Run Kotlin JUnit unit tests
-./gradlew testDebugUnitTest
+# Run unit tests across all modules
+./gradlew :core:model:test :core:common:test :core:security:testDebugUnitTest :core:database:testDebugUnitTest :app:testDebugUnitTest
 
-# Build R8-minified Release APK (~2.31 MB)
-./gradlew assembleRelease
+# Build R8-minified Release APK (~2.64 MB)
+./gradlew :app:assembleRelease
 ```
-
-> Want to install right away? Grab the prebuilt APK from [GitHub Releases](https://github.com/Moryjin/siraj/releases/latest) (`Android 7.0+`).
 
 ---
 
-## 📚 Documentation & Links
+## 📚 Engineering Documentation
 
-- [Release Notes `v4.0.0` (Arabic — Kotlin Native Migration)](docs/RELEASE_NOTES_v4.0.0_AR.md)
-- [Cloud Database & Supabase Realtime Guide (Arabic)](docs/SUPABASE_REALTIME_AR.md)
-- [Local LAN Messaging Specification](docs/LOCAL_MESSAGING.md)
-- [SQL Migrations & RLS Policies](supabase/migrations/0002_siraj_profiles_and_inbox.sql)
-- [Legacy Expo / TypeScript `v3.1` Archive Branch](https://github.com/Moryjin/siraj/tree/archive/expo-v3)
+- [PROJECT_AUDIT.md](PROJECT_AUDIT.md) — Full codebase audit & fixed defects
+- [ARCHITECTURE.md](ARCHITECTURE.md) — 6-module Kotlin architecture & Room schema
+- [ROADMAP.md](ROADMAP.md) — 16-milestone execution roadmap
+- [FEATURE_STATUS.md](FEATURE_STATUS.md) — Honest feature matrix (`REAL` / `PARTIAL` / `NOT IMPLEMENTED`)
+- [SECURITY_PLAN.md](SECURITY_PLAN.md) — Threat model, Keystore/PBKDF2/AES-GCM & E2EE gate
+- [UI_DESIGN_GUIDE.md](UI_DESIGN_GUIDE.md) — *Lantern & Proof* design tokens & accessibility
+- [supabase/migrations/0004_harden_rls_and_outbox_idempotency.sql](supabase/migrations/0004_harden_rls_and_outbox_idempotency.sql) — Hardened PostgreSQL RLS migrations
+- [archive/expo-v3](https://github.com/Moryjin/siraj/tree/archive/expo-v3) — Preserved Expo/TypeScript `v3.1` archive
 
 ---
 
