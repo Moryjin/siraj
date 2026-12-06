@@ -1,6 +1,6 @@
 # Siraj — Honest Feature Implementation Status (`FEATURE_STATUS.md`)
 
-> **Last Verified Against:** Milestones 11 & 13 (`v5.5.0-m11-m13`, branch `feat/m11-m13-calls-ai`) — updated at completion of every milestone.
+> **Last Verified Against:** Release `v6.0.0` (All 16 Milestones Implemented, branch `feat/m12-m14-m15-m16-v6-release`) — honest production engineering matrix.
 > **Legend:**
 > - `✅ REAL` — Implemented with real backend/OS functionality and verified by build/tests.
 > - `🟡 PARTIAL` — Working core exists, but missing production hardening or secondary capabilities noted explicitly.
@@ -31,4 +31,6 @@
 | **Social** | Cloud Social Feed, Comments, 24h Stories, Follows & Audience Privacy | ✅ REAL | `social_posts`, `social_comments`, `user_follows`, 24h `social_stories` (`0008`), audience selector (`PUBLIC`/`FOLLOWERS`), feed filters, story viewer, comments bottom sheet & direct moderation reporting. | M10 ✅ |
 | **Calls** | Audio & Video Calling (`WebRTC Android SDK` + Realtime Signaling + STUN/TURN) | 🟡 PARTIAL (NEEDS 2-DEVICE NAT TEST) | Real `stream-webrtc-android` (`PeerConnectionFactory`, SDP/ICE over Supabase Realtime Broadcast, `AudioManager` controls, configurable STUN/TURN, `CallScreen`, `callHistory`, `0009_calls_signaling.sql`). **Live end-to-end audio/video NAT traversal requires two physical Android devices & a TURN server.** | M11 ✅ |
 | **AI** | Opt-In Isolated AI Assistant (`OpenAI-compatible` / `Gemini` / local `Ollama`) | ✅ REAL | Disabled by default; strictly isolated from chats/Vault; Keystore-encrypted API key (never exported in backups); `SirajAiEngine` + `AiAssistantScreen` + unit tests. | M13 ✅ |
-| **QA** | Unit, Room, Sync, UI & Multi-Device Tests | 🟡 PARTIAL | Expanding JUnit suite across all `:core:*` modules in M2; Compose UI & physical device matrix in M14–M15. | M2, M15 |
+| **Self-Hosting** | Docker Compose Stack, SQL Migration Runner (`0001..0009`) & Operations Runbook | ✅ REAL | `deploy/docker-compose.yml` (PostgreSQL 15 + PostgREST + GoTrue + Coturn TURN), `deploy/.env.example`, `scripts/apply_migrations.sh`, `docs/SELF_HOSTING_DEPLOYMENT.md`. | M12 ✅ |
+| **Accessibility** | Arabic RTL + English LTR + TalkBack Semantics + Tablet Responsive Layout | ✅ REAL | `SirajStrings`, `values/strings.xml` + `values-en/strings.xml`, ≥48dp touch targets, `BoxWithConstraints` tablet centering (`760dp` cap), 3 high-contrast themes × 4 accents. | M14 ✅ |
+| **QA & Release** | Multi-Module Automated Test Suite + Release APK + Play AAB + R8 Mapping CI | ✅ REAL | Full JUnit suite across `:core:model`, `:core:common`, `:core:security`, `:core:database`, `:app` + GitHub Actions `assembleRelease` APK + `bundleRelease` AAB + `mapping.txt` artifact. *(Independent external cryptographic audit & physical two-device BT/WebRTC field testing remain explicitly documented.)* | M15–M16 ✅ |

@@ -9,7 +9,7 @@ on:
 
 jobs:
   android-build:
-    name: اختبارات Kotlin وبناء APK
+    name: اختبارات Kotlin وبناء APK + AAB
     runs-on: ubuntu-latest
     steps:
       - name: جلب المستودع
@@ -29,16 +29,27 @@ jobs:
           chmod +x gradlew
           ./gradlew :core:model:test :core:common:test :core:security:testDebugUnitTest :core:database:testDebugUnitTest :app:testDebugUnitTest --stacktrace
 
-      - name: بناء نسخة الأندرويد المضغوطة (Release APK)
-        run: ./gradlew :app:assembleRelease --stacktrace
+      - name: بناء نسخة الأندرويد المضغوطة (Release APK + Play AAB)
+        run: ./gradlew :app:assembleRelease :app:bundleRelease --stacktrace
 
-      - name: التحقق من حجم ملف APK
+      - name: التحقق من أحجام حزم الإصدار (APK / AAB / R8 Mapping)
         run: |
           ls -lh app/build/outputs/apk/release/app-release.apk
+          ls -lh app/build/outputs/bundle/release/app-release.aab
+          ls -lh app/build/outputs/mapping/release/mapping.txt || true
 
-      - name: رفع ملف APK كـ Artifact
+      - name: رفع حزمة APK كـ Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: siraj-v5-kotlin-apk
+          name: siraj-v6-kotlin-apk
           path: app/build/outputs/apk/release/app-release.apk
+          retention-days: 30
+
+      - name: رفع حزمة Play Store AAB وخريطة R8 كـ Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: siraj-v6-release-bundle
+          path: |
+            app/build/outputs/bundle/release/app-release.aab
+            app/build/outputs/mapping/release/mapping.txt
           retention-days: 30

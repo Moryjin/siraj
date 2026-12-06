@@ -10,14 +10,20 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModelProvider
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -184,13 +190,28 @@ private fun SirajAppRoot(vm: SirajViewModel) {
             }
         },
     ) { innerPadding ->
-        NavHost(
-            navController = navController,
-            startDestination = startDest,
+        // Milestone 14: Responsive tablet & landscape centering (caps content width at 760dp on >=600dp displays)
+        BoxWithConstraints(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(bottom = if (showBottomBar) innerPadding.calculateBottomPadding() else innerPadding.calculateBottomPadding() * 0f),
+                .background(palette.background),
+            contentAlignment = Alignment.TopCenter,
         ) {
+            val contentModifier = if (maxWidth >= 600.dp) {
+                Modifier
+                    .widthIn(max = 760.dp)
+                    .fillMaxSize()
+            } else {
+                Modifier.fillMaxSize()
+            }
+            Box(modifier = contentModifier) {
+                NavHost(
+                    navController = navController,
+                    startDestination = startDest,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(bottom = if (showBottomBar) innerPadding.calculateBottomPadding() else innerPadding.calculateBottomPadding() * 0f),
+                ) {
             composable("welcome") {
                 WelcomeScreen(
                     vm = vm,
@@ -336,6 +357,8 @@ private fun SirajAppRoot(vm: SirajViewModel) {
                         }
                     },
                 )
+            }
+                }
             }
         }
     }
