@@ -215,7 +215,12 @@ class SirajCloudClient(private val storage: SirajStorage) {
         }
     }
 
-    suspend fun signInWithPassword(email: String, password: String): CloudAuthResult =
+    suspend fun signInWithPassword(
+        email: String,
+        password: String,
+        displayName: String? = null,
+        sirajId: String? = null,
+    ): CloudAuthResult =
         withContext(Dispatchers.IO) {
             try {
                 val normalized = email.trim().lowercase(Locale.ROOT)
@@ -238,7 +243,14 @@ class SirajCloudClient(private val storage: SirajStorage) {
                     return@withContext CloudAuthResult.Error("استجابة غير مكتملة من خادم الحسابات.")
                 }
                 storage.saveCloudSession(accessToken, refreshToken, userId, normalized)
-                val profile = fetchMyProfile()
+                val existing = fetchMyProfile()
+                val profile = if (existing != null) {
+                    existing
+                } else if (!sirajId.isNullOrBlank() && !displayName.isNullOrBlank()) {
+                    runCatching { upsertMyProfile(sirajId, displayName) }.getOrNull()
+                } else {
+                    null
+                }
                 CloudAuthResult.SignedIn(normalized, userId, profile)
             } catch (e: Exception) {
                 CloudAuthResult.Error(CloudErrorTranslator.translate(e.message.orEmpty()))
