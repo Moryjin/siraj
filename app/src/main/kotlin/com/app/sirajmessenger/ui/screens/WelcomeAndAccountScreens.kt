@@ -330,9 +330,9 @@ fun AccountScreen(
                     Spacer(Modifier.height(6.dp))
                     Text(
                         text = if (verifyStep) {
-                            "أرسلنا رمزاً رقمياً إلى ${email.trim().lowercase()}. تفحّص صندوق الوارد أو الرسائل غير المرغوب فيها."
+                            "أرسلنا رسالة تأكيد إلى ${email.trim().lowercase()}. أدخل الرمز الرقمي إن ظهر في الرسالة، أو اضغط رابط التفعيل داخل بريدك ثم اضغط «أكّدت بريدي عبر الرابط»."
                         } else {
-                            "افتح حسابك وتلقّ رمز التأكيد عبر البريد لتتراسل فوراً مع أصدقائك عبر الإنترنت."
+                            "افتح حسابك وتلقّ التأكيد عبر البريد الإلكتروني لتتراسل فوراً مع أصدقائك عبر الإنترنت — بدون الحاجة لرقم هاتف."
                         },
                         style = MaterialTheme.typography.bodySmall,
                         color = palette.nightMuted,
@@ -453,6 +453,58 @@ fun AccountScreen(
                                 CircularProgressIndicator(modifier = Modifier.size(20.dp), color = palette.primaryInk, strokeWidth = 2.dp)
                             } else {
                                 Text("تأكيد الرمز وتفعيل الحساب", style = MaterialTheme.typography.titleMedium)
+                            }
+                        }
+
+                        if (password.length >= 6) {
+                            OutlinedButton(
+                                enabled = !busy,
+                                onClick = {
+                                    scope.launch {
+                                        busy = true
+                                        errorMsg = ""
+                                        when (
+                                            val res = vm.cloud.signInWithPassword(
+                                                email = email,
+                                                password = password,
+                                                displayName = if (createMode) name.trim() else null,
+                                                sirajId = if (createMode) sirajId.trim() else null,
+                                            )
+                                        ) {
+                                            is CloudAuthResult.SignedIn -> {
+                                                vm.applyCloudSignedIn(
+                                                    email = res.email,
+                                                    displayName = res.profile?.displayName ?: name,
+                                                    sirajId = res.profile?.sirajId ?: sirajId,
+                                                )
+                                                onSignedIn()
+                                            }
+                                            is CloudAuthResult.NeedsVerification -> {
+                                                errorMsg = "لم يُؤكَّد البريد بعد — افتح رسالة سراج في بريدك واضغط رابط التأكيد أولاً ثم حاول مجدداً."
+                                            }
+                                            is CloudAuthResult.Error -> errorMsg = res.message
+                                        }
+                                        busy = false
+                                    }
+                                },
+                                border = BorderStroke(1.dp, palette.mint),
+                                shape = RoundedCornerShape(15.dp),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(50.dp),
+                            ) {
+                                Icon(
+                                    Icons.Rounded.MarkEmailRead,
+                                    contentDescription = null,
+                                    tint = palette.mint,
+                                    modifier = Modifier.size(18.dp),
+                                )
+                                Spacer(Modifier.width(8.dp))
+                                Text(
+                                    "أكّدت بريدي عبر الرابط في الرسالة — دخول الآن",
+                                    color = palette.mint,
+                                    style = MaterialTheme.typography.labelLarge,
+                                )
                             }
                         }
 

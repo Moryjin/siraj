@@ -1,188 +1,169 @@
 <div align="center">
-  <img src="website/assets/icon.png" alt="شعار سراج" width="96" height="96" />
+  <img src="website/assets/icon.png" alt="شعار سراج — Lantern & Proof" width="96" height="96" />
 
-  <h1>سراج · Siraj</h1>
-
-  <p><strong>نموذج أولي مفتوح المصدر لتجربة مراسلة عربية من اليمين إلى اليسار (Arabic-First RTL) مع اتصال محلي ونواة عقود مستقلة.</strong></p>
-
-  <p>مشروع عربي من <strong>ليبيا</strong> · تطوير <strong>عبدالعظيم الشريقي</strong></p>
+  <h1>سراج · Siraj Messenger v4.0</h1>
 
   <p>
-    <a href="https://github.com/Moryjin/siraj/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/Moryjin/siraj/ci.yml?branch=main&label=CI&style=flat-square" alt="CI Status" /></a>
-    <a href="https://github.com/Moryjin/siraj/releases/latest"><img src="https://img.shields.io/badge/Android%20APK-v4.0.0%20Kotlin-d97706?style=flat-square&logo=android&logoColor=white" alt="Download Android APK" /></a>
-    <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-0f766e?style=flat-square" alt="MIT License" /></a>
-    <img src="https://img.shields.io/badge/Kotlin-2.1%20Native-7F52FF?style=flat-square&logo=kotlin&logoColor=white" alt="Kotlin 2.1" />
-    <img src="https://img.shields.io/badge/Jetpack%20Compose-Material%203-141933?style=flat-square&logo=jetpackcompose&logoColor=white" alt="Jetpack Compose" />
-    <img src="https://img.shields.io/badge/Realtime-Supabase%20RLS-0f766e?style=flat-square&logo=supabase&logoColor=white" alt="Supabase Realtime" />
+    <strong>تطبيق مراسلة عربي أصلي (Arabic-First RTL) مبني بالكامل بلغة <code>Kotlin</code> و<code>Jetpack Compose Material 3</code></strong><br />
+    حجم <strong>2.31 MB</strong> فقط · سحابة مجانية فورية بـ <code>Supabase PostgreSQL + RLS</code> · غرف <code>LAN</code> تلقائية بدون إنترنت · خزينة <code>SHA-256</code>
   </p>
 
   <p>
-    <a href="https://github.com/Moryjin/siraj/releases/latest"><strong>📱 تحميل APK للأندرويد</strong></a> ·
-    <a href="https://moryjin.github.io/siraj/"><strong>🌐 الموقع التعريفي</strong></a> ·
-    <a href="#لماذا-سراج">المميزات</a> ·
-    <a href="#البنية-المعمارية">البنية</a> ·
-    <a href="#ابدأ-محلياً">التشغيل السريع</a> ·
-    <a href="#خريطة-المستندات">الوثائق</a> ·
-    <a href="README_EN.md">English</a>
+    <a href="https://github.com/Moryjin/siraj/actions/workflows/ci.yml">
+      <img src="https://github.com/Moryjin/siraj/actions/workflows/ci.yml/badge.svg" alt="Android Kotlin CI" />
+    </a>
+    <a href="https://github.com/Moryjin/siraj/releases/latest">
+      <img src="https://img.shields.io/github/v/release/Moryjin/siraj?color=f59e0b&label=Release&style=flat" alt="Latest Release" />
+    </a>
+    <img src="https://img.shields.io/badge/APK-2.31%20MB%20(-96.4%25)-10b981?style=flat" alt="APK 2.31 MB" />
+    <img src="https://img.shields.io/badge/Kotlin-2.1.20-7f52ff?logo=kotlin&logoColor=white&style=flat" alt="Kotlin 2.1.20" />
+    <img src="https://img.shields.io/badge/Jetpack%20Compose-Material%203-4285f4?logo=jetpackcompose&logoColor=white&style=flat" alt="Jetpack Compose Material 3" />
+    <img src="https://img.shields.io/badge/Cloud-Supabase%20RLS-3ecf8e?logo=supabase&logoColor=white&style=flat" alt="Supabase PostgreSQL RLS" />
+    <a href="LICENSE">
+      <img src="https://img.shields.io/badge/License-MIT-0f766e?style=flat" alt="MIT License" />
+    </a>
   </p>
+
+  <p>
+    <a href="https://github.com/Moryjin/siraj/releases/latest"><strong>⬇️ تحميل تطبيق الأندرويد (APK · 2.31 MB)</strong></a>
+    &nbsp;·&nbsp;
+    <a href="https://moryjin.github.io/siraj/"><strong>🌐 الموقع التعريفي المباشر</strong></a>
+    &nbsp;·&nbsp;
+    <a href="README_EN.md"><strong>🇬🇧 English README</strong></a>
+    &nbsp;·&nbsp;
+    <a href="https://github.com/Moryjin/siraj/tree/archive/expo-v3"><strong>📦 أرشيف Expo v3</strong></a>
+  </p>
+
+  <br />
+  <img src="docs/images/siraj-v4-hero-banner.png" alt="سراج v4.0 — بانر تطبيق المراسلة العربي الأصلي بلغة Kotlin" width="100%" />
 </div>
 
----
-
-> [!IMPORTANT]
-> **Prototype · نموذج أولي مفتوح المصدر للتعلم والبناء**
->
-> **سراج ليس منتج مراسلة نهائياً ولا يهدف لمنافسة التطبيقات القائمة.** لا يدّعي تشفيراً طرفياً كاملاً أو مزامنة إنتاجية قبل اكتمال طبقة الخادم والمراجعة الأمنية المستقلة. الهدف هو تقديم أساس عربي عملي ونظيف يمكن دراسته أو البناء عليه أو إعادة استخدام أجزائه بحرية تحت رخصة `MIT`.
-
-<div align="center">
-  <img src="docs/images/siraj-website-preview.webp" alt="معاينة واجهة سراج" width="840" />
-</div>
-
----
+<br />
 
 <div dir="rtl" align="right">
 
-## ✨ لماذا سراج؟
+## ✨ لماذا سراج `v4.0`؟
 
-سراج ليس قالب شاشات ثابتة؛ إنه **نواة عملية لتطبيق مراسلة عربي حديث** تجمع واجهة `Expo` و`React Native`، وغرف اتصال محلي (`LAN TCP` و`Bluetooth`)، وحزمة عقود مستقلة (`Siraj Core`)، وخادماً اختيارياً (`Express + tRPC`) بحدود واضحة وموثّقة.
+انتقل **سراج** في الإصدار `v4.0` من حزمة `Expo / React Native` إلى **تطبيق أندرويد أصلي 100% بلغة `Kotlin 2.1` و`Jetpack Compose Material 3`**، فاختفت طبقة الجسر الثقيلة وتضاعفت السلاسة وهبط حجم التطبيق بنسبة **96.4%**:
 
-| الركيزة | ماذا يقدّم المشروع فعلياً؟ |
-|---|---|
-| **العربية أولاً (`RTL`)** | تصميم ومحاذاة ومفردات مبنية للعربية أصلاً، مع دعم الإنجليزية والفرنسية والتركية والإسبانية، و3 سمات (`فاتح` · `داكن` · `AMOLED`). |
-| **حزمة `Siraj Core` المستقلة** | عقود الهوية والجهاز ومغلفات الرسائل وترتيب وسائل النقل وسجلات التدقيق وصلاحيات الإضافات داخل [`siraj-core`](siraj-core) بدون تمرير نص الرسائل. |
-| **اتصال محلي بدون إنترنت** | غرف شبكة محلية عبر `TCP` (مع التحقق من رمز الغرفة وربط هوية المرسل بالمقبس ونقل ملفات حتى `3MB`) ودردشة `Bluetooth Classic` للأندرويد. |
-| **أمان محلي وخادمي منضبط** | تجزئة مملّحة للرموز في الخزينة المحلية، حماية محاولات الـ `PIN`، مسح محلي شامل، حصر مفتاح `Gemini` بالخادم مع حد معدل (`Rate Limit`) وتقييد `CORS`. |
-| **موقع تعريفي مستقل** | واجهة ويب ثابتة متجاوبة داخل [`website`](website) بسمات تفاعلية جاهزة للنشر الفوري على `GitHub Pages` بلا خادم. |
+| المعيار | الجيل السابق (`Expo v3.1`) | سراج الجديد (`Kotlin Native v4.0`) | التحسّن |
+| :--- | :--- | :--- | :--- |
+| **حجم ملف `APK` النهائي** | `63.56 MB` | **`2.31 MB`** (`R8` + `ShrinkResources`) | **أصغر بـ 27× (`-96.4%`)** |
+| **دعم العربية و`RTL`** | حلول التفافية ضد عكس `RN` | **أصلي 100%** (`LayoutDirection.Rtl` + 6 خطوط مدمجة) | **صفر أخطاء محاذاة** |
+| **سلاسة الواجهة والأداء** | جسر `JS / Hermes` | **أصلي `120 Hz`** عبر `Jetpack Compose M3` | **استجابة فورية وذاكرة أقل** |
+| **الاكتشاف المحلي `LAN`** | إدخال `IP` يدوياً | **اكتشاف تلقائي `Android NsdManager` (`_siraj._tcp.`)** | **اتصال بضغطة واحدة** |
+| **البيانات التجريبية** | كانت موجودة في `v2` | **صفر بيانات وهمية** (محادثاتك الحقيقية وملاحظاتك فقط) | **تطبيق قائم بنفسه 100%** |
+| **زمن البناء في `GitHub Actions`** | `~12` دقيقة + `Node/pnpm` | **`~4` دقائق** بـ `Gradle 8.13` فقط مجاناً | **بناء أسرع بـ 3×** |
 
 ---
 
-## 🧭 البنية المعمارية
+## 💌 المراسلة السحابية وتأكيد الحساب (بالبريد الإلكتروني دون رقم هاتف)
+
+يعمل سراج فوراً بعد التثبيت بطريقتين — **سحابياً عبر الإنترنت** أو **مستقلاً تماماً على جهازك + شبكة `Wi-Fi` المحلية**:
+
+1. **فتح حساب بالبريد الإلكتروني فقط (بدون رقم هاتف):**
+   - لا يطلب سراج رقم هاتفك لحماية خصوصيتك ولإبقاء التطبيق مجانياً 100% (بوابات رسائل `SMS` العالمية مثل `Twilio` مدفوعة وتكشف رقمك الشخصي).
+   - بدلاً من الرقم، تختار معرّفك الفريد `@siraj_id` (مثل `@ahmed.ly`) وتشاركه عبر بطاقة `QR` (`siraj://add/...`).
+2. **تأكيد مرن بمسارين (`v4.0.1`):**
+   - **تأكيد برمز البريد (`OTP`):** أدخل الرمز الرقمي المرسل إلى بريدك لتفعيل الحساب فوراً.
+   - **تأكيد عبر رابط الرسالة (بضغطة واحدة):** إن وصلتك رسالة تحتوي رابط التفعيل، اضغط الرابط في بريدك ثم اضغط زر **«أكّدت بريدي عبر الرابط في الرسالة — دخول الآن»** داخل التطبيق لتدخل مباشرة دون أي تعثر.
+3. **مراسلة فورية حقيقية عبر `Supabase PostgreSQL` + `RLS`:**
+   - إرسال واستقبال فوري عبر `WebSocket Realtime` + دوال `RPC` محمية بصلاحيات على مستوى الصف (`Row-Level Security`) بحيث لا يقرأ أي مستخدم سوى محادثاته فقط.
+   - مزوّد بمهمة `GitHub Actions` مجدولة ([supabase-keepalive.yml](.github/workflows/supabase-keepalive.yml)) تبقي الخادم السحابي نشطاً تلقائياً، مع إمكانية ربط خادمك الخاص من الإعدادات.
+
+---
+
+## 🛡️ المزايا الأساسية في `v4.0`
+
+- **🎨 هوية بصرية عربية أصيلة (`Lantern & Proof`):** ثلاث سمات أصلية (**فاتح**، **داكن**، و**`AMOLED`**) مع خطوط `Readex Pro` و`IBM Plex Sans Arabic` مدمجة داخل التطبيق وشريط تنقل عائم أنيق.
+- **📡 غرف `LAN` بدون إنترنت + اكتشاف تلقائي:** أنشئ غرفة على نفس شبكة `Wi-Fi` بكود انضمام، وتظهر الغرفة تلقائياً للأجهزة القريبة عبر `Android NsdManager` (`_siraj._tcp.`) أو عبر مسح رمز `QR` (`siraj://lan?...`).
+- **🔐 خزينة خاصة محصّنة (`VaultSecurity`):** قفل محادثاتك الحساسة برمز `PIN` مملّح ومجزّأ بـ `SHA-256` مع قفل مؤقت ضد التخمين، إضافةً إلى منع التقاط الشاشة (`FLAG_SECURE`) وقائمة حظر فورية.
+- **💾 نسخ احتياطي واستعادة محلية (`SAF JSON`):** صدّر ملفاتك ومحادثاتك كملف `JSON` موثّق ببصمة تحقق (`Checksum`) واستعده في أي وقت دون الاعتماد على سحابة طرف ثالث.
+- **📱 بطاقة `QR` ذكية:** أنشئ رمز `QR` لمعرّفك أو لغرفة الـ `LAN` مباشرة داخل التطبيق عبر `ZXing Core`.
+
+---
+
+## 🧭 البنية المعمارية (`Kotlin Native`)
 
 </div>
 
 ```mermaid
 flowchart LR
-    App["Siraj v3.0 Standalone<br/>Lantern &amp; Proof · QR · Local Backup · RTL"] --> Core["siraj-core<br/>Envelopes · Identity · Policies · Audit"]
-    App --> Local["Offline Transport<br/>LAN TCP Rooms &amp; Android Bluetooth"]
-    App --> Vault["Local Security<br/>Salted Vault · PIN Lockout · Wipe"]
-    App -. "Live Sync (Optional)" .-> Supa["Supabase Realtime + RLS<br/>Profiles · Conversations · Messages"]
-    App -. "Optional tRPC API" .-> Server["Express + tRPC Server<br/>CORS Guard · Rate Limiter"]
-    Server -. "Server-Side Only" .-> Gemini["Gemini Assistant API"]
+    UI["Jetpack Compose M3\nNative RTL + 3 Themes"] --> VM["SirajViewModel\nStateFlow & Coroutines"]
+    VM --> Cloud["SirajCloudClient\nOkHttp + Email OTP/Link\nSupabase Postgrest & Realtime WS"]
+    VM --> LAN["LanRoomEngine\nTCP Sockets + Android NSD\n(_siraj._tcp. Auto Discovery)"]
+    VM --> Local["SirajStorage & Vault\nSHA-256 PIN + SAF JSON Backup\nZXing QR Matrix"]
+    Cloud --> DB[("Supabase PostgreSQL\nRLS Policies + RPCs")]
 ```
 
 <div dir="rtl" align="right">
 
-- **خارطة الشبكة بلا ثقة:** [خارطة Siraj Network وSiraj Core](docs/SIRAJ_TRUSTLESS_NETWORK_AR.md)
-- **دليل النواة المستقلة:** [دليل Siraj Core بالعربية](docs/SIRAJ_CORE_AR.md)
-- **الخصوصية ووضع الطوارئ:** [تعديلات الخصوصية والمسح المحلي](docs/PRIVACY_EMERGENCY_CHANGES_AR.md)
+### هيكل الشيفرة المصدرية
+
+</div>
+
+```text
+siraj/
+├── app/src/main/kotlin/com/app/sirajmessenger/
+│   ├── MainActivity.kt               # نقطة الدخول + FLAG_SECURE + RTL الأصلي
+│   ├── SirajViewModel.kt             # إدارة الحالة السحابية والمحلية وغرف LAN
+│   ├── data/
+│   │   ├── cloud/SirajCloudClient.kt # Supabase Auth (Email OTP/Link) + RPC + WebSocket
+│   │   ├── lan/LanRoomEngine.kt      # خادم وعميل TCP + اكتشاف NsdManager التلقائي
+│   │   ├── local/                    # SirajStorage + VaultSecurity + LocalBackupEngine
+│   │   ├── model/                    # نماذج المحادثات والرسائل وقواعد التحقق
+│   │   └── qr/QrCodeUtils.kt         # توليد مصفوفات QR وقراءة روابط siraj://
+│   └── ui/
+│       ├── theme/SirajTheme.kt       # سمات Lantern & Proof (Light / Dark / AMOLED)
+│       ├── components/               # الشريط العائم وبطاقة QR وشعار السراج
+│       └── screens/                  # الترحيب، الحساب، المحادثات، LAN، الخزينة، النسخ
+├── app/src/test/kotlin/              # اختبارات JUnit الأساسية
+├── supabase/migrations/              # 3 ملفات SQL لقاعدة البيانات وسياسات RLS
+├── website/                          # الموقع التعريفي الثابت (GitHub Pages)
+└── .github/workflows/                # بناء CI تلقائي + نشر الموقع + Keep-Alive للسحابة
+```
+
+<div dir="rtl" align="right">
 
 ---
 
-## 🔍 الحدود الصريحة (ما يعمل الآن مقابل ما يحتاج خادماً)
+## ⚡ البناء والتشغيل للمطورين
 
-> **مبدأ الشفافية:** نُميّز بوضوح بين ما يمكنك تجربته فوراً على جهازك وبين ما يتطلب بنية خادمية ومراجعة أمنية قبل دعوة مستخدمين حقيقيين.
-
-| المجال | المتاح حالياً في النموذج الأولي | المطلوب قبل الإطلاق الإنتاجي |
-|---|---|---|
-| **الحساب والملف الشخصي** | دخول محلي بالبريد، تجزئة مملّحة في الخزينة، معرّف إنجليزي وقيود زمنية للتغيير | مزود هوية مركزي أو لا مركزي واستعادة حساب خادمية |
-| **المحادثات والوسائط** | محادثات فردية، ردود وتفاعلات، تثبيت، جدولة، اختفاء محلي، ومعاينة وسائط وصوت | `WebSocket` للمزامنة الفورية وتخزين كائنات موقّع وبروتوكول `E2EE` مدقق |
-| **المجتمعات والموجز** | مجموعات، حالات، موجز «من أجلك»، تعليقات، ولوحة إدارة محلية | قاعدة بيانات محتوى وصلاحيات مشتركة وأدوات إشراف خادمية |
-| **الاتصال المحلي (`LAN / BT`)** | غرف `TCP` محلية موثّقة برمز مع نقل ملفات + دردشة `Bluetooth Classic` للأندرويد | اختبار ميداني على أجهزة فعلية + تشفير طبقة النقل |
-| **المكالمات الصوتية والمرئية** | واجهة اتصال ومعاينة كاميرا وأذونات وسجل محلي ([`CALLS.md`](CALLS.md)) | طبقة `WebRTC` وخادم إشارات وخوادم `STUN/TURN` |
-| **المساعد الذكي (`Gemini`)** | طبقة خادمية اختيارية فقط مع حد معدل طلبات؛ صفر مفاتيح في العميل | حسابات مستخدمين ومراقبة استخدام خادمية عند التوسع |
-
-<details>
-<summary><strong>📋 عرض القائمة الكاملة لجميع الميزات (اضغط للتوسيع)</strong></summary>
-
-### الحساب والهوية والخصوصية
-| الميزة | التفاصيل | الحالة |
-|---|---|---|
-| تسجيل الدخول وإنشاء الحساب | نماذج بريد إلكتروني مع تحقق للحقول وحفظ محلي مملّح ومجزّأ | محلي أو واجهة |
-| معرّف سراج وحدود التغيير | معرّف إنجليزي مع تحقق فوري، وتغيير الاسم كل 7 أيام والمعرّف كل 30 يوماً | محلي أو واجهة |
-| الدردشات الخفية والخزينة | مساحة مستقلة بقفل محلي مع حماية ضد محاولات التخمين (`PIN Lockout`) | محلي أو واجهة |
-| المسح المحلي ومنع الالتقاط | مسح الحالة والرموز وملفات الغرف المحلية + منع التقاط الشاشة على الأجهزة الأصلية | محلي أو واجهة |
-| الحظر والإبلاغ وحساب المالك | تدفقات إبلاغ وحظر محلية ولوحة إدارة منشورات وتعليقات | محلي أو واجهة |
-
-### المحادثات والرسائل والوسائط
-| الميزة | التفاصيل | الحالة |
-|---|---|---|
-| المحادثات الفردية والتنظيم | ردود، تفاعلات، تثبيت، حفظ، كتم، تعليم غير مقروء، وبحث داخل المحادثة | محلي أو واجهة |
-| الرسائل المؤقتة والمجدولة | مؤقت اختفاء محلي وجدولة رسائل ومنشورات مع إمكانية الإلغاء | محلي أو واجهة |
-| الصور والفيديو والصوت | كاميرا مباشرة، معاينة قبل الإرسال، ضغط الصور، وتسجيل صوتي بالضغط المطول | يحتاج خادماً للمشاركة |
-
-### المجموعات والمجتمع والاتصال المحلي
-| الميزة | التفاصيل | الحالة |
-|---|---|---|
-| المجموعات وموجز «من أجلك» | مجموعات حتى 1000 عضو، حالات، اهتمامات، وخصوصية منشور | يحتاج خادماً للمزامنة |
-| الغرف المحلية (`LAN`) | غرف على نفس الشبكة دون إنترنت مع التحقق من الرمز، نقل ملفات حتى 3MB، وحذف للجميع | يحتاج اختبار جهازين فعليين |
-| دردشة `Bluetooth` | اكتشاف واتصال ودردشة `Bluetooth Classic` للأندرويد | يحتاج اختبار جهازين فعليين |
-| المكالمات والمتصفح والسمات | واجهة مكالمات، متصفح مصغر، `YouTube` بملء الشاشة، وسمات فاتح وداكن و`AMOLED` | محلي أو واجهة |
-
-</details>
-
----
-
-## ⚡ ابدأ محلياً
-
-يتطلب المشروع **`Node.js 22`** و**`pnpm`**. لا تحتاج إلى أي مفتاح `API` لتشغيل التطبيق أو الاختبارات.
+لا تحتاج إلى `Node.js` أو `Expo` بعد اليوم — يكفي `JDK 17` و`Android SDK 35` (أو فتح المشروع مباشرة في `Android Studio`):
 
 </div>
 
 ```bash
 git clone https://github.com/Moryjin/siraj.git
 cd siraj
-pnpm install
-pnpm dev
+
+# تشغيل اختبارات الوحدة (JUnit)
+./gradlew testDebugUnitTest
+
+# بناء حزمة Android Release APK المصغّرة بـ R8 (~2.31 MB)
+./gradlew assembleRelease
 ```
 
 <div dir="rtl" align="right">
 
-### فحوص الجودة والاختبارات
-
-</div>
-
-```bash
-pnpm check        # فحص أنواع TypeScript للتطبيق والخادم
-pnpm core:check   # فحص أنواع حزمة Siraj Core المستقلة
-pnpm lint         # فحص أسلوب الكود عبر ESLint
-pnpm test         # تشغيل اختبارات Vitest
-```
-
-<div dir="rtl" align="right">
-
-> لإعداد متغيرات البيئة الاختيارية للخادم (`GEMINI_API_KEY`, `ALLOWED_ORIGINS`, `EXPO_PUBLIC_API_BASE_URL`)، انسخ [`ENVIRONMENT_TEMPLATE.txt`](ENVIRONMENT_TEMPLATE.txt) إلى `.env` محلياً ولا ترفعه إلى `Git`.
+> 💡 **تريد تجربة التطبيق فوراً دون بناء؟** حمّل أحدث ملف `APK` جاهز مباشرة من [صفحة الإصدارات (Releases)](https://github.com/Moryjin/siraj/releases/latest) وثبّته على أي جهاز أندرويد (`Android 7.0+`).
 
 ---
 
-## 🌐 الموقع التعريفي عبر `GitHub Pages`
+## 📚 المستندات والروابط
 
-يوجد موقع عربي ثابت ومستقل داخل مجلد [`website`](website) بدون أي خادم أو مفاتيح، وجاهز للنشر التلقائي عبر سير العمل [`.github/workflows/deploy-pages.yml`](.github/workflows/deploy-pages.yml) فور تفعيل `GitHub Pages` بنمط `GitHub Actions` في إعدادات المستودع.
-
----
-
-## 📚 خريطة المستندات
-
-| الوثيقة | الوصف |
-|---|---|
-| [دليل البناء والتشغيل](docs/BUILD_AND_RUN_AR.md) | التثبيت والتشغيل وبناء الويب و`Android` وحدود التشغيل الجماعي |
-| [دليل `Siraj Core`](docs/SIRAJ_CORE_AR.md) | الحزمة المستقلة وعقود الهوية والرسائل والنقل والتدقيق والصلاحيات |
-| [خارطة الشبكة بلا ثقة](docs/SIRAJ_TRUSTLESS_NETWORK_AR.md) | الرؤية الهندسية المستقبلية لبروتوكول سراج و`Libya Offline Pack` |
-| [سياسة الأمان](SECURITY.md) | الإبلاغ المسؤول عن الثغرات وحدود الحماية الحالية |
-| [الخصوصية ووضع الطوارئ](docs/PRIVACY_EMERGENCY_CHANGES_AR.md) | حماية الالتقاط والمسح المحلي وحدود كل إجراء |
-| [المراسلة المحلية](docs/LOCAL_MESSAGING.md) · [البلوتوث](docs/BLUETOOTH_CHAT_AR.md) | تفاصيل وبروتوكول الغرف المحلية وتجارب البلوتوث |
-| [خيارات الاستضافة](docs/HOSTING_OPTIONS_AR.md) · [المجانية](docs/FREE_HOSTING_OPTIONS_AR.md) | مقارنة عملية لخيارات استضافة الخادم وقواعد البيانات |
-| [دليل المساهمة](CONTRIBUTING.md) · [اتفاقية الاستخدام](docs/USER_AGREEMENT_AR.md) | قواعد المساهمة والمراجعة والاستخدام العادل |
-| [ملاحظات إصدار `v2.0.0`](docs/RELEASE_NOTES_v2.0.0_AR.md) · [دليل `Supabase Realtime`](docs/SUPABASE_REALTIME_AR.md) | تفاصيل النقلة النوعية `v2.0` وتفعيل المزامنة الفورية و`RLS` |
-| [ملاحظات إصدار `v1.2.0`](docs/RELEASE_NOTES_v1.2.0_AR.md) | ملخص إضافات الإصدار السابق وحدوده |
+- 🚀 [ملاحظات إصدار سراج `v4.0.0` (الهجرة إلى Kotlin Native)](docs/RELEASE_NOTES_v4.0.0_AR.md)
+- ☁️ [دليل قاعدة البيانات السحابية `Supabase` والمراسلة الفورية](docs/SUPABASE_REALTIME_AR.md)
+- 📡 [توثيق المراسلة المحلية وغرف الشبكة](docs/LOCAL_MESSAGING.md)
+- 🆓 [خيارات الاستضافة المجانية للسحابة والموقع](docs/FREE_HOSTING_OPTIONS_AR.md)
+- 📜 [اتفاقية الاستخدام والخصوصية](docs/USER_AGREEMENT_AR.md)
+- 🗄️ [مهاجرات قاعدة البيانات (`SQL Migrations`)](supabase/migrations/0002_siraj_profiles_and_inbox.sql)
+- 📦 [أرشيف النسخة السابقة `Expo / TypeScript v3.1`](https://github.com/Moryjin/siraj/tree/archive/expo-v3)
 
 ---
 
-## 🤝 المساهمة والترخيص
+## ⚖️ الترخيص
 
-نرحب بالمساهمات والتحسينات والمراجعة الأمنية المسؤولة — ابدأ بقراءة [`CONTRIBUTING.md`](CONTRIBUTING.md).
-
-هذا المشروع مرخص بموجب رخصة **[`MIT`](LICENSE)**. عند إعادة استخدامه أو توزيع نسخة مشتقة منه، أبقِ إشعار الحقوق ونص الرخصة، ويسعدنا الإشارة إلى الأصل:
-
-`مبني انطلاقاً من نموذج سراج الأولي — https://github.com/Moryjin/siraj`
+مشروع عربي مفتوح المصدر من ليبيا · تطوير **عبدالعظيم الشريقي** · مرخّص تحت رخصة [MIT](LICENSE).
 
 </div>

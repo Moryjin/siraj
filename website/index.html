@@ -6,9 +6,9 @@
     <meta name="theme-color" content="#141933" />
     <meta
       name="description"
-      content="سراج — نموذج أولي مفتوح المصدر لتجربة مراسلة عربية من اليمين إلى اليسار مع اتصال محلي و Siraj Core."
+      content="سراج v4.0 — تطبيق مراسلة عربي أصلي بلغة Kotlin وJetpack Compose Material 3 بحجم 2.31 MB مع سحابة Supabase PostgreSQL وغرف LAN التلقائية."
     />
-    <title>سراج · Siraj — مراسلة عربية، هادئة، وقابلة للبناء</title>
+    <title>سراج · Siraj v4.0 — تطبيق مراسلة عربي أصلي بلغة Kotlin</title>
     <link rel="icon" href="assets/icon.png" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -33,9 +33,9 @@
 
         <div class="nav-links" aria-label="أقسام الصفحة">
           <a href="#المزايا">المزايا</a>
-          <a href="#النواة">Siraj Core</a>
-          <a href="#الحدود">الحدود الصريحة</a>
-          <a href="#التشغيل">ابدأ محلياً</a>
+          <a href="#السحابة">السحابة والخصوصية</a>
+          <a href="#الشفافية">الشفافية التقنية</a>
+          <a href="#التشغيل">البناء بالمصدر</a>
         </div>
 
         <div class="nav-controls">
@@ -62,21 +62,22 @@
           <div class="pill-row">
             <span class="status-pill">
               <span class="pulse-dot" aria-hidden="true"></span>
-              تطبيق مستقل ومفتوح المصدر · MIT
+              أصلي 100% بلغة Kotlin · حجم 2.31 MB فقط
             </span>
             <span class="origin-pill">من ليبيا · Arabic-First RTL</span>
           </div>
 
           <h1>
             مساحة مراسلة عربية
-            <span class="accent-underline">أهدأ وأوضح</span>،
-            قابلة للبناء عليها
+            <span class="accent-underline">أسرع، أهدأ، ومستقلة</span>
           </h1>
 
           <p class="hero-lead">
-            <strong>سراج</strong> ليس استنساخاً لتطبيق قائم؛ إنه أساس عملي مفتوح المصدر بـ
-            <code>Expo</code> و<code>React Native</code> يجمع المحادثات الخاصة، والغرف المحلية دون
-            إنترنت، ونواة <code>Siraj Core</code>، بحدود تقنية واضحة بلا وعود مبالغ فيها.
+            <strong>سراج v4.0</strong> تطبيق أندرويد أصلي بالكامل بـ
+            <code>Kotlin 2.1</code> و<code>Jetpack Compose Material 3</code> — يجمع المراسلة
+            السحابية الفورية بالبريد الإلكتروني (دون الحاجة لرقم هاتف) مع غرف
+            <code>Wi-Fi LAN</code> التلقائية بدون إنترنت، وخزينة مقفلة بـ <code>SHA-256</code>،
+            بصفر بيانات تجريبية.
           </p>
 
           <div class="hero-actions">
@@ -86,7 +87,7 @@
               target="_blank"
               rel="noreferrer"
             >
-              تحميل للأندرويد APK v4.0 (Kotlin) <span aria-hidden="true">↓</span>
+              تحميل للأندرويد APK (2.31 MB) <span aria-hidden="true">↓</span>
             </a>
             <a
               class="btn btn-outline"
@@ -94,22 +95,22 @@
               target="_blank"
               rel="noreferrer"
             >
-              تصفّح المصدر ↗
+              تصفّح المصدر على GitHub ↗
             </a>
           </div>
 
           <dl class="hero-facts" aria-label="حقائق تقنية سريعة">
             <div>
-              <dt>التقنية</dt>
-              <dd>Kotlin 2.1 · Jetpack Compose</dd>
+              <dt>التقنية الأصلية</dt>
+              <dd>Kotlin 2.1 · Compose M3</dd>
             </div>
             <div>
-              <dt>اللغات</dt>
-              <dd>العربية + 4 لغات</dd>
+              <dt>حجم الـ APK</dt>
+              <dd>2.31 MB (-96.4%)</dd>
             </div>
             <div>
-              <dt>الأسرار المدمجة</dt>
-              <dd>صفر مفاتيح في العميل</dd>
+              <dt>السحابة والمصادقة</dt>
+              <dd>Supabase RLS · Email OTP</dd>
             </div>
           </dl>
         </div>
@@ -120,40 +121,40 @@
               type="button"
               role="tab"
               aria-selected="true"
-              data-preview-tab="chat"
+              data-preview-tab="cloud"
               class="is-active"
             >
-              محادثة خاصة
+              مراسلة سحابية
             </button>
             <button type="button" role="tab" aria-selected="false" data-preview-tab="lan">
-              غرفة LAN
+              غرفة LAN تلقائية
             </button>
-            <button type="button" role="tab" aria-selected="false" data-preview-tab="ai">
-              مساعد سراج
+            <button type="button" role="tab" aria-selected="false" data-preview-tab="vault">
+              الخزينة والنسخ
             </button>
           </div>
 
-          <article class="preview-card" data-preview-panel="chat">
+          <article class="preview-card" data-preview-panel="cloud">
             <header class="preview-head">
-              <div class="avatar avatar-mint">م</div>
+              <div class="avatar avatar-mint">أ</div>
               <div>
-                <strong>ملاحظاتي الخاصة</strong>
-                <small>مؤقت الاختفاء: 24 ساعة · محلي</small>
+                <strong>أحمد المنصوري · @ahmed.ly</strong>
+                <small>متصل الآن · Supabase Realtime RLS</small>
               </div>
-              <span class="badge-proof">Core 0.1.0</span>
+              <span class="badge-proof">Email Verified</span>
             </header>
             <div class="chat-stream">
-              <p class="msg msg-in">هل راجعت ترتيب الواجهة العربية في الوضع الليلي؟</p>
-              <p class="msg msg-out">نعم، محاذاة RTL والخطوط صارت أهدأ بكثير ✨</p>
+              <p class="msg msg-in">جربت سراج v4 بلغة Kotlin؟ حجمه 2.3 ميجا بس!</p>
+              <p class="msg msg-out">إيه، سرعة التمرير والعربية RTL فيه فورية كأنه من النظام ✨</p>
               <div class="core-chip">
-                <span>envelopeId</span>
-                <code dir="ltr">env-m9q2k-local</code>
-                <span>content-free</span>
+                <span>Auth</span>
+                <code dir="ltr">Email OTP / Link · No Phone</code>
+                <span>RLS Active</span>
               </div>
             </div>
             <div class="composer">
               <span class="composer-icon" aria-hidden="true">＋</span>
-              <span>رسالة جديدة…</span>
+              <span>اكتب رسالتك…</span>
               <span class="composer-send" aria-hidden="true">↑</span>
             </div>
           </article>
@@ -162,49 +163,49 @@
             <header class="preview-head">
               <div class="avatar avatar-amber">⌘</div>
               <div>
-                <strong>غرفة الشبكة المحلية</strong>
-                <small dir="ltr">192.168.1.14:31337 · SIRAJ-4K9M</small>
+                <strong>غرفة الشبكة المحلية (NSD)</strong>
+                <small dir="ltr">_siraj._tcp. · SIRAJ-4K9M · 0 ms</small>
               </div>
-              <span class="badge-proof">2 متصلان</span>
+              <span class="badge-proof">اكتشاف تلقائي</span>
             </header>
             <div class="chat-stream">
-              <p class="msg msg-sys">تم التحقق من رمز الغرفة وانضمام سارة إلى الشبكة.</p>
+              <p class="msg msg-sys">تم اكتشاف «غرفة المكتب» تلقائياً على شبكة Wi-Fi دون كتابة IP.</p>
               <div class="file-card">
                 <div>
-                  <strong>architecture-notes.pdf</strong>
-                  <small>1.4 MB · اكتمل النقل المحلي 100%</small>
+                  <strong>اتصال TCP مباشر بدون إنترنت</strong>
+                  <small>مصادقة بكود الغرفة + مشاركة فورية عبر QR</small>
                 </div>
                 <span class="progress-bar"><span style="width: 100%"></span></span>
               </div>
             </div>
             <div class="composer">
-              <span class="composer-icon" aria-hidden="true">📎</span>
-              <span>إرسال رسالة أو ملف (حتى 3MB)</span>
+              <span class="composer-icon" aria-hidden="true">📡</span>
+              <span>رسالة محلية عبر الشبكة…</span>
               <span class="composer-send" aria-hidden="true">↑</span>
             </div>
           </article>
 
-          <article class="preview-card" data-preview-panel="ai" hidden>
+          <article class="preview-card" data-preview-panel="vault" hidden>
             <header class="preview-head">
-              <div class="avatar avatar-indigo">س</div>
+              <div class="avatar avatar-indigo">🔐</div>
               <div>
-                <strong>مساعد سراج</strong>
-                <small>اختياري عبر الخادم فقط · محمي بحد معدل</small>
+                <strong>الخزينة والنسخ الاحتياطي</strong>
+                <small>SHA-256 مملّح · قفل محاولات · FLAG_SECURE</small>
               </div>
-              <span class="badge-proof">Server-Only</span>
+              <span class="badge-proof">100% محلي</span>
             </header>
             <div class="chat-stream">
-              <p class="msg msg-out">لخّص لي نقاط الإصدار القادم في ثلاث نقاط قصيرة.</p>
+              <p class="msg msg-out">تصدير نسخة احتياطية كاملة بملف JSON موثّق ببصمة تحقق.</p>
               <p class="msg msg-in">
-                1) توثيق الغرفة المحلية برمز.<br />
-                2) تجزئة رمز الخزينة وحماية المحاولات.<br />
-                3) تقييد CORS وحد معدل طلبات المساعد.
+                ✓ حماية الخزينة برمز PIN مملّح بـ SHA-256.<br />
+                ✓ منع التقاط الشاشة تلقائياً داخل المحادثات.<br />
+                ✓ استعادة كاملة على أي جهاز بنقرة واحدة.
               </p>
             </div>
             <div class="composer">
-              <span class="composer-icon" aria-hidden="true">✦</span>
-              <span>اطلب صياغة أو تلخيصاً…</span>
-              <span class="composer-send" aria-hidden="true">↑</span>
+              <span class="composer-icon" aria-hidden="true">💾</span>
+              <span>siraj-backup-verified.json</span>
+              <span class="composer-send" aria-hidden="true">✓</span>
             </div>
           </article>
         </aside>
@@ -212,98 +213,101 @@
 
       <section id="المزايا" class="shell section">
         <div class="section-head">
-          <p class="kicker">لماذا سراج؟</p>
-          <h2>مبني بهدوء معماري، لا كنسخة مكررة</h2>
+          <p class="kicker">لماذا سراج v4.0؟</p>
+          <h2>قفزة كاملة إلى Kotlin Native بدون وزن إضافي</h2>
           <p class="section-sub">
-            كل طبقة في المشروع مصممة بحيث يمكن قراءتها، فصلها، أو إعادة استخدامها كنواة لتطبيقك
-            العربي الخاص.
+            تخلّصنا من جسر JavaScript الثقيل وحجم الـ 63 ميجا — كل شاشة الآن أصلية بـ Jetpack
+            Compose ومصممة للعربية من اليمين إلى اليسار.
           </p>
         </div>
 
         <div class="bento">
           <article class="bento-card bento-wide">
-            <span class="card-tag">01 · الهوية العربية</span>
-            <h3>تصميم عربي أصيل من اليمين إلى اليسار</h3>
+            <span class="card-tag">01 · الهوية العربية الأصلية</span>
+            <h3>تصميم عربي أصيل من اليمين إلى اليسار بـ 120 Hz</h3>
             <p>
-              اتجاه القراءة، ترتيب الأيقونات، انتقالات التبويبات، وثلاث سمات أصلية (فاتح، داكن،
-              و<code>AMOLED</code>) صُممت للعربية أولاً مع دعم الإنجليزية والفرنسية والتركية
-              والإسبانية.
+              اتجاه القراءة <code>LayoutDirection.Rtl</code> أصلي على مستوى النظام مع 6 أوزان
+              مدمجة من خطوط <code>Readex Pro</code> و<code>IBM Plex Sans Arabic</code>، وثلاث
+              سمات كاملة (فاتح، داكن، و<code>AMOLED</code>) دون أي انعكاس مزدوج.
             </p>
           </article>
 
           <article class="bento-card">
             <span class="card-tag">02 · الخصوصية المحلية</span>
-            <h3>مساحة خفية وخزينة محصّنة</h3>
+            <h3>خزينة SHA-256 ونسخ احتياطي SAF</h3>
             <p>
-              تجزئة مملّحة للرموز، حماية ضد محاولات التخمين، منع التقاط الشاشة في المحادثات على
-              الأجهزة الأصلية، ومسح محلي شامل يشمل ملفات الغرف المحلية.
+              قفل محادثاتك الحساسة برمز <code>PIN</code> مملّح ضد التخمين، منع التقاط الشاشة
+              <code>FLAG_SECURE</code>، حظر فوري، وتصدير/استعادة <code>JSON</code> ببصمة تحقق.
             </p>
           </article>
 
           <article class="bento-card">
             <span class="card-tag">03 · بدون إنترنت</span>
-            <h3>غرف LAN وBluetooth</h3>
+            <h3>غرف LAN باكتشاف NSD التلقائي</h3>
             <p>
-              بروتوكول غرف محلية عبر <code>TCP</code> مع التحقق من رمز الغرفة وربط هوية المرسل
-              بالمقبس، بالإضافة إلى دردشة <code>Bluetooth Classic</code> للأندرويد.
+              أنشئ غرفة محلية عبر <code>TCP</code> بكود دخول، وسيكتشفها أصدقاؤك تلقائياً عبر
+              <code>Android NsdManager</code> (<code>_siraj._tcp.</code>) أو بمسح رمز
+              <code>QR</code>.
             </p>
           </article>
 
-          <article class="bento-card bento-wide bento-dark" id="النواة">
+          <article class="bento-card bento-wide bento-dark" id="السحابة">
             <div class="core-layout">
               <div>
-                <span class="card-tag card-tag-light">04 · SIRAJ CORE</span>
-                <h3>نواة عقود مستقلة بلا ثقة افتراضية</h3>
+                <span class="card-tag card-tag-light">04 · السحابة والهوية الخاصة</span>
+                <h3>مراسلة فورية بالبريد الإلكتروني — بدون رقم هاتف</h3>
                 <p>
-                  حزمة <code>siraj-core</code> منفصلة تماماً عن واجهة التطبيق؛ تحدد عقود الهوية
-                  والجهاز ومغلفات الرسائل وترتيب وسائل النقل وسجلات التدقيق وصلاحيات الإضافات، دون
-                  تمرير محتوى الرسائل أو المفاتيح.
+                  حساب سحابي مجاني على <code>Supabase PostgreSQL</code> محمي بسياسات
+                  <code>Row-Level Security</code>. يدعم التأكيد بالرمز الرقمي أو رابط التفعيل
+                  بضغطة واحدة، ويستبدل رقم الهاتف بمعرّف <code>@siraj_id</code> وبطاقة
+                  <code>QR</code> لحماية خصوصيتك.
                 </p>
                 <a
                   class="text-link"
-                  href="https://github.com/Moryjin/siraj/blob/main/docs/SIRAJ_CORE_AR.md"
+                  href="https://github.com/Moryjin/siraj/blob/main/docs/SUPABASE_REALTIME_AR.md"
                   target="_blank"
                   rel="noreferrer"
                 >
-                  اقرأ دليل Siraj Core ←
+                  اقرأ دليل السحابة وقاعدة البيانات ←
                 </a>
               </div>
               <pre class="code-frame" dir="ltr"><code>{
-  "protocolVersion": "0.1.0",
-  "envelopeId": "env-m9q2k-7f1",
-  "deliveryState": "local-only",
-  "verification": "evidence-based",
-  "payloadBody": null
+  "engine": "Kotlin 2.1 + Compose M3",
+  "apkSize": "2.31 MB (-96.4%)",
+  "auth": "Email OTP + 1-Tap Link",
+  "phoneRequired": false,
+  "realtime": "Supabase PostgreSQL + RLS",
+  "offlineLan": "TCP + Android NSD (_siraj._tcp.)"
 }</code></pre>
             </div>
           </article>
         </div>
       </section>
 
-      <section id="الحدود" class="shell section">
+      <section id="الشفافية" class="shell section">
         <div class="section-head">
           <p class="kicker">الشفافية أولاً</p>
-          <h2>نعرض ما يعمل الآن، وما يحتاج خادماً</h2>
+          <h2>ما يعمل الآن مجاناً، وما خطّطنا له لاحقاً</h2>
         </div>
 
         <div class="boundary-grid">
           <article class="boundary-card boundary-ready">
-            <h3>متاح للتجربة والبناء الآن</h3>
+            <h3>جاهز ويعمل فعلياً في v4.0 الآن</h3>
             <ul>
-              <li>تجربة محادثات ومجتمعات وموجز «من أجلك» وحالات محلية كاملة</li>
-              <li>غرف شبكة محلية <code>LAN</code> مع نقل ملفات و<code>Bluetooth</code> للأندرويد</li>
-              <li>حزمة <code>siraj-core</code> مع اختبارات <code>Vitest</code> وفحص أنواع صارم</li>
-              <li>خادم <code>Express + tRPC</code> مع مساعد <code>Gemini</code> اختياري ومحمي بحد معدل</li>
+              <li>حساب سحابي بالبريد الإلكتروني + تأكيد بالرمز أو رابط التفعيل بضغطة واحدة</li>
+              <li>مراسلة فورية حقيقية عبر الإنترنت (<code>Supabase PostgreSQL + RLS + WebSocket</code>)</li>
+              <li>غرف <code>Wi-Fi LAN</code> بدون إنترنت مع اكتشاف <code>NsdManager</code> التلقائي و<code>QR</code></li>
+              <li>خزينة <code>SHA-256</code>، نسخ احتياطي <code>JSON</code>، حظر فوري، وصفر بيانات تجريبية</li>
             </ul>
           </article>
 
           <article class="boundary-card boundary-next">
-            <h3>قبل الإطلاق الإنتاجي لمستخدمين حقيقيين</h3>
+            <h3>ملاحظات صريحة وخارطة الطريق</h3>
             <ul>
-              <li>بروتوكول تشفير طرفي مدقق ومراجعة أمنية مستقلة لإدارة المفاتيح</li>
-              <li>مزامنة فورية عبر <code>WebSockets</code> وقاعدة بيانات رسائل وحسابات مشتركة</li>
-              <li>طبقة <code>WebRTC</code> وخوادم إشارات و<code>STUN/TURN</code> للمكالمات الحقيقية</li>
-              <li>اختبار ميداني شامل لغرف الـ <code>LAN</code> والبلوتوث على أجهزة فعلية متعددة</li>
+              <li>لا نستخدم رقم الهاتف / <code>SMS</code> لأن بوابات الرسائل القصيرة مدفوعة وتكشف رقمك الشخصي</li>
+              <li>التشفير الطرفي المتقدم <code>E2EE</code> بمفاتيح الأجهزة مقرر للجيل القادم بعد التدقيق الأمني</li>
+              <li>المكالمات الصوتية والمرئية تحتاج طبقة <code>WebRTC</code> وخوادم <code>TURN</code> مخصصة</li>
+              <li>نسخة <code>Expo / TypeScript</code> القديمة محفوظة كمرجع في فرع <code>archive/expo-v3</code></li>
             </ul>
           </article>
         </div>
@@ -312,28 +316,28 @@
       <section id="التشغيل" class="shell section">
         <div class="quickstart-box">
           <div class="quickstart-copy">
-            <p class="kicker">التشغيل المحلي</p>
-            <h2>شغّل سراج على جهازك خلال دقائق</h2>
+            <p class="kicker">البناء من المصدر</p>
+            <h2>ابنِ سراج محلياً بـ Gradle خلال دقائق</h2>
             <p>
-              يتطلب <code>Node.js 22</code> و<code>pnpm</code> فقط. لا تحتاج أي مفتاح
-              <code>API</code> لتجربة الواجهة أو تشغيل الاختبارات.
+              يتطلب <code>JDK 17</code> و<code>Android SDK 35</code> فقط (أو افتح المجلد مباشرة
+              في <code>Android Studio</code>). السحابة الافتراضية مهيأة وجاهزة تلقائياً.
             </p>
             <div class="hero-actions">
               <a
                 class="btn btn-lantern"
-                href="https://github.com/Moryjin/siraj/blob/main/docs/BUILD_AND_RUN_AR.md"
+                href="https://github.com/Moryjin/siraj/releases/latest"
                 target="_blank"
                 rel="noreferrer"
               >
-                دليل البناء والتشغيل ←
+                تحميل الـ APK الجاهز ↓
               </a>
               <a
                 class="btn btn-outline"
-                href="https://github.com/Moryjin/siraj/blob/main/SECURITY.md"
+                href="https://github.com/Moryjin/siraj/blob/main/docs/RELEASE_NOTES_v4.0.0_AR.md"
                 target="_blank"
                 rel="noreferrer"
               >
-                سياسة الأمان
+                ملاحظات الإصدار v4.0
               </a>
             </div>
           </div>
@@ -341,13 +345,13 @@
           <div class="terminal-card" dir="ltr">
             <div class="terminal-bar">
               <span class="dot"></span><span class="dot"></span><span class="dot"></span>
-              <span class="terminal-title">quickstart.sh</span>
+              <span class="terminal-title">build-kotlin.sh</span>
               <button type="button" class="copy-btn" id="copy-cmd">نسخ الأوامر</button>
             </div>
             <pre id="install-code"><code>git clone https://github.com/Moryjin/siraj.git
 cd siraj
-pnpm install
-pnpm dev</code></pre>
+./gradlew testDebugUnitTest
+./gradlew assembleRelease</code></pre>
           </div>
         </div>
       </section>
@@ -356,16 +360,16 @@ pnpm dev</code></pre>
     <footer class="footer">
       <div class="shell footer-inner">
         <div>
-          <strong>سراج · Siraj</strong>
+          <strong>سراج · Siraj v4.0</strong>
           <p>مشروع عربي مفتوح المصدر من ليبيا · تطوير عبدالعظيم الشريقي · رخصة MIT</p>
         </div>
         <div class="footer-links">
           <a href="https://github.com/Moryjin/siraj" target="_blank" rel="noreferrer">المستودع</a>
           <a
-            href="https://github.com/Moryjin/siraj/blob/main/CONTRIBUTING.md"
+            href="https://github.com/Moryjin/siraj/releases/latest"
             target="_blank"
             rel="noreferrer"
-            >المساهمة</a
+            >الإصدارات (APK)</a
           >
           <a
             href="https://github.com/Moryjin/siraj/blob/main/README_EN.md"
