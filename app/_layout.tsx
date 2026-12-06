@@ -57,7 +57,7 @@ export default function RootLayout() {
           <QueryClientProvider client={queryClient}>
             <SirajProvider>
               <SirajStatusBar />
-              <View style={{ flex: 1 }}>
+              <View style={{ flex: 1, direction: "ltr" }}>
                 <Stack
                   screenOptions={{ headerShown: false, animation: "fade" }}
                 >

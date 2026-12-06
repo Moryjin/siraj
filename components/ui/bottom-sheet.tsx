@@ -158,6 +158,7 @@ export function SirajBottomSheet({
 const styles = StyleSheet.create({
   overlay: {
     flex: 1,
+    direction: "ltr",
     justifyContent: "flex-end",
   },
   backdrop: {

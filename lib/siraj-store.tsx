@@ -30,9 +30,17 @@ import {
 import { createEmptySirajState, starterState, STORAGE_KEY } from "@/lib/store/defaults";
 import { copy, languageOptions } from "@/lib/store/i18n";
 import {
+  applyBlockHandle,
+  applyDeleteChat,
+  applySafetyReport,
   applySendMessage,
+  applySetChatHidden,
+  applyUnblockHandle,
   applyUpsertRemoteMessage,
   computeTotalUnread,
+  ensureSelfNotesChat,
+  normalizeHandle,
+  purgeLegacyDemoData,
 } from "@/lib/store/reducers";
 import type {
   ActiveCall,
@@ -49,6 +57,7 @@ import type {
   MediaMessage,
   PostVisibility,
   Profile,
+  SafetyReport,
   ScheduledMessage,
   ScheduledPost,
   SirajState,
@@ -75,6 +84,7 @@ export type {
   MediaMessage,
   PostVisibility,
   Profile,
+  SafetyReport,
   ScheduledMessage,
   ScheduledPost,
   SirajState,
@@ -107,6 +117,13 @@ type SirajContextValue = {
   setDefaultPostVisibility: (visibility: PostVisibility) => void;
   setFeedInterests: (interests: string[]) => void;
   addFriend: (handle: string) => Chat | null;
+  openSelfNotes: () => Chat;
+  deleteChat: (chatId: string) => void;
+  setChatHidden: (chatId: string, hidden: boolean) => void;
+  blockHandle: (handle: string) => boolean;
+  unblockHandle: (handle: string) => void;
+  submitSafetyReport: (targetHandle: string, reason: string) => boolean;
+  restoreStateSnapshot: (snapshot: SirajState) => void;
   sendMessage: (
     chatId: string,
     message: Omit<ChatMessage, "id" | "sender" | "createdAt" | "status" | "expiresAt">,
@@ -171,12 +188,14 @@ export function SirajProvider({ children }: PropsWithChildren) {
     AsyncStorage.getItem(STORAGE_KEY)
       .then((stored) => {
         if (!stored) return;
-        const parsed = JSON.parse(stored) as Partial<SirajState>;
+        const parsed = purgeLegacyDemoData(
+          JSON.parse(stored) as Partial<SirajState>,
+        );
         setState((previous) => ({
           ...previous,
           ...parsed,
           profile: { ...previous.profile, ...parsed.profile },
-          chats: parsed.chats?.length
+          chats: Array.isArray(parsed.chats)
             ? pruneExpiredMessages(
                 parsed.chats.map((chat) => ({
                   ...chat,
@@ -188,8 +207,8 @@ export function SirajProvider({ children }: PropsWithChildren) {
                 Date.now(),
               ).chats
             : previous.chats,
-          groups: parsed.groups?.length ? parsed.groups : previous.groups,
-          posts: parsed.posts?.length
+          groups: Array.isArray(parsed.groups) ? parsed.groups : previous.groups,
+          posts: Array.isArray(parsed.posts)
             ? parsed.posts.map((post) => ({
                 ...post,
                 visibility: post.visibility ?? "public",
@@ -201,6 +220,12 @@ export function SirajProvider({ children }: PropsWithChildren) {
           statuses:
             parsed.statuses?.filter((status) => status.expiresAtMs > Date.now()) ??
             previous.statuses,
+          blockedHandles: Array.isArray(parsed.blockedHandles)
+            ? parsed.blockedHandles
+            : previous.blockedHandles,
+          reports: Array.isArray(parsed.reports)
+            ? parsed.reports
+            : previous.reports,
           defaultPostVisibility:
             parsed.defaultPostVisibility ?? previous.defaultPostVisibility,
           feedInterests: parsed.feedInterests?.length
@@ -359,6 +384,47 @@ export function SirajProvider({ children }: PropsWithChildren) {
       };
       setState((previous) => ({ ...previous, chats: [chat, ...previous.chats] }));
       return chat;
+    };
+
+    const openSelfNotes = () => {
+      const ensured = ensureSelfNotesChat(state);
+      setState((previous) => ensureSelfNotesChat(previous).state);
+      return ensured.chat;
+    };
+
+    const deleteChat = (chatId: string) =>
+      setState((previous) => applyDeleteChat(previous, chatId));
+
+    const setChatHidden = (chatId: string, hidden: boolean) =>
+      setState((previous) => applySetChatHidden(previous, chatId, hidden));
+
+    const blockHandle = (rawHandle: string) => {
+      const normalized = normalizeHandle(rawHandle);
+      if (normalized.length < 3) return false;
+      setState((previous) => applyBlockHandle(previous, normalized));
+      return true;
+    };
+
+    const unblockHandle = (rawHandle: string) =>
+      setState((previous) => applyUnblockHandle(previous, rawHandle));
+
+    const submitSafetyReport = (targetHandle: string, reason: string) => {
+      const normalized = normalizeHandle(targetHandle);
+      if (normalized.length < 3 || reason.trim().length < 3) return false;
+      setState((previous) => applySafetyReport(previous, normalized, reason, Date.now()));
+      return true;
+    };
+
+    const restoreStateSnapshot = (snapshot: SirajState) => {
+      const cleaned = purgeLegacyDemoData(snapshot);
+      setState({
+        ...starterState,
+        ...cleaned,
+        profile: { ...starterState.profile, ...cleaned.profile },
+        blockedHandles: cleaned.blockedHandles ?? [],
+        reports: cleaned.reports ?? [],
+        activeCall: undefined,
+      });
     };
 
     const sendMessage: SirajContextValue["sendMessage"] = (chatId, draft) => {
@@ -716,6 +782,13 @@ export function SirajProvider({ children }: PropsWithChildren) {
       setDefaultPostVisibility,
       setFeedInterests,
       addFriend,
+      openSelfNotes,
+      deleteChat,
+      setChatHidden,
+      blockHandle,
+      unblockHandle,
+      submitSafetyReport,
+      restoreStateSnapshot,
       sendMessage,
       upsertRemoteMessage,
       toggleMessageReaction,

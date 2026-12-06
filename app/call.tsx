@@ -102,7 +102,7 @@ export default function CallScreen() {
             <View style={styles.ambientTwo} />
             <Avatar
               name={chat?.name || "سراج"}
-              color={chat?.avatarColor || "#5B5CE2"}
+              color={chat?.avatarColor || "#D97706"}
               size={106}
             />
           </View>
@@ -366,7 +366,7 @@ const styles = StyleSheet.create({
   },
   fallbackTitle: { fontSize: 17, fontWeight: "900", color: "#25265B" },
   fallbackButton: {
-    backgroundColor: "#5B5CE2",
+    backgroundColor: "#D97706",
     borderRadius: 13,
     paddingHorizontal: 16,
     paddingVertical: 11,

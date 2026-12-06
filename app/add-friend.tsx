@@ -1,28 +1,48 @@
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import { useRouter } from "expo-router";
 import { useMemo, useState } from "react";
-import { StyleSheet, Text, TextInput, View } from "react-native";
+import { ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 
 import { AppScreen, IconTap, StatusPill } from "@/components/siraj";
+import { SirajQrCard } from "@/components/ui/qr-card";
 import { SpringPressable } from "@/components/ui/spring-pressable";
 import { SIRAJ_FONTS, SIRAJ_RADII } from "@/lib/design-tokens";
+import { buildSirajInviteUri, parseSirajInvite } from "@/lib/qr-code";
 import { createRealtimeMessagingService } from "@/lib/realtime-sync";
 import { useSiraj, useSirajColors } from "@/lib/siraj-store";
-import { isSupabaseConfigured, supabase } from "@/lib/supabase";
+import { useSupabaseStatus } from "@/lib/supabase";
 
 export default function AddFriendScreen() {
   const router = useRouter();
-  const { addFriend, isRTL } = useSiraj();
+  const { state, addFriend, isRTL } = useSiraj();
   const colors = useSirajColors();
-  const realtime = useMemo(() => createRealtimeMessagingService(supabase), []);
+  const { configured: cloudConfigured, client } = useSupabaseStatus();
+  const realtime = useMemo(
+    () => createRealtimeMessagingService(client),
+    [client],
+  );
   const [handle, setHandle] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [showMyQr, setShowMyQr] = useState(false);
+
+  const myHandle = state.profile.id
+    ? `@${state.profile.id.replace(/^@/, "")}`
+    : "@siraj";
+  const myInviteUri = buildSirajInviteUri(myHandle);
 
   const connect = async () => {
-    const trimmed = handle.trim();
-    if (trimmed.replace(/^@+/, "").length < 2) {
-      setError("اكتب معرّفاً صالحاً، مثل @sara أو @sara.ali");
+    const parsed = parseSirajInvite(handle);
+    if (parsed?.kind === "lan") {
+      router.replace("/local-network" as never);
+      return;
+    }
+
+    const resolvedHandle =
+      parsed?.kind === "handle" ? parsed.handle : handle.trim();
+
+    if (resolvedHandle.replace(/^@+/, "").length < 2) {
+      setError("اكتب معرّفاً صالحاً مثل @sara أو الصق رابط دعوة siraj://add/...");
       return;
     }
 
@@ -30,7 +50,7 @@ export default function AddFriendScreen() {
     setError("");
     try {
       if (realtime.mode === "realtime") {
-        const remote = await realtime.findOrStartDirectChat(trimmed);
+        const remote = await realtime.findOrStartDirectChat(resolvedHandle);
         if (remote.synced) {
           router.replace({
             pathname: "/chat/[id]",
@@ -40,9 +60,9 @@ export default function AddFriendScreen() {
         }
       }
 
-      const chat = addFriend(trimmed);
+      const chat = addFriend(resolvedHandle);
       if (!chat) {
-        setError("اكتب معرّفاً صالحاً، مثل @sara أو @sara.ali");
+        setError("اكتب معرّفاً صالحاً مثل @sara أو @sara.ali");
         return;
       }
       router.replace({
@@ -70,111 +90,142 @@ export default function AddFriendScreen() {
         <View style={{ width: 42 }} />
       </View>
 
-      <View
-        style={[
-          styles.hero,
-          { backgroundColor: colors.surface, borderColor: colors.border },
-        ]}
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={styles.content}
       >
-        <View style={[styles.iconWrap, { backgroundColor: colors.primarySoft }]}>
-          <MaterialIcons name="person-add-alt-1" size={30} color={colors.primary} />
-        </View>
-        <StatusPill
-          text={isSupabaseConfigured ? "بحث فوري عبر Supabase" : "إضافة محلية فورية"}
-          tone={isSupabaseConfigured ? "mint" : "primary"}
-        />
-        <Text style={[styles.heroTitle, { color: colors.text }]}>
-          التواصل يبدأ بمعرّف سراج
-        </Text>
-        <Text style={[styles.heroText, { color: colors.muted }]}>
-          اكتب المعرّف الذي شاركه صديقك معك. لا تحتاج إلى رقم هاتف لبدء المحادثة.
-        </Text>
-      </View>
-
-      <Text
-        style={[
-          styles.label,
-          { color: colors.text, textAlign: isRTL ? "right" : "left" },
-        ]}
-      >
-        معرّف سراج
-      </Text>
-      <View
-        style={[
-          styles.inputWrap,
-          {
-            borderColor: colors.border,
-            backgroundColor: colors.surface,
-            flexDirection: isRTL ? "row-reverse" : "row",
-          },
-        ]}
-      >
-        <MaterialIcons name="alternate-email" size={21} color={colors.primary} />
-        <TextInput
-          autoCapitalize="none"
-          value={handle}
-          onChangeText={(value) => {
-            setHandle(value);
-            setError("");
-          }}
-          placeholder="@sara.ali"
-          placeholderTextColor={colors.muted}
+        <View
           style={[
-            styles.input,
-            { color: colors.text, textAlign: isRTL ? "right" : "left" },
-          ]}
-          returnKeyType="done"
-          onSubmitEditing={() => void connect()}
-        />
-      </View>
-
-      {error ? (
-        <Text style={[styles.error, { color: colors.danger }]}>{error}</Text>
-      ) : null}
-
-      <SpringPressable
-        disabled={busy}
-        onPress={() => void connect()}
-        haptic="medium"
-        style={[
-          styles.cta,
-          {
-            backgroundColor: colors.primary,
-            opacity: busy ? 0.7 : 1,
-            flexDirection: isRTL ? "row-reverse" : "row",
-          },
-        ]}
-      >
-        <Text style={[styles.ctaText, { color: colors.primaryInk }]}>
-          {busy ? "جارٍ البحث…" : "إضافة وفتح محادثة"}
-        </Text>
-        <MaterialIcons
-          name={isRTL ? "arrow-back" : "arrow-forward"}
-          size={20}
-          color={colors.primaryInk}
-        />
-      </SpringPressable>
-
-      <View
-        style={[
-          styles.note,
-          {
-            backgroundColor: colors.surface,
-            borderColor: colors.border,
-            flexDirection: isRTL ? "row-reverse" : "row",
-          },
-        ]}
-      >
-        <MaterialIcons name="verified-user" size={19} color={colors.mint} />
-        <Text
-          style={[
-            styles.noteText,
-            { color: colors.muted, textAlign: isRTL ? "right" : "left" },
+            styles.hero,
+            { backgroundColor: colors.surface, borderColor: colors.border },
           ]}
         >
-          يمكنك حظر أي حساب أو الإبلاغ عنه من ملفه في أي وقت دون مشاركة بريدك.
+          <View style={[styles.iconWrap, { backgroundColor: colors.primarySoft }]}>
+            <MaterialIcons name="person-add-alt-1" size={30} color={colors.primary} />
+          </View>
+          <StatusPill
+            text={cloudConfigured ? "بحث فوري عبر Supabase" : "إضافة محلية فورية"}
+            tone={cloudConfigured ? "mint" : "primary"}
+          />
+          <Text style={[styles.heroTitle, { color: colors.text }]}>
+            التواصل يبدأ بمعرّف سراج
+          </Text>
+          <Text style={[styles.heroText, { color: colors.muted }]}>
+            اكتب المعرّف أو الصق رابط دعوة سراج لبدء المحادثة فوراً دون رقم هاتف.
+          </Text>
+        </View>
+
+        <Text
+          style={[
+            styles.label,
+            { color: colors.text, textAlign: isRTL ? "right" : "left" },
+          ]}
+        >
+          معرّف سراج أو رابط الدعوة
         </Text>
-      </View>
+        <View
+          style={[
+            styles.inputWrap,
+            {
+              borderColor: colors.border,
+              backgroundColor: colors.surface,
+              flexDirection: isRTL ? "row-reverse" : "row",
+            },
+          ]}
+        >
+          <MaterialIcons name="alternate-email" size={21} color={colors.primary} />
+          <TextInput
+            autoCapitalize="none"
+            value={handle}
+            onChangeText={(value) => {
+              setHandle(value);
+              setError("");
+            }}
+            placeholder="@sara.ali أو siraj://add/sara"
+            placeholderTextColor={colors.muted}
+            style={[
+              styles.input,
+              { color: colors.text, textAlign: isRTL ? "right" : "left" },
+            ]}
+            returnKeyType="done"
+            onSubmitEditing={() => void connect()}
+          />
+        </View>
+
+        {error ? (
+          <Text style={[styles.error, { color: colors.danger }]}>{error}</Text>
+        ) : null}
+
+        <SpringPressable
+          disabled={busy}
+          onPress={() => void connect()}
+          haptic="medium"
+          style={[
+            styles.cta,
+            {
+              backgroundColor: colors.primary,
+              opacity: busy ? 0.7 : 1,
+              flexDirection: isRTL ? "row-reverse" : "row",
+            },
+          ]}
+        >
+          <Text style={[styles.ctaText, { color: colors.primaryInk }]}>
+            {busy ? "جارٍ البحث…" : "إضافة وفتح محادثة"}
+          </Text>
+          <MaterialIcons
+            name={isRTL ? "arrow-back" : "arrow-forward"}
+            size={20}
+            color={colors.primaryInk}
+          />
+        </SpringPressable>
+
+        <SpringPressable
+          onPress={() => setShowMyQr((prev) => !prev)}
+          style={[
+            styles.qrToggle,
+            {
+              backgroundColor: colors.surface,
+              borderColor: colors.border,
+              flexDirection: isRTL ? "row-reverse" : "row",
+            },
+          ]}
+        >
+          <MaterialIcons name="qr-code-2" size={20} color={colors.primary} />
+          <Text style={[styles.qrToggleText, { color: colors.text }]}>
+            {showMyQr ? "إخفاء بطاقة QR الخاصة بي" : "عرض بطاقة QR الخاصة بي للمشاركة"}
+          </Text>
+        </SpringPressable>
+
+        {showMyQr ? (
+          <SirajQrCard
+            value={myInviteUri}
+            title={state.profile.name || "حساب سراج"}
+            subtitle={myHandle}
+            shareMessage={`أضفني على سراج عبر المعرّف ${myHandle}\n${myInviteUri}`}
+          />
+        ) : null}
+
+        <View
+          style={[
+            styles.note,
+            {
+              backgroundColor: colors.surface,
+              borderColor: colors.border,
+              flexDirection: isRTL ? "row-reverse" : "row",
+            },
+          ]}
+        >
+          <MaterialIcons name="verified-user" size={19} color={colors.mint} />
+          <Text
+            style={[
+              styles.noteText,
+              { color: colors.muted, textAlign: isRTL ? "right" : "left" },
+            ]}
+          >
+            يمكنك حظر أي حساب أو الإبلاغ عنه في أي وقت من إعدادات الخصوصية والأمان.
+          </Text>
+        </View>
+      </ScrollView>
     </AppScreen>
   );
 }
@@ -186,13 +237,14 @@ const styles = StyleSheet.create({
     paddingTop: 10,
   },
   pageTitle: { fontFamily: SIRAJ_FONTS.displaySemi, fontSize: 18 },
+  content: { paddingBottom: 40 },
   hero: {
     borderRadius: SIRAJ_RADII.card,
     borderWidth: 1,
     padding: 22,
     alignItems: "center",
-    marginTop: 26,
-    marginBottom: 24,
+    marginTop: 22,
+    marginBottom: 22,
   },
   iconWrap: {
     width: 62,
@@ -230,7 +282,7 @@ const styles = StyleSheet.create({
   },
   input: {
     fontFamily: SIRAJ_FONTS.body,
-    fontSize: 15,
+    fontSize: 14.5,
     height: "100%",
     flex: 1,
   },
@@ -251,6 +303,20 @@ const styles = StyleSheet.create({
   ctaText: {
     fontFamily: SIRAJ_FONTS.displaySemi,
     fontSize: 14.5,
+  },
+  qrToggle: {
+    minHeight: 48,
+    borderRadius: 15,
+    borderWidth: 1,
+    marginTop: 12,
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+    paddingHorizontal: 14,
+  },
+  qrToggleText: {
+    fontFamily: SIRAJ_FONTS.bodyBold,
+    fontSize: 12.5,
   },
   note: {
     borderWidth: 1,

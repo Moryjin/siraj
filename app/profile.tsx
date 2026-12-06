@@ -16,6 +16,9 @@ import { useRouter } from "expo-router";
 
 import { AppScreen, Avatar, IconTap, StatusPill } from "@/components/siraj";
 import { SirajIdField } from "@/components/siraj-id-field";
+import { SirajQrCard } from "@/components/ui/qr-card";
+import { SIRAJ_FONTS } from "@/lib/design-tokens";
+import { buildSirajInviteUri } from "@/lib/qr-code";
 import {
   canChangeId,
   canChangeName,
@@ -33,6 +36,11 @@ export default function ProfileScreen() {
   const [handle, setHandle] = useState(state.profile.id.replace(/^@/, ""));
   const [wipePhrase, setWipePhrase] = useState("");
   const [wipeBusy, setWipeBusy] = useState(false);
+  const [showQr, setShowQr] = useState(false);
+  const myHandle = state.profile.id
+    ? `@${state.profile.id.replace(/^@/, "")}`
+    : "@siraj";
+  const myInviteUri = buildSirajInviteUri(myHandle);
   const knownIds = state.chats.map((chat) => chat.handle);
   const nameChangeAllowed = canChangeName(state.profile);
   const idChangeAllowed = canChangeId(state.profile);
@@ -237,6 +245,57 @@ export default function ProfileScreen() {
           </Pressable>
         </View>
         <Pressable
+          onPress={() => setShowQr((prev) => !prev)}
+          style={({ pressed }) => [
+            styles.inviteCard,
+            {
+              backgroundColor: colors.surface,
+              borderColor: colors.border,
+              flexDirection: isRTL ? "row-reverse" : "row",
+              opacity: pressed ? 0.72 : 1,
+            },
+          ]}
+        >
+          <View style={[styles.inviteIcon, { backgroundColor: colors.primarySoft }]}>
+            <MaterialIcons
+              name="qr-code-2"
+              size={19}
+              color={colors.primary}
+            />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text
+              style={[
+                styles.inviteTitle,
+                { color: colors.text, textAlign: isRTL ? "right" : "left" },
+              ]}
+            >
+              بطاقة QR ودعوة صديق
+            </Text>
+            <Text
+              style={[
+                styles.inviteSub,
+                { color: colors.muted, textAlign: isRTL ? "right" : "left" },
+              ]}
+            >
+              {showQr ? "اضغط لإخفاء بطاقة QR" : "اعرض رمز QR أو شارك معرّفك مباشرة"}
+            </Text>
+          </View>
+          <MaterialIcons
+            name={showQr ? "expand-less" : isRTL ? "chevron-left" : "chevron-right"}
+            size={22}
+            color={colors.muted}
+          />
+        </Pressable>
+        {showQr ? (
+          <SirajQrCard
+            value={myInviteUri}
+            title={state.profile.name || "حساب سراج"}
+            subtitle={myHandle}
+            shareMessage={`أضفني على سراج عبر المعرّف ${myHandle}\n${myInviteUri}`}
+          />
+        ) : null}
+        <Pressable
           onPress={() => void shareProfile()}
           style={({ pressed }) => [
             styles.inviteCard,
@@ -248,7 +307,7 @@ export default function ProfileScreen() {
             },
           ]}
         >
-          <View style={[styles.inviteIcon, { backgroundColor: "#ECEBFF" }]}>
+          <View style={[styles.inviteIcon, { backgroundColor: colors.primarySoft }]}>
             <MaterialIcons
               name="person-add-alt-1"
               size={19}
@@ -291,7 +350,7 @@ export default function ProfileScreen() {
             },
           ]}
         >
-          <View style={[styles.inviteIcon, { backgroundColor: "#ECEBFF" }]}>
+          <View style={[styles.inviteIcon, { backgroundColor: colors.primarySoft }]}>
             <MaterialIcons name="bluetooth" size={19} color={colors.primary} />
           </View>
           <View style={{ flex: 1 }}>
@@ -330,8 +389,8 @@ export default function ProfileScreen() {
             },
           ]}
         >
-          <View style={[styles.inviteIcon, { backgroundColor: "#E9F8F3" }]}>
-            <MaterialIcons name="call" size={19} color="#16866C" />
+          <View style={[styles.inviteIcon, { backgroundColor: colors.mintSoft }]}>
+            <MaterialIcons name="call" size={19} color={colors.mint} />
           </View>
           <View style={{ flex: 1 }}>
             <Text
@@ -369,8 +428,8 @@ export default function ProfileScreen() {
             },
           ]}
         >
-          <View style={[styles.inviteIcon, { backgroundColor: "#E9F8F3" }]}>
-            <MaterialIcons name="add-a-photo" size={19} color="#16866C" />
+          <View style={[styles.inviteIcon, { backgroundColor: colors.mintSoft }]}>
+            <MaterialIcons name="add-a-photo" size={19} color={colors.mint} />
           </View>
           <View style={{ flex: 1 }}>
             <Text
@@ -408,7 +467,7 @@ export default function ProfileScreen() {
             },
           ]}
         >
-          <View style={[styles.inviteIcon, { backgroundColor: "#ECEBFF" }]}>
+          <View style={[styles.inviteIcon, { backgroundColor: colors.primarySoft }]}>
             <MaterialIcons
               name="brightness-4"
               size={19}
@@ -451,8 +510,8 @@ export default function ProfileScreen() {
             },
           ]}
         >
-          <View style={[styles.inviteIcon, { backgroundColor: "#E9F8F3" }]}>
-            <MaterialIcons name="language" size={19} color="#16866C" />
+          <View style={[styles.inviteIcon, { backgroundColor: colors.mintSoft }]}>
+            <MaterialIcons name="language" size={19} color={colors.mint} />
           </View>
           <View style={{ flex: 1 }}>
             <Text
@@ -587,7 +646,7 @@ export default function ProfileScreen() {
         <View
           style={[
             styles.emergencyCard,
-            { backgroundColor: "#FFF3F3", borderColor: "#F0BCBC" },
+            { backgroundColor: colors.dangerSoft, borderColor: colors.danger },
           ]}
         >
           <View
@@ -665,8 +724,8 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     paddingTop: 10,
   },
-  title: { fontSize: 18, fontWeight: "900" },
-  save: { fontSize: 14, fontWeight: "900", padding: 10 },
+  title: { fontFamily: SIRAJ_FONTS.displaySemi, fontSize: 18 },
+  save: { fontFamily: SIRAJ_FONTS.bodyBold, fontSize: 14, padding: 10 },
   content: { paddingBottom: 38 },
   avatarArea: { alignItems: "center", marginTop: 22, position: "relative" },
   avatar: { width: 106, height: 106, borderRadius: 53 },

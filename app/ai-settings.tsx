@@ -160,7 +160,7 @@ const styles = StyleSheet.create({
   content: { paddingBottom: 35 },
   hero: { borderRadius: 24, alignItems: "center", padding: 24, marginTop: 25 },
   heroIcon: {
-    backgroundColor: "#5B5CE2",
+    backgroundColor: "#D97706",
     width: 58,
     height: 58,
     borderRadius: 20,

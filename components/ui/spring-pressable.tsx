@@ -18,6 +18,7 @@ import { useSiraj } from "@/lib/siraj-store";
 type SpringPressableProps = Omit<PressableProps, "style" | "children"> & {
   children: ReactNode;
   style?: StyleProp<ViewStyle>;
+  containerStyle?: StyleProp<ViewStyle>;
   scaleTo?: number;
   haptic?: "none" | "light" | "medium";
 };
@@ -31,6 +32,7 @@ const SPRING_CONFIG = {
 export function SpringPressable({
   children,
   style,
+  containerStyle,
   scaleTo = 0.968,
   haptic = "light",
   onPressIn,
@@ -47,7 +49,7 @@ export function SpringPressable({
   }));
 
   return (
-    <Animated.View style={animatedStyle}>
+    <Animated.View style={[containerStyle, animatedStyle]}>
       <Pressable
         disabled={disabled}
         onPressIn={(event) => {

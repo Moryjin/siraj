@@ -150,7 +150,7 @@ export default function SirajWebsite() {
               </Text>
             </View>
             <View style={styles.previewComposer}>
-              <MaterialIcons name="add" size={19} color="#5B5CE2" />
+              <MaterialIcons name="add" size={19} color="#D97706" />
               <Text style={styles.previewPlaceholder}>اكتب طلبك هنا</Text>
               <View style={styles.previewSend}>
                 <MaterialIcons name="arrow-upward" size={16} color="#FFFFFF" />
@@ -204,7 +204,7 @@ export default function SirajWebsite() {
                   <MaterialIcons
                     name={feature.icon}
                     size={23}
-                    color="#5B5CE2"
+                    color="#D97706"
                   />
                 </View>
                 <Text style={styles.featureTitle}>{feature.title}</Text>
@@ -254,7 +254,7 @@ const styles = StyleSheet.create({
     flexDirection: "row-reverse",
     alignItems: "center",
     gap: 5,
-    backgroundColor: "#5B5CE2",
+    backgroundColor: "#D97706",
     borderRadius: 13,
     paddingHorizontal: 14,
     paddingVertical: 10,
@@ -337,7 +337,7 @@ const styles = StyleSheet.create({
     width: 36,
     height: 36,
     borderRadius: 13,
-    backgroundColor: "#5B5CE2",
+    backgroundColor: "#D97706",
     alignItems: "center",
     justifyContent: "center",
   },
@@ -405,7 +405,7 @@ const styles = StyleSheet.create({
     width: 27,
     height: 27,
     borderRadius: 9,
-    backgroundColor: "#5B5CE2",
+    backgroundColor: "#D97706",
     alignItems: "center",
     justifyContent: "center",
   },
@@ -435,7 +435,7 @@ const styles = StyleSheet.create({
   statDivider: { height: 26, width: 1, backgroundColor: "#E8EAF2" },
   featuresSection: { width: "100%", marginTop: 42 },
   sectionEyebrow: {
-    color: "#5B5CE2",
+    color: "#D97706",
     fontSize: 10,
     fontWeight: "900",
     letterSpacing: 1,

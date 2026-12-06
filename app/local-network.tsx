@@ -18,6 +18,9 @@ import {
 import { useRouter } from "expo-router";
 
 import { AppScreen, IconTap } from "@/components/siraj";
+import { SirajQrCard } from "@/components/ui/qr-card";
+import { SIRAJ_FONTS } from "@/lib/design-tokens";
+import { buildSirajLanUri, parseSirajInvite } from "@/lib/qr-code";
 import {
   deleteLocalRoomMessage,
   joinLocalHost,
@@ -52,8 +55,18 @@ export default function LocalNetworkScreen() {
   const [text, setText] = useState("");
   const [sendingFile, setSendingFile] = useState(false);
   const [compressionNote, setCompressionNote] = useState("");
+  const [showRoomQr, setShowRoomQr] = useState(false);
   const name = appState.profile.name || "مستخدم سراج";
   useEffect(() => subscribeLocalRoom(setRoom), []);
+  const handleHostChange = (value: string) => {
+    const parsed = parseSirajInvite(value);
+    if (parsed?.kind === "lan") {
+      setHost(parsed.host);
+      setCode(parsed.code);
+      return;
+    }
+    setHost(value);
+  };
   const launchHost = async () => {
     await startLocalHost(name);
   };
@@ -374,12 +387,14 @@ export default function LocalNetworkScreen() {
         style={[
           styles.hero,
           {
-            backgroundColor: "#25265B",
+            backgroundColor: colors.nightCard,
+            borderColor: colors.border,
+            borderWidth: 1,
             flexDirection: isRTL ? "row-reverse" : "row",
           },
         ]}
       >
-        <MaterialIcons name="router" size={30} color="#FFFFFF" />
+        <MaterialIcons name="router" size={30} color={colors.primary} />
         <View style={{ flex: 1 }}>
           <Text
             style={[styles.heroTitle, { textAlign: isRTL ? "right" : "left" }]}
@@ -450,8 +465,8 @@ export default function LocalNetworkScreen() {
             </Text>
             <TextInput
               value={host}
-              onChangeText={setHost}
-              placeholder="مثال: 192.168.1.24"
+              onChangeText={handleHostChange}
+              placeholder="مثال: 192.168.1.24 أو رابط siraj://lan?..."
               placeholderTextColor={colors.muted}
               keyboardType="numbers-and-punctuation"
               style={[
@@ -509,10 +524,33 @@ export default function LocalNetworkScreen() {
               {room.hostIp}:{LOCAL_ROOM_PORT} · {room.roomCode}
             </Text>
             <Text style={[styles.roomInfoHint, { color: colors.muted }]}>
-              شارك العنوان والرمز يدوياً مع الأشخاص على الشبكة نفسها. حد الملف:
+              شارك العنوان والرمز أو بطاقة QR مع الأجهزة على نفس الشبكة. حد الملف:
               3 ميجابايت.
             </Text>
+            {room.hostIp && room.roomCode ? (
+              <Pressable
+                onPress={() => setShowRoomQr((prev) => !prev)}
+                style={[
+                  styles.qrChip,
+                  { backgroundColor: colors.surface, borderColor: colors.border },
+                ]}
+              >
+                <MaterialIcons name="qr-code-2" size={16} color={colors.primary} />
+                <Text style={[styles.qrChipText, { color: colors.primary }]}>
+                  {showRoomQr ? "إخفاء رمز QR" : "مشاركة عبر QR"}
+                </Text>
+              </Pressable>
+            ) : null}
           </View>
+          {showRoomQr && room.hostIp && room.roomCode ? (
+            <SirajQrCard
+              value={buildSirajLanUri(room.hostIp, LOCAL_ROOM_PORT, room.roomCode)}
+              title="دعوة الغرفة المحلية (LAN)"
+              subtitle={`${room.hostIp}:${LOCAL_ROOM_PORT} · ${room.roomCode}`}
+              shareMessage={`انضم لغرفة سراج المحلية:\n${buildSirajLanUri(room.hostIp, LOCAL_ROOM_PORT, room.roomCode)}`}
+              size={140}
+            />
+          ) : null}
           {compressionNote ? (
             <Text style={[styles.compressionNote, { color: colors.mint }]}>
               {compressionNote}
@@ -627,7 +665,7 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     paddingTop: 10,
   },
-  title: { fontSize: 18, fontWeight: "900" },
+  title: { fontFamily: SIRAJ_FONTS.displaySemi, fontSize: 18 },
   hero: {
     borderRadius: 20,
     padding: 16,
@@ -682,6 +720,17 @@ const styles = StyleSheet.create({
   roomInfoLabel: { fontSize: 10, fontWeight: "800" },
   roomInfoText: { fontSize: 13, fontWeight: "900", marginTop: 4 },
   roomInfoHint: { fontSize: 10, textAlign: "center", marginTop: 5 },
+  qrChip: {
+    marginTop: 10,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    borderRadius: 99,
+    borderWidth: 1,
+  },
+  qrChipText: { fontFamily: SIRAJ_FONTS.bodyBold, fontSize: 11.5 },
   compressionNote: {
     fontSize: 10,
     lineHeight: 16,

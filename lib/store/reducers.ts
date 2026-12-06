@@ -1,6 +1,55 @@
 import { nextMessageExpiry } from "../chat-tools";
 import { createChatCoreBinding } from "../siraj-core-bridge";
-import type { Chat, ChatMessage, SirajState } from "./types";
+import {
+  CURRENT_SCHEMA_VERSION,
+  LEGACY_DEMO_CHAT_IDS,
+  LEGACY_DEMO_GROUP_IDS,
+  LEGACY_DEMO_POST_IDS,
+  SELF_NOTES_CHAT_ID,
+} from "./defaults";
+import type { Chat, ChatMessage, SafetyReport, SirajState } from "./types";
+
+export function normalizeHandle(raw: string): string {
+  const cleaned = raw.trim().replace(/^@+/, "").toLowerCase();
+  return cleaned ? `@${cleaned}` : "";
+}
+
+export function purgeLegacyDemoData(parsed: Partial<SirajState>): Partial<SirajState> {
+  if ((parsed.schemaVersion ?? 1) >= CURRENT_SCHEMA_VERSION) {
+    return parsed;
+  }
+
+  const chats = Array.isArray(parsed.chats)
+    ? parsed.chats.filter((chat) => !LEGACY_DEMO_CHAT_IDS.has(chat.id))
+    : undefined;
+  const groups = Array.isArray(parsed.groups)
+    ? parsed.groups.filter((group) => !LEGACY_DEMO_GROUP_IDS.has(group.id))
+    : undefined;
+  const posts = Array.isArray(parsed.posts)
+    ? parsed.posts.filter((post) => !LEGACY_DEMO_POST_IDS.has(post.id))
+    : undefined;
+
+  const isUntouchedLegacyXp =
+    parsed.profile?.level === 4 &&
+    parsed.profile?.xp === 340 &&
+    parsed.profile?.xpToNext === 500;
+
+  const profile = parsed.profile
+    ? {
+        ...parsed.profile,
+        ...(isUntouchedLegacyXp ? { level: 1, xp: 0, xpToNext: 100 } : {}),
+      }
+    : undefined;
+
+  return {
+    ...parsed,
+    schemaVersion: CURRENT_SCHEMA_VERSION,
+    ...(profile ? { profile } : {}),
+    ...(chats ? { chats } : {}),
+    ...(groups ? { groups } : {}),
+    ...(posts ? { posts } : {}),
+  };
+}
 
 export function computeTotalUnread(chats: readonly Chat[]): number {
   return chats
@@ -13,6 +62,103 @@ export function previewForMessage(message: Pick<ChatMessage, "text" | "media">):
   if (message.media?.type === "video") return "فيديو";
   if (message.media?.type === "audio") return "رسالة صوتية";
   return "صورة";
+}
+
+export function ensureSelfNotesChat(previous: SirajState): {
+  state: SirajState;
+  chat: Chat;
+} {
+  const existing = previous.chats.find((chat) => chat.id === SELF_NOTES_CHAT_ID);
+  if (existing) {
+    return { state: previous, chat: existing };
+  }
+  const isArabic = previous.language === "ar";
+  const chat: Chat = {
+    id: SELF_NOTES_CHAT_ID,
+    name: isArabic ? "ملاحظاتي الخاصة" : "Saved Notes",
+    handle: "@notes",
+    avatarColor: "#D97706",
+    lastMessage: isArabic
+      ? "مساحتك الشخصية للملاحظات والروابط والوسائط على جهازك"
+      : "Your personal space for notes, links, and media on this device",
+    updatedAt: isArabic ? "الآن" : "now",
+    unread: 0,
+    verified: true,
+    messages: [],
+  };
+  return {
+    state: { ...previous, chats: [chat, ...previous.chats] },
+    chat,
+  };
+}
+
+export function applyDeleteChat(previous: SirajState, chatId: string): SirajState {
+  return {
+    ...previous,
+    chats: previous.chats.filter((chat) => chat.id !== chatId),
+    floatingChatId:
+      previous.floatingChatId === chatId ? undefined : previous.floatingChatId,
+  };
+}
+
+export function applySetChatHidden(
+  previous: SirajState,
+  chatId: string,
+  hidden: boolean,
+): SirajState {
+  return {
+    ...previous,
+    chats: previous.chats.map((chat) =>
+      chat.id === chatId ? { ...chat, hidden } : chat,
+    ),
+  };
+}
+
+export function applyBlockHandle(
+  previous: SirajState,
+  rawHandle: string,
+): SirajState {
+  const handle = normalizeHandle(rawHandle);
+  if (handle.length < 3) return previous;
+  const blockedHandles = previous.blockedHandles.includes(handle)
+    ? previous.blockedHandles
+    : [handle, ...previous.blockedHandles];
+  return {
+    ...previous,
+    blockedHandles,
+  };
+}
+
+export function applyUnblockHandle(
+  previous: SirajState,
+  rawHandle: string,
+): SirajState {
+  const handle = normalizeHandle(rawHandle);
+  return {
+    ...previous,
+    blockedHandles: previous.blockedHandles.filter((item) => item !== handle),
+  };
+}
+
+export function applySafetyReport(
+  previous: SirajState,
+  rawHandle: string,
+  rawReason: string,
+  now = Date.now(),
+): SirajState {
+  const targetHandle = normalizeHandle(rawHandle);
+  const reason = rawReason.trim();
+  if (targetHandle.length < 3 || reason.length < 3) return previous;
+  const report: SafetyReport = {
+    id: `report-${now}`,
+    targetHandle,
+    reason,
+    createdAtMs: now,
+  };
+  return {
+    ...previous,
+    reports: [report, ...previous.reports].slice(0, 50),
+  };
 }
 
 export function applySendMessage(
@@ -65,7 +211,18 @@ export function applySendMessage(
     };
   });
 
-  return { ...previous, chats };
+  const nextXp = previous.profile.xp + 5;
+  const leveledUp = nextXp >= previous.profile.xpToNext;
+  const profile = leveledUp
+    ? {
+        ...previous.profile,
+        level: previous.profile.level + 1,
+        xp: nextXp - previous.profile.xpToNext,
+        xpToNext: previous.profile.xpToNext + 100,
+      }
+    : { ...previous.profile, xp: nextXp };
+
+  return { ...previous, profile, chats };
 }
 
 export function applyUpsertRemoteMessage(
@@ -98,7 +255,9 @@ export function applyUpsertRemoteMessage(
     const nextMessages =
       existingIndex >= 0
         ? chat.messages.map((msg, idx) =>
-            idx === existingIndex ? { ...msg, ...incoming, reactions: incoming.reactions ?? msg.reactions ?? [] } : msg,
+            idx === existingIndex
+              ? { ...msg, ...incoming, reactions: incoming.reactions ?? msg.reactions ?? [] }
+              : msg,
           )
         : [...chat.messages, { ...incoming, reactions: incoming.reactions ?? [] }];
 

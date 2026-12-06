@@ -19,7 +19,7 @@ export async function showSirajTestNotification() {
       name: "رسائل سراج",
       importance: Notifications.AndroidImportance.DEFAULT,
       vibrationPattern: [0, 150],
-      lightColor: "#5B5CE2",
+      lightColor: "#D97706",
     });
   }
   const current = await Notifications.getPermissionsAsync();

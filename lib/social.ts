@@ -29,7 +29,7 @@ export function createSocialPost({
     authorHandle: profile.id
       ? `@${profile.id.replace(/^@/, "")}`
       : "@siraj-user",
-    authorColor: "#5B5CE2",
+    authorColor: "#D97706",
     createdAt: language === "ar" ? "الآن" : "now",
     createdAtMs: now,
     text: text || undefined,

@@ -1,9 +1,10 @@
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import type { BottomTabBarProps } from "@react-navigation/bottom-tabs";
 import * as Haptics from "expo-haptics";
-import { Platform, Pressable, StyleSheet, Text, View } from "react-native";
+import { Platform, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { SpringPressable } from "@/components/ui/spring-pressable";
 import { SIRAJ_FONTS } from "@/lib/design-tokens";
 import { useSiraj, useSirajColors } from "@/lib/siraj-store";
 
@@ -89,47 +90,57 @@ export function FloatingTabBar({ state, descriptors, navigation }: BottomTabBarP
           const showUnread = route.name === "index" && unreadTotal > 0;
 
           return (
-            <Pressable
-              key={route.key}
-              accessibilityRole="tab"
-              accessibilityState={{ selected: focused }}
-              accessibilityLabel={label}
-              onPress={onPress}
-              style={({ pressed }) => [
-                styles.item,
-                {
-                  backgroundColor: focused ? colors.primarySoft : "transparent",
-                  opacity: pressed ? 0.78 : 1,
-                },
-              ]}
-            >
-              <View style={styles.iconWrap}>
-                <MaterialIcons
-                  name={iconForRoute(route.name)}
-                  size={22}
-                  color={focused ? colors.primary : colors.muted}
-                />
-                {showUnread ? (
-                  <View style={[styles.badge, { backgroundColor: colors.primary }]}>
-                    <Text style={[styles.badgeText, { color: colors.primaryInk }]}>
-                      {unreadTotal > 99 ? "99+" : unreadTotal}
-                    </Text>
-                  </View>
-                ) : null}
-              </View>
-              <Text
-                numberOfLines={1}
+            <View key={route.key} style={styles.tabSlot}>
+              <SpringPressable
+                accessibilityRole="tab"
+                accessibilityState={{ selected: focused }}
+                accessibilityLabel={label}
+                onPress={onPress}
+                haptic="none"
+                scaleTo={0.95}
                 style={[
-                  styles.label,
+                  styles.item,
                   {
-                    color: focused ? colors.primary : colors.muted,
-                    fontFamily: focused ? SIRAJ_FONTS.bodyBold : SIRAJ_FONTS.bodyMedium,
+                    backgroundColor: focused ? colors.primarySoft : "transparent",
                   },
                 ]}
               >
-                {label}
-              </Text>
-            </Pressable>
+                <View style={styles.iconWrap}>
+                  <MaterialIcons
+                    name={iconForRoute(route.name)}
+                    size={22}
+                    color={focused ? colors.primary : colors.muted}
+                  />
+                  {showUnread ? (
+                    <View
+                      style={[
+                        styles.badge,
+                        {
+                          backgroundColor: colors.primary,
+                          borderColor: colors.surface,
+                        },
+                      ]}
+                    >
+                      <Text style={[styles.badgeText, { color: colors.primaryInk }]}>
+                        {unreadTotal > 99 ? "99+" : unreadTotal}
+                      </Text>
+                    </View>
+                  ) : null}
+                </View>
+                <Text
+                  numberOfLines={1}
+                  style={[
+                    styles.label,
+                    {
+                      color: focused ? colors.primary : colors.muted,
+                      fontFamily: focused ? SIRAJ_FONTS.bodyBold : SIRAJ_FONTS.bodyMedium,
+                    },
+                  ]}
+                >
+                  {label}
+                </Text>
+              </SpringPressable>
+            </View>
           );
         })}
       </View>
@@ -139,40 +150,54 @@ export function FloatingTabBar({ state, descriptors, navigation }: BottomTabBarP
 
 const styles = StyleSheet.create({
   wrapper: {
+    width: "100%",
+    direction: "ltr",
     paddingHorizontal: 14,
     paddingTop: 6,
   },
   pill: {
+    width: "100%",
+    direction: "ltr",
+    alignItems: "center",
     borderRadius: 24,
     borderWidth: 1,
     padding: 6,
     gap: 4,
     shadowColor: "#141933",
-    shadowOpacity: 0.08,
+    shadowOpacity: 0.1,
     shadowRadius: 16,
     shadowOffset: { width: 0, height: 6 },
     elevation: 6,
   },
-  item: {
+  tabSlot: {
     flex: 1,
+    flexBasis: 0,
+    minWidth: 0,
+  },
+  item: {
+    width: "100%",
     alignItems: "center",
     justifyContent: "center",
     paddingVertical: 8,
+    paddingHorizontal: 4,
     borderRadius: 18,
-    gap: 2,
+    gap: 3,
   },
   iconWrap: {
     position: "relative",
     alignItems: "center",
     justifyContent: "center",
+    paddingTop: 2,
+    paddingHorizontal: 8,
   },
   badge: {
     position: "absolute",
-    top: -5,
-    right: -11,
-    minWidth: 17,
-    height: 17,
+    top: -3,
+    right: -2,
+    minWidth: 18,
+    height: 18,
     borderRadius: 99,
+    borderWidth: 1.5,
     paddingHorizontal: 4,
     alignItems: "center",
     justifyContent: "center",
@@ -183,7 +208,8 @@ const styles = StyleSheet.create({
     includeFontPadding: false,
   },
   label: {
-    fontSize: 10,
+    fontSize: 10.5,
     includeFontPadding: false,
+    textAlign: "center",
   },
 });

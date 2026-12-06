@@ -150,8 +150,15 @@ export type BrowserHistoryEntry = {
 };
 export type BrowserFavorite = { url: string; title: string; addedAtMs: number };
 export type VideoQualityPreference = "auto" | "data-saver" | "high";
+export type SafetyReport = {
+  id: string;
+  targetHandle: string;
+  reason: string;
+  createdAtMs: number;
+};
 
 export type SirajState = {
+  schemaVersion?: number;
   profile: Profile;
   language: AppLanguage;
   theme: AppTheme;
@@ -164,6 +171,8 @@ export type SirajState = {
   callLogs: CallLog[];
   browserHistory: BrowserHistoryEntry[];
   browserFavorites: BrowserFavorite[];
+  blockedHandles: string[];
+  reports: SafetyReport[];
   videoQuality: VideoQualityPreference;
   activeCall?: ActiveCall;
   floatingChatId?: string;
