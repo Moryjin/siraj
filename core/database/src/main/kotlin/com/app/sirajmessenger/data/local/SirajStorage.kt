@@ -206,6 +206,14 @@ class SirajStorage(context: Context) {
         db.outboxDao().recordFailure(clientMsgId, error)
     }
 
+    fun getOrCreateDeviceId(): String {
+        val existing = securePrefs.getString(KEY_DEVICE_ID, null)
+        if (!existing.isNullOrBlank()) return existing
+        val generated = "siraj-and-" + java.util.UUID.randomUUID().toString()
+        securePrefs.edit().putString(KEY_DEVICE_ID, generated).apply()
+        return generated
+    }
+
     // ---- Vault PIN (PBKDF2-HMAC-SHA256) + Persistent Lockout ----
 
     fun saveVaultPin(pin: String) {
@@ -339,6 +347,7 @@ class SirajStorage(context: Context) {
         private val PREF_READ_RECEIPTS = booleanPreferencesKey("read_receipts")
         private val PREF_NOTIFICATIONS = booleanPreferencesKey("notifications_enabled")
 
+        private const val KEY_DEVICE_ID = "siraj_device_id"
         private const val KEY_VAULT_PIN = "vault_pin_hash"
         private const val KEY_LOCKOUT_ATTEMPTS = "vault_lockout_attempts"
         private const val KEY_LOCKOUT_UNTIL = "vault_lockout_until_ms"

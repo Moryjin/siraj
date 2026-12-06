@@ -1,6 +1,8 @@
 package com.app.sirajmessenger
 
 import com.app.sirajmessenger.data.cloud.CloudErrorTranslator
+import com.app.sirajmessenger.data.cloud.RealtimeConversationEvent
+import com.app.sirajmessenger.data.cloud.SirajCloudClient
 import com.app.sirajmessenger.data.lan.LanRoomEngine
 import com.app.sirajmessenger.data.local.BackupParseResult
 import com.app.sirajmessenger.data.local.LocalBackupEngine
@@ -141,5 +143,31 @@ class SirajCoreUnitTest {
         assertTrue(chatsFound.isEmpty())
         assertEquals(1, msgsFound.size)
         assertEquals("c1", msgsFound.first().chat.id)
+    }
+
+    @Test
+    fun realtimeFrameParserHandlesInsertUpdateDeleteAndTypingBroadcast() {
+        val myId = "user-me-123"
+        val insertFrame = """{"event":"postgres_changes","payload":{"data":{"type":"INSERT","record":{"id":"m-10","sender_id":"user-peer","body":"مرحباً","created_at":"2026-12-06T20:00:00Z"}}}}"""
+        val evInsert = SirajCloudClient.parseRealtimeFrame(insertFrame, myId)
+        assertTrue(evInsert is RealtimeConversationEvent.MessageInserted)
+        assertEquals("مرحباً", (evInsert as RealtimeConversationEvent.MessageInserted).message.text)
+        assertFalse(evInsert.message.fromMe)
+
+        val updateFrame = """{"event":"postgres_changes","payload":{"data":{"type":"UPDATE","record":{"id":"m-10","sender_id":"user-peer","body":"مرحباً معدلة","created_at":"2026-12-06T20:00:00Z","edited_at":"2026-12-06T20:01:00Z"}}}}"""
+        val evUpdate = SirajCloudClient.parseRealtimeFrame(updateFrame, myId)
+        assertTrue(evUpdate is RealtimeConversationEvent.MessageUpdated)
+        assertEquals("مرحباً معدلة", (evUpdate as RealtimeConversationEvent.MessageUpdated).message.text)
+        assertTrue(evUpdate.message.editedAtMs != null)
+
+        val deleteFrame = """{"event":"postgres_changes","payload":{"data":{"type":"DELETE","old_record":{"id":"m-10"}}}}"""
+        val evDelete = SirajCloudClient.parseRealtimeFrame(deleteFrame, myId)
+        assertEquals(RealtimeConversationEvent.MessageDeleted("m-10"), evDelete)
+
+        val peerTypingFrame = """{"event":"broadcast","payload":{"event":"typing","payload":{"user_id":"user-peer","is_typing":true}}}"""
+        assertEquals(RealtimeConversationEvent.PeerTyping(true), SirajCloudClient.parseRealtimeFrame(peerTypingFrame, myId))
+
+        val selfTypingFrame = """{"event":"broadcast","payload":{"event":"typing","payload":{"user_id":"$myId","is_typing":true}}}"""
+        assertEquals(null, SirajCloudClient.parseRealtimeFrame(selfTypingFrame, myId))
     }
 }
