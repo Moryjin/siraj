@@ -89,9 +89,20 @@ export default function ChatScreen() {
 
   useEffect(() => {
     if (!id || realtime.mode !== "realtime") return;
-    return realtime.subscribeConversation(id, (incoming) => {
+    let active = true;
+    void realtime.fetchMessages(id).then((res) => {
+      if (!active || !res.synced) return;
+      for (const msg of res.data) {
+        upsertRemoteMessage(id, msg);
+      }
+    });
+    const unsubscribe = realtime.subscribeConversation(id, (incoming) => {
       upsertRemoteMessage(id, incoming);
     });
+    return () => {
+      active = false;
+      unsubscribe();
+    };
   }, [id, realtime, upsertRemoteMessage]);
 
   const messages = chat ? visibleChatMessages(chat.messages, Date.now(), query) : [];

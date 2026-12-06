@@ -38,7 +38,7 @@ const config: ExpoConfig = {
   owner: "mori12ui",
   name: env.appName,
   slug: env.appSlug,
-  version: "3.0.0",
+  version: "3.1.0",
   orientation: "portrait",
   icon: "./assets/images/icon.png",
   scheme: env.scheme,

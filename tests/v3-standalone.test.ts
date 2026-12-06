@@ -23,9 +23,11 @@ import {
   applySendMessage,
   applySetChatHidden,
   applyUnblockHandle,
+  applyUpsertCloudChat,
   ensureSelfNotesChat,
   purgeLegacyDemoData,
 } from "../lib/store/reducers";
+import { isCloudConversationId } from "../lib/realtime-sync";
 import type { SirajState } from "../lib/store/types";
 
 describe("Siraj v3 standalone state & demo-data purge", () => {
@@ -213,5 +215,34 @@ describe("QR vector generator & Siraj invite URI parser", () => {
     const qr = buildQrSvgPath(handleUri);
     expect(qr.size).toBeGreaterThanOrEqual(21);
     expect(qr.path.startsWith("M")).toBe(true);
+  });
+});
+
+describe("Siraj v3.1 cloud conversation sync", () => {
+  it("recognizes PostgreSQL UUID conversation IDs and merges cloud chats without duplicates", () => {
+    const uuid = "550e8400-e29b-41d4-a716-446655440000";
+    expect(isCloudConversationId(uuid)).toBe(true);
+    expect(isCloudConversationId("siraj-self-notes")).toBe(false);
+
+    const added = applyUpsertCloudChat(starterState, {
+      id: uuid,
+      name: "أحمد المنصور",
+      handle: "ahmed.m",
+      verified: true,
+      lastMessage: "مرحباً من السحابة",
+      updatedAt: "21:30",
+    });
+    expect(added.chats).toHaveLength(1);
+    expect(added.chats[0].handle).toBe("@ahmed.m");
+
+    const updated = applyUpsertCloudChat(added, {
+      id: uuid,
+      name: "أحمد المنصور",
+      handle: "@ahmed.m",
+      lastMessage: "رسالة أحدث",
+      updatedAt: "21:31",
+    });
+    expect(updated.chats).toHaveLength(1);
+    expect(updated.chats[0].lastMessage).toBe("رسالة أحدث");
   });
 });
