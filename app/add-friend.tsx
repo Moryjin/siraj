@@ -1,28 +1,59 @@
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
-import { useState } from "react";
-import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { useRouter } from "expo-router";
+import { useMemo, useState } from "react";
+import { StyleSheet, Text, TextInput, View } from "react-native";
 
-import { AppScreen, IconTap } from "@/components/siraj";
+import { AppScreen, IconTap, StatusPill } from "@/components/siraj";
+import { SpringPressable } from "@/components/ui/spring-pressable";
+import { SIRAJ_FONTS, SIRAJ_RADII } from "@/lib/design-tokens";
+import { createRealtimeMessagingService } from "@/lib/realtime-sync";
 import { useSiraj, useSirajColors } from "@/lib/siraj-store";
+import { isSupabaseConfigured, supabase } from "@/lib/supabase";
 
 export default function AddFriendScreen() {
   const router = useRouter();
   const { addFriend, isRTL } = useSiraj();
   const colors = useSirajColors();
+  const realtime = useMemo(() => createRealtimeMessagingService(supabase), []);
   const [handle, setHandle] = useState("");
   const [error, setError] = useState("");
-  const connect = () => {
-    const chat = addFriend(handle);
-    if (!chat) {
+  const [busy, setBusy] = useState(false);
+
+  const connect = async () => {
+    const trimmed = handle.trim();
+    if (trimmed.replace(/^@+/, "").length < 2) {
       setError("اكتب معرّفاً صالحاً، مثل @sara أو @sara.ali");
       return;
     }
-    router.replace({
-      pathname: "/chat/[id]",
-      params: { id: chat.id },
-    } as never);
+
+    setBusy(true);
+    setError("");
+    try {
+      if (realtime.mode === "realtime") {
+        const remote = await realtime.findOrStartDirectChat(trimmed);
+        if (remote.synced) {
+          router.replace({
+            pathname: "/chat/[id]",
+            params: { id: remote.data.conversationId },
+          } as never);
+          return;
+        }
+      }
+
+      const chat = addFriend(trimmed);
+      if (!chat) {
+        setError("اكتب معرّفاً صالحاً، مثل @sara أو @sara.ali");
+        return;
+      }
+      router.replace({
+        pathname: "/chat/[id]",
+        params: { id: chat.id },
+      } as never);
+    } finally {
+      setBusy(false);
+    }
   };
+
   return (
     <AppScreen>
       <View
@@ -38,18 +69,28 @@ export default function AddFriendScreen() {
         </Text>
         <View style={{ width: 42 }} />
       </View>
-      <View style={[styles.hero, { backgroundColor: colors.elevated }]}>
-        <View style={[styles.iconWrap, { backgroundColor: colors.primary }]}>
-          <MaterialIcons name="person-add-alt-1" size={31} color="#FFFFFF" />
+
+      <View
+        style={[
+          styles.hero,
+          { backgroundColor: colors.surface, borderColor: colors.border },
+        ]}
+      >
+        <View style={[styles.iconWrap, { backgroundColor: colors.primarySoft }]}>
+          <MaterialIcons name="person-add-alt-1" size={30} color={colors.primary} />
         </View>
+        <StatusPill
+          text={isSupabaseConfigured ? "بحث فوري عبر Supabase" : "إضافة محلية فورية"}
+          tone={isSupabaseConfigured ? "mint" : "primary"}
+        />
         <Text style={[styles.heroTitle, { color: colors.text }]}>
           التواصل يبدأ بمعرّف سراج
         </Text>
         <Text style={[styles.heroText, { color: colors.muted }]}>
-          اكتب المعرّف الذي شاركه صديقك معك. لا تحتاج إلى رقم هاتف لبدء
-          المحادثة.
+          اكتب المعرّف الذي شاركه صديقك معك. لا تحتاج إلى رقم هاتف لبدء المحادثة.
         </Text>
       </View>
+
       <Text
         style={[
           styles.label,
@@ -68,11 +109,7 @@ export default function AddFriendScreen() {
           },
         ]}
       >
-        <MaterialIcons
-          name="alternate-email"
-          size={21}
-          color={colors.primary}
-        />
+        <MaterialIcons name="alternate-email" size={21} color={colors.primary} />
         <TextInput
           autoCapitalize="none"
           value={handle}
@@ -87,24 +124,37 @@ export default function AddFriendScreen() {
             { color: colors.text, textAlign: isRTL ? "right" : "left" },
           ]}
           returnKeyType="done"
-          onSubmitEditing={connect}
+          onSubmitEditing={() => void connect()}
         />
       </View>
-      {error ? <Text style={styles.error}>{error}</Text> : null}
-      <Pressable
-        onPress={connect}
-        style={({ pressed }) => [
+
+      {error ? (
+        <Text style={[styles.error, { color: colors.danger }]}>{error}</Text>
+      ) : null}
+
+      <SpringPressable
+        disabled={busy}
+        onPress={() => void connect()}
+        haptic="medium"
+        style={[
           styles.cta,
-          { backgroundColor: colors.primary, opacity: pressed ? 0.8 : 1 },
+          {
+            backgroundColor: colors.primary,
+            opacity: busy ? 0.7 : 1,
+            flexDirection: isRTL ? "row-reverse" : "row",
+          },
         ]}
       >
-        <Text style={styles.ctaText}>إضافة وفتح محادثة</Text>
+        <Text style={[styles.ctaText, { color: colors.primaryInk }]}>
+          {busy ? "جارٍ البحث…" : "إضافة وفتح محادثة"}
+        </Text>
         <MaterialIcons
           name={isRTL ? "arrow-back" : "arrow-forward"}
           size={20}
-          color="#FFFFFF"
+          color={colors.primaryInk}
         />
-      </Pressable>
+      </SpringPressable>
+
       <View
         style={[
           styles.note,
@@ -122,7 +172,7 @@ export default function AddFriendScreen() {
             { color: colors.muted, textAlign: isRTL ? "right" : "left" },
           ]}
         >
-          يمكنك حظر أي حساب أو الإبلاغ عنه من ملفه في أي وقت.
+          يمكنك حظر أي حساب أو الإبلاغ عنه من ملفه في أي وقت دون مشاركة بريدك.
         </Text>
       </View>
     </AppScreen>
@@ -135,25 +185,41 @@ const styles = StyleSheet.create({
     alignItems: "center",
     paddingTop: 10,
   },
-  pageTitle: { fontSize: 18, fontWeight: "900" },
+  pageTitle: { fontFamily: SIRAJ_FONTS.displaySemi, fontSize: 18 },
   hero: {
-    borderRadius: 26,
-    padding: 24,
+    borderRadius: SIRAJ_RADII.card,
+    borderWidth: 1,
+    padding: 22,
     alignItems: "center",
-    marginTop: 30,
-    marginBottom: 27,
+    marginTop: 26,
+    marginBottom: 24,
   },
   iconWrap: {
-    width: 66,
-    height: 66,
-    borderRadius: 23,
+    width: 62,
+    height: 62,
+    borderRadius: 20,
     alignItems: "center",
     justifyContent: "center",
-    marginBottom: 15,
+    marginBottom: 12,
   },
-  heroTitle: { fontSize: 20, fontWeight: "900" },
-  heroText: { textAlign: "center", lineHeight: 21, marginTop: 9, fontSize: 13 },
-  label: { fontSize: 13, fontWeight: "900", marginBottom: 9 },
+  heroTitle: {
+    fontFamily: SIRAJ_FONTS.display,
+    fontSize: 20,
+    marginTop: 10,
+    textAlign: "center",
+  },
+  heroText: {
+    fontFamily: SIRAJ_FONTS.body,
+    textAlign: "center",
+    lineHeight: 21,
+    marginTop: 7,
+    fontSize: 13,
+  },
+  label: {
+    fontFamily: SIRAJ_FONTS.bodyBold,
+    fontSize: 13,
+    marginBottom: 8,
+  },
   inputWrap: {
     height: 54,
     borderWidth: 1,
@@ -162,24 +228,30 @@ const styles = StyleSheet.create({
     gap: 9,
     paddingHorizontal: 14,
   },
-  input: { fontSize: 15, height: "100%", flex: 1 },
+  input: {
+    fontFamily: SIRAJ_FONTS.body,
+    fontSize: 15,
+    height: "100%",
+    flex: 1,
+  },
   error: {
-    color: "#D85757",
+    fontFamily: SIRAJ_FONTS.bodyBold,
     fontSize: 12,
     marginTop: 8,
-    fontWeight: "700",
     textAlign: "right",
   },
   cta: {
     height: 53,
     borderRadius: 17,
-    marginTop: 17,
+    marginTop: 18,
     alignItems: "center",
     justifyContent: "center",
-    flexDirection: "row-reverse",
     gap: 9,
   },
-  ctaText: { color: "#FFFFFF", fontWeight: "900", fontSize: 14 },
+  ctaText: {
+    fontFamily: SIRAJ_FONTS.displaySemi,
+    fontSize: 14.5,
+  },
   note: {
     borderWidth: 1,
     borderRadius: 16,
@@ -188,5 +260,10 @@ const styles = StyleSheet.create({
     marginTop: 18,
     alignItems: "center",
   },
-  noteText: { flex: 1, fontSize: 11, lineHeight: 17 },
+  noteText: {
+    flex: 1,
+    fontFamily: SIRAJ_FONTS.body,
+    fontSize: 12,
+    lineHeight: 18,
+  },
 });

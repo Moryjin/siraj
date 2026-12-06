@@ -1,8 +1,10 @@
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import { type ReactNode } from "react";
-import { Image, Pressable, StyleSheet, Text, View } from "react-native";
+import { Image, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { SpringPressable } from "@/components/ui/spring-pressable";
+import { SIRAJ_FONTS, SIRAJ_RADII, SIRAJ_SPACING } from "@/lib/design-tokens";
 import { useSiraj, useSirajColors } from "@/lib/siraj-store";
 
 export function AppScreen({
@@ -20,7 +22,7 @@ export function AppScreen({
         styles.screen,
         {
           backgroundColor: colors.background,
-          paddingHorizontal: padded ? 20 : 0,
+          paddingHorizontal: padded ? SIRAJ_SPACING.screenX : 0,
           direction: isRTL ? "rtl" : "ltr",
         },
       ]}
@@ -32,24 +34,36 @@ export function AppScreen({
 }
 
 export function BrandMark({ size = 44 }: { size?: number }) {
+  const colors = useSirajColors();
   return (
-    <Image
-      source={require("@/assets/images/icon.png")}
-      style={{
-        width: size,
-        height: size,
-        borderRadius: size * 0.28,
-        borderWidth: 1,
-        borderColor: "rgba(91,92,226,0.16)",
-      }}
-    />
+    <View
+      style={[
+        styles.brandFrame,
+        {
+          width: size + 6,
+          height: size + 6,
+          borderRadius: size * 0.32,
+          backgroundColor: colors.primarySoft,
+          borderColor: colors.border,
+        },
+      ]}
+    >
+      <Image
+        source={require("@/assets/images/icon.png")}
+        style={{
+          width: size,
+          height: size,
+          borderRadius: size * 0.26,
+        }}
+      />
+    </View>
   );
 }
 
 export function Avatar({
   name,
   uri,
-  color = "#5B5CE2",
+  color = "#D97706",
   size = 48,
 }: {
   name: string;
@@ -57,35 +71,42 @@ export function Avatar({
   color?: string;
   size?: number;
 }) {
-  if (uri)
+  const colors = useSirajColors();
+  if (uri) {
     return (
       <Image
         source={{ uri }}
         style={{
           width: size,
           height: size,
-          borderRadius: size / 2,
+          borderRadius: size * 0.36,
           backgroundColor: color,
-          borderWidth: 2,
-          borderColor: "rgba(255,255,255,0.72)",
+          borderWidth: 1.5,
+          borderColor: colors.border,
         }}
       />
     );
+  }
   return (
     <View
       style={{
         width: size,
         height: size,
-        borderRadius: size / 2,
+        borderRadius: size * 0.36,
         backgroundColor: color,
         alignItems: "center",
         justifyContent: "center",
-        borderWidth: 2,
-        borderColor: "rgba(255,255,255,0.72)",
+        borderWidth: 1.5,
+        borderColor: "rgba(255,255,255,0.28)",
       }}
     >
       <Text
-        style={{ color: "#FFFFFF", fontSize: size * 0.34, fontWeight: "800" }}
+        style={{
+          color: "#FFFFFF",
+          fontSize: size * 0.36,
+          fontFamily: SIRAJ_FONTS.display,
+          includeFontPadding: false,
+        }}
       >
         {name.trim().slice(0, 1).toUpperCase() || "س"}
       </Text>
@@ -106,22 +127,20 @@ export function IconTap({
 }) {
   const colors = useSirajColors();
   return (
-    <Pressable
+    <SpringPressable
       accessibilityRole="button"
       accessibilityLabel={label}
       onPress={onPress}
-      style={({ pressed }) => [
+      style={[
         styles.iconTap,
         {
           backgroundColor: muted ? colors.elevated : colors.surface,
           borderColor: colors.border,
-          opacity: pressed ? 0.62 : 1,
-          transform: [{ scale: pressed ? 0.96 : 1 }],
         },
       ]}
     >
       <MaterialIcons name={icon} size={21} color={colors.text} />
-    </Pressable>
+    </SpringPressable>
   );
 }
 
@@ -176,27 +195,18 @@ export function StatusPill({
   tone?: "primary" | "mint" | "neutral";
 }) {
   const colors = useSirajColors();
-  const { isDark } = useSiraj();
   const background =
     tone === "mint"
-      ? isDark
-        ? "#153F39"
-        : "#DDF8F1"
+      ? colors.mintSoft
       : tone === "neutral"
         ? colors.elevated
-        : isDark
-          ? "#32326A"
-          : "#ECEBFF";
+        : colors.primarySoft;
   const foreground =
     tone === "mint"
-      ? isDark
-        ? "#79E7CE"
-        : "#16866C"
+      ? colors.mint
       : tone === "neutral"
         ? colors.muted
-        : isDark
-          ? "#B6B7FF"
-          : colors.primary;
+        : colors.primary;
   return (
     <Text
       style={[styles.pill, { backgroundColor: background, color: foreground }]}
@@ -223,7 +233,7 @@ export function EmptyState({
         { backgroundColor: colors.surface, borderColor: colors.border },
       ]}
     >
-      <View style={[styles.emptyIcon, { backgroundColor: colors.elevated }]}>
+      <View style={[styles.emptyIcon, { backgroundColor: colors.primarySoft }]}>
         <MaterialIcons name={icon} size={26} color={colors.primary} />
       </View>
       <Text style={[styles.emptyTitle, { color: colors.text }]}>{title}</Text>
@@ -236,6 +246,11 @@ export function EmptyState({
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
+  brandFrame: {
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 1,
+  },
   iconTap: {
     width: 42,
     height: 42,
@@ -243,53 +258,59 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 1,
-    shadowColor: "#25306B",
+    shadowColor: "#141933",
     shadowOpacity: 0.06,
-    shadowRadius: 8,
-    elevation: 1,
+    shadowRadius: 10,
+    elevation: 2,
   },
-  sectionTitle: { alignItems: "center", gap: 12, marginBottom: 16 },
+  sectionTitle: { alignItems: "center", gap: 12, marginBottom: 16, paddingTop: 6 },
   eyebrow: {
-    fontSize: 10,
-    fontWeight: "900",
-    letterSpacing: 0.9,
-    marginBottom: 4,
+    fontFamily: SIRAJ_FONTS.bodyBold,
+    fontSize: 11,
+    letterSpacing: 0.6,
+    marginBottom: 3,
   },
   title: {
-    fontSize: 28,
-    lineHeight: 35,
-    fontWeight: "900",
-    letterSpacing: -0.35,
+    fontFamily: SIRAJ_FONTS.display,
+    fontSize: 27,
+    lineHeight: 36,
+    letterSpacing: -0.3,
   },
   pill: {
     overflow: "hidden",
     alignSelf: "flex-start",
-    borderRadius: 99,
-    paddingHorizontal: 10,
+    borderRadius: SIRAJ_RADII.chip,
+    paddingHorizontal: 11,
     paddingVertical: 5,
     fontSize: 11,
-    fontWeight: "900",
+    fontFamily: SIRAJ_FONTS.bodyBold,
     includeFontPadding: false,
   },
   empty: {
     alignItems: "center",
     padding: 28,
     borderWidth: 1,
-    borderRadius: 26,
+    borderRadius: SIRAJ_RADII.card,
     marginTop: 24,
-    shadowColor: "#25306B",
-    shadowOpacity: 0.05,
-    shadowRadius: 10,
-    elevation: 1,
   },
   emptyIcon: {
-    width: 50,
-    height: 50,
-    borderRadius: 17,
+    width: 52,
+    height: 52,
+    borderRadius: 18,
     alignItems: "center",
     justifyContent: "center",
     marginBottom: 14,
   },
-  emptyTitle: { fontSize: 17, fontWeight: "800", marginBottom: 6 },
-  emptyDescription: { textAlign: "center", lineHeight: 20, fontSize: 13 },
+  emptyTitle: {
+    fontFamily: SIRAJ_FONTS.display,
+    fontSize: 17,
+    marginBottom: 6,
+    textAlign: "center",
+  },
+  emptyDescription: {
+    fontFamily: SIRAJ_FONTS.body,
+    textAlign: "center",
+    lineHeight: 21,
+    fontSize: 13,
+  },
 });
