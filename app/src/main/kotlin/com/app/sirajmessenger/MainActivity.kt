@@ -1,7 +1,9 @@
 package com.app.sirajmessenger
 
+import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
+import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
@@ -16,14 +18,16 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
-import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.lifecycle.ViewModelProvider
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.app.sirajmessenger.data.model.AppLanguage
 import com.app.sirajmessenger.data.model.AppThemeMode
+import com.app.sirajmessenger.data.qr.ParsedSirajInvite
 import com.app.sirajmessenger.ui.components.SirajBottomTab
 import com.app.sirajmessenger.ui.components.SirajFloatingBottomBar
 import com.app.sirajmessenger.ui.screens.AccountScreen
@@ -42,13 +46,17 @@ import com.app.sirajmessenger.ui.theme.LocalSirajPalette
 import com.app.sirajmessenger.ui.theme.SirajTheme
 
 class MainActivity : ComponentActivity() {
+    private lateinit var vm: SirajViewModel
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        vm = ViewModelProvider(this)[SirajViewModel::class.java]
+        handleDeepLinkIntent(intent)
         enableEdgeToEdge()
         setContent {
-            val vm: SirajViewModel = viewModel()
             val state by vm.state.collectAsState()
             val isDark = state.themeMode != AppThemeMode.LIGHT
+            val isRtl = state.language == AppLanguage.ARABIC
 
             LaunchedEffect(isDark) {
                 enableEdgeToEdge(
@@ -65,10 +73,36 @@ class MainActivity : ComponentActivity() {
                 )
             }
 
-            SirajTheme(themeMode = state.themeMode, isRtl = true) {
+            // Enforce real OS-level FLAG_SECURE screenshot & recents protection
+            LaunchedEffect(state.screenshotProtectionEnabled) {
+                if (state.screenshotProtectionEnabled) {
+                    window.setFlags(
+                        WindowManager.LayoutParams.FLAG_SECURE,
+                        WindowManager.LayoutParams.FLAG_SECURE,
+                    )
+                } else {
+                    window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                }
+            }
+
+            SirajTheme(
+                themeMode = state.themeMode,
+                accentPreset = state.accentPreset,
+                isRtl = isRtl,
+            ) {
                 SirajAppRoot(vm = vm)
             }
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        handleDeepLinkIntent(intent)
+    }
+
+    private fun handleDeepLinkIntent(intent: Intent?) {
+        val uri = intent?.dataString ?: return
+        vm.submitDeepLink(uri)
     }
 }
 
@@ -77,11 +111,34 @@ private fun SirajAppRoot(vm: SirajViewModel) {
     val palette = LocalSirajPalette.current
     val state by vm.state.collectAsState()
     val hydrated by vm.hydrated.collectAsState()
+    val pendingInvite by vm.pendingDeepLink.collectAsState()
     val navController = rememberNavController()
 
     if (!hydrated) {
         Box(modifier = Modifier.fillMaxSize().background(palette.background))
         return
+    }
+
+    LaunchedEffect(pendingInvite, state.profile.onboarded) {
+        val invite = pendingInvite ?: return@LaunchedEffect
+        if (!state.profile.onboarded) return@LaunchedEffect
+        when (invite) {
+            is ParsedSirajInvite.Handle -> {
+                vm.consumeDeepLink()
+                navController.navigate("add-friend")
+            }
+            is ParsedSirajInvite.LanRoom -> {
+                vm.consumeDeepLink()
+                vm.lanEngine.joinRoom(
+                    hostIp = invite.host,
+                    port = invite.port,
+                    roomCode = invite.code,
+                    senderName = state.profile.name.ifBlank { "ضيف سراج" },
+                )
+                navController.navigate(SirajBottomTab.LAN.route)
+            }
+            ParsedSirajInvite.Invalid -> vm.consumeDeepLink()
+        }
     }
 
     val startDest = if (state.profile.onboarded) SirajBottomTab.CHATS.route else "welcome"

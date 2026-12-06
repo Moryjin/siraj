@@ -268,11 +268,11 @@ fun VaultScreen(
                                 return@Button
                             }
                             if (vm.storage.verifyVaultPin(pin)) {
-                                vm.vaultLockout.recordSuccess()
+                                vm.recordVaultUnlockSuccess()
                                 unlocked = true
                                 pin = ""
                             } else {
-                                val fail = vm.vaultLockout.recordFailure()
+                                val fail = vm.recordVaultUnlockFailure()
                                 pin = ""
                                 error = if (fail.locked) {
                                     "تجاوزت المحاولات المسموحة. انتظر ${fail.remainingSeconds} ثانية."
@@ -538,16 +538,19 @@ fun DataBackupScreen(
     var showCloudOverride by remember { mutableStateOf(false) }
     var wipePhrase by remember { mutableStateOf("") }
 
+    var backupPassphrase by remember { mutableStateOf("") }
+
     val exportLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.CreateDocument("application/json"),
     ) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
         runCatching {
-            val payload = vm.exportBackupJson()
+            val payload = vm.exportBackupJson(backupPassphrase.takeIf { it.trim().length >= 6 })
             context.contentResolver.openOutputStream(uri)?.use { out ->
                 out.write(payload.toByteArray(Charsets.UTF_8))
             }
-            feedback = "تم تصدير النسخة الاحتياطية بنجاح (${stats.chats} محادثة · ${stats.messages} رسالة)."
+            val modeLabel = if (backupPassphrase.trim().length >= 6) "مشفّرة بـ AES-256-GCM" else "موثّقة بـ SHA-256"
+            feedback = "تم تصدير النسخة الاحتياطية ($modeLabel) بنجاح (${stats.chats} محادثة · ${stats.messages} رسالة)."
         }.onFailure {
             feedback = "تعذر حفظ الملف: ${it.message}"
         }
@@ -560,9 +563,11 @@ fun DataBackupScreen(
         runCatching {
             val raw = context.contentResolver.openInputStream(uri)?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }
                 ?: error("ملف فارغ")
-            when (val res = vm.restoreBackupJson(raw)) {
+            when (val res = vm.restoreBackupJson(raw, backupPassphrase.takeIf { it.isNotBlank() })) {
                 is BackupParseResult.Success ->
                     feedback = "تمت الاستعادة بنجاح (${res.stats.chats} محادثة · ${res.stats.messages} رسالة)."
+                is BackupParseResult.NeedsPassphrase ->
+                    feedback = "هذا الملف مشفّر بـ AES-256-GCM (${res.stats.chats} محادثة). أدخل كلمة مرور النسخة في الحقل أدناه ثم اختر الملف مجدداً."
                 is BackupParseResult.Failure ->
                     feedback = res.error
             }
@@ -630,10 +635,21 @@ fun DataBackupScreen(
                 }
             }
 
+            OutlinedTextField(
+                value = backupPassphrase,
+                onValueChange = { backupPassphrase = it },
+                label = { Text("كلمة مرور تشفير النسخة (اختياري · AES-256-GCM · 6+ أحرف)") },
+                visualTransformation = PasswordVisualTransformation(),
+                singleLine = true,
+                shape = RoundedCornerShape(14.dp),
+                modifier = Modifier.fillMaxWidth(),
+            )
+
             Button(
                 onClick = {
                     val stamp = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
-                    exportLauncher.launch("siraj-backup-$stamp.json")
+                    val suffix = if (backupPassphrase.trim().length >= 6) "encrypted" else "backup"
+                    exportLauncher.launch("siraj-$suffix-$stamp.json")
                 },
                 shape = RoundedCornerShape(16.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = palette.primary, contentColor = palette.primaryInk),

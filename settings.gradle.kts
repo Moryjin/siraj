@@ -21,4 +21,11 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "Siraj"
-include(":app")
+include(
+    ":core:model",
+    ":core:common",
+    ":core:security",
+    ":core:database",
+    ":core:ui",
+    ":app",
+)

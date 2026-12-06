@@ -24,13 +24,13 @@ jobs:
       - name: إعداد Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      - name: تشغيل اختبارات الوحدة (JUnit)
+      - name: تشغيل اختبارات الوحدة لجميع الوحدات (JVM + Android)
         run: |
           chmod +x gradlew
-          ./gradlew testDebugUnitTest --stacktrace
+          ./gradlew :core:model:test :core:common:test :core:security:testDebugUnitTest :core:database:testDebugUnitTest :app:testDebugUnitTest --stacktrace
 
       - name: بناء نسخة الأندرويد المضغوطة (Release APK)
-        run: ./gradlew assembleRelease --stacktrace
+        run: ./gradlew :app:assembleRelease --stacktrace
 
       - name: التحقق من حجم ملف APK
         run: |
@@ -39,6 +39,6 @@ jobs:
       - name: رفع ملف APK كـ Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: siraj-v4-kotlin-apk
+          name: siraj-v5-kotlin-apk
           path: app/build/outputs/apk/release/app-release.apk
           retention-days: 30

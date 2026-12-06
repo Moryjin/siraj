@@ -12,16 +12,21 @@ import com.app.sirajmessenger.data.local.LocalBackupEngine
 import com.app.sirajmessenger.data.local.SirajStorage
 import com.app.sirajmessenger.data.local.VaultCrypto
 import com.app.sirajmessenger.data.local.VaultPinLockout
+import com.app.sirajmessenger.data.model.AppLanguage
 import com.app.sirajmessenger.data.model.AppThemeMode
 import com.app.sirajmessenger.data.model.ChatMessage
 import com.app.sirajmessenger.data.model.ChatThread
 import com.app.sirajmessenger.data.model.CommunityPost
+import com.app.sirajmessenger.data.model.MessageDeliveryStatus
 import com.app.sirajmessenger.data.model.ReplyReference
 import com.app.sirajmessenger.data.model.SELF_NOTES_CHAT_ID
 import com.app.sirajmessenger.data.model.SafetyReport
+import com.app.sirajmessenger.data.model.SirajAccentPreset
 import com.app.sirajmessenger.data.model.SirajState
 import com.app.sirajmessenger.data.model.isUuid
 import com.app.sirajmessenger.data.model.normalizeSirajHandle
+import com.app.sirajmessenger.data.qr.ParsedSirajInvite
+import com.app.sirajmessenger.data.qr.QrCodeUtils
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -36,7 +41,12 @@ class SirajViewModel(application: Application) : AndroidViewModel(application) {
     val storage = SirajStorage(application)
     val cloud = SirajCloudClient(storage)
     val lanEngine = LanRoomEngine(application)
-    val vaultLockout = VaultPinLockout()
+    val vaultLockout = VaultPinLockout().apply {
+        restore(storage.loadLockoutSnapshot())
+    }
+
+    private val _pendingDeepLink = MutableStateFlow<ParsedSirajInvite?>(null)
+    val pendingDeepLink: StateFlow<ParsedSirajInvite?> = _pendingDeepLink.asStateFlow()
 
     private val _state = MutableStateFlow(SirajState())
     val state: StateFlow<SirajState> = _state.asStateFlow()
@@ -92,6 +102,40 @@ class SirajViewModel(application: Application) : AndroidViewModel(application) {
 
     fun setThemeMode(mode: AppThemeMode) {
         updateAndPersist { it.copy(themeMode = mode) }
+    }
+
+    fun setAccentPreset(preset: SirajAccentPreset) {
+        updateAndPersist { it.copy(accentPreset = preset) }
+    }
+
+    fun setLanguage(language: AppLanguage) {
+        updateAndPersist { it.copy(language = language) }
+    }
+
+    fun setScreenshotProtection(enabled: Boolean) {
+        updateAndPersist { it.copy(screenshotProtectionEnabled = enabled) }
+    }
+
+    fun submitDeepLink(rawUri: String) {
+        val parsed = QrCodeUtils.parseInvite(rawUri)
+        if (parsed !is ParsedSirajInvite.Invalid) {
+            _pendingDeepLink.value = parsed
+        }
+    }
+
+    fun consumeDeepLink() {
+        _pendingDeepLink.value = null
+    }
+
+    fun recordVaultUnlockSuccess() {
+        val snap = vaultLockout.recordSuccess()
+        storage.saveLockoutSnapshot(snap)
+    }
+
+    fun recordVaultUnlockFailure(): VaultPinLockout.Status {
+        val status = vaultLockout.recordFailure()
+        storage.saveLockoutSnapshot(vaultLockout.snapshot())
+        return status
     }
 
     fun setReadReceipts(enabled: Boolean) {
@@ -375,14 +419,44 @@ class SirajViewModel(application: Application) : AndroidViewModel(application) {
         if (isUuid(chatId) && _cloudSignedIn.value) {
             viewModelScope.launch {
                 val res = cloud.sendMessage(chatId, text)
-                res.getOrNull()?.let { remoteMsg ->
+                val remoteMsg = res.getOrNull()
+                if (remoteMsg != null) {
+                    storage.removeOutbox(localId)
+                    updateAndPersist { current ->
+                        current.copy(
+                            chats = current.chats.map { chat ->
+                                if (chat.id != chatId) chat
+                                else {
+                                    // Deduplicate cleanly in case Realtime WebSocket already inserted remoteMsg.id
+                                    val reconciled = chat.messages.map { m ->
+                                        if (m.id == localId) {
+                                            remoteMsg.copy(
+                                                replyTo = replyTo,
+                                                deliveryStatus = MessageDeliveryStatus.SENT,
+                                                clientMsgId = localId,
+                                            )
+                                        } else m
+                                    }.distinctBy { it.id }
+                                    chat.copy(messages = reconciled)
+                                }
+                            },
+                        )
+                    }
+                } else {
+                    // Enqueue in durable Room outbox instead of silently dropping
+                    storage.enqueueOutbox(
+                        clientMsgId = localId,
+                        conversationId = chatId,
+                        body = text,
+                        replyToId = replyTo?.id,
+                    )
                     updateAndPersist { current ->
                         current.copy(
                             chats = current.chats.map { chat ->
                                 if (chat.id != chatId) chat
                                 else chat.copy(
                                     messages = chat.messages.map { m ->
-                                        if (m.id == localId) remoteMsg.copy(replyTo = replyTo) else m
+                                        if (m.id == localId) m.copy(deliveryStatus = MessageDeliveryStatus.PENDING) else m
                                     },
                                 )
                             },
@@ -545,10 +619,17 @@ class SirajViewModel(application: Application) : AndroidViewModel(application) {
         return true
     }
 
-    fun exportBackupJson(): String = LocalBackupEngine.exportJson(_state.value)
+    fun exportBackupJson(passphrase: String? = null): String {
+        val cleanPass = passphrase?.trim().orEmpty()
+        return if (cleanPass.length >= 6) {
+            LocalBackupEngine.exportEncryptedJson(_state.value, cleanPass)
+        } else {
+            LocalBackupEngine.exportJson(_state.value)
+        }
+    }
 
-    fun restoreBackupJson(rawJson: String): BackupParseResult {
-        val res = LocalBackupEngine.importJson(rawJson)
+    fun restoreBackupJson(rawJson: String, passphrase: String? = null): BackupParseResult {
+        val res = LocalBackupEngine.importJson(rawJson, passphrase)
         if (res is BackupParseResult.Success) {
             updateAndPersist { res.state }
         }
@@ -557,11 +638,15 @@ class SirajViewModel(application: Application) : AndroidViewModel(application) {
 
     fun saveCustomSupabase(url: String, key: String): Boolean {
         if (!url.trim().startsWith("https://") || key.trim().length < 12) return false
+        storage.clearCloudSession()
+        _cloudSignedIn.value = false
         storage.saveCustomSupabaseConfig(url, key)
         return true
     }
 
     fun resetSupabaseToDefault() {
+        storage.clearCloudSession()
+        _cloudSignedIn.value = false
         storage.clearCustomSupabaseConfig()
     }
 
