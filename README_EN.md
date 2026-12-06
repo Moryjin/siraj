@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="assets/images/icon.png" alt="Siraj logo" width="96" height="96" />
+  <img src="website/assets/icon.png" alt="Siraj logo" width="96" height="96" />
 
   <h1>Siraj · سراج</h1>
 
@@ -9,10 +9,10 @@
 
   <p>
     <a href="https://github.com/Moryjin/siraj/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/Moryjin/siraj/ci.yml?branch=main&label=CI&style=flat-square" alt="CI Status" /></a>
-    <a href="https://github.com/Moryjin/siraj/releases/latest"><img src="https://img.shields.io/badge/Android%20APK-v3.1.0-d97706?style=flat-square&logo=android&logoColor=white" alt="Download Android APK" /></a>
+    <a href="https://github.com/Moryjin/siraj/releases/latest"><img src="https://img.shields.io/badge/Android%20APK-v4.0.0%20Kotlin-d97706?style=flat-square&logo=android&logoColor=white" alt="Download Android APK" /></a>
     <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-0f766e?style=flat-square" alt="MIT License" /></a>
-    <img src="https://img.shields.io/badge/Expo-SDK%2054-141933?style=flat-square&logo=expo&logoColor=white" alt="Expo SDK 54" />
-    <img src="https://img.shields.io/badge/TypeScript-5.9-3178c6?style=flat-square&logo=typescript&logoColor=white" alt="TypeScript" />
+    <img src="https://img.shields.io/badge/Kotlin-2.1%20Native-7F52FF?style=flat-square&logo=kotlin&logoColor=white" alt="Kotlin 2.1" />
+    <img src="https://img.shields.io/badge/Jetpack%20Compose-Material%203-141933?style=flat-square&logo=jetpackcompose&logoColor=white" alt="Jetpack Compose" />
     <img src="https://img.shields.io/badge/Realtime-Supabase%20RLS-0f766e?style=flat-square&logo=supabase&logoColor=white" alt="Supabase Realtime" />
   </p>
 
