@@ -16,12 +16,22 @@ describe("بروتوكول الغرفة المحلية وأمن الجلسات",
     expect(registry.isAuthenticated(intruderSocket)).toBe(false);
     expect(registry.authenticatedPeers()).toEqual([]);
 
-    const badJoin = registry.authenticate(intruderSocket, "WRONG", "SIRAJ-AB12", "متطفل");
+    const badJoin = registry.authenticate(
+      intruderSocket,
+      "WRONG",
+      "SIRAJ-AB12",
+      "متطفل",
+    );
     expect(badJoin.ok).toBe(false);
     expect(registry.isAuthenticated(intruderSocket)).toBe(false);
     expect(registry.authenticatedPeers()).toEqual([]);
 
-    const goodJoin = registry.authenticate(guestSocket, " siraj-ab12 ", "SIRAJ-AB12", "  سارة  ");
+    const goodJoin = registry.authenticate(
+      guestSocket,
+      " siraj-ab12 ",
+      "SIRAJ-AB12",
+      "  سارة  ",
+    );
     expect(goodJoin).toEqual({ ok: true, sender: "سارة" });
     expect(registry.isAuthenticated(guestSocket)).toBe(true);
     expect(registry.authenticatedPeers()).toEqual([guestSocket]);
@@ -56,7 +66,12 @@ describe("بروتوكول الغرفة المحلية وأمن الجلسات",
 
   it("يتحقق من حدود حجم الملف وعدد الأجزاء الواردة", () => {
     expect(validateIncomingFileMeta({ size: 1024, chunks: 1 })).toBe(true);
-    expect(validateIncomingFileMeta({ size: LOCAL_ROOM_MAX_FILE_BYTES + 1, chunks: 10 })).toBe(false);
+    expect(
+      validateIncomingFileMeta({
+        size: LOCAL_ROOM_MAX_FILE_BYTES + 1,
+        chunks: 10,
+      }),
+    ).toBe(false);
     expect(validateIncomingFileMeta({ size: -1, chunks: 1 })).toBe(false);
     expect(validateIncomingFileMeta({ size: 1024, chunks: 0 })).toBe(false);
     expect(validateIncomingFileMeta({ size: 1024, chunks: 5000 })).toBe(false);

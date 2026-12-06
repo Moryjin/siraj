@@ -1,10 +1,22 @@
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import { useState } from "react";
-import { Alert, FlatList, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import {
+  Alert,
+  FlatList,
+  Pressable,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from "react-native";
 import { useRouter } from "expo-router";
 
 import { AppScreen, Avatar, IconTap } from "@/components/siraj";
-import { hasVaultPin, vaultPinLockout, verifyVaultPin } from "@/lib/secure-vault";
+import {
+  hasVaultPin,
+  vaultPinLockout,
+  verifyVaultPin,
+} from "@/lib/secure-vault";
 import { useSiraj, useSirajColors } from "@/lib/siraj-store";
 
 export default function HiddenChatsScreen() {
@@ -60,13 +72,17 @@ export default function HiddenChatsScreen() {
   if (!unlocked) {
     return (
       <AppScreen>
-        <View style={[styles.top, { flexDirection: isRTL ? "row-reverse" : "row" }]}>
+        <View
+          style={[styles.top, { flexDirection: isRTL ? "row-reverse" : "row" }]}
+        >
           <IconTap
             icon={isRTL ? "arrow-forward" : "arrow-back"}
             label="رجوع"
             onPress={() => router.back()}
           />
-          <Text style={[styles.title, { color: colors.text }]}>المساحة الخاصة</Text>
+          <Text style={[styles.title, { color: colors.text }]}>
+            المساحة الخاصة
+          </Text>
           <View style={{ width: 42 }} />
         </View>
         <View
@@ -78,7 +94,9 @@ export default function HiddenChatsScreen() {
           <View style={[styles.lockIcon, { backgroundColor: colors.primary }]}>
             <MaterialIcons name="lock" size={30} color="#FFFFFF" />
           </View>
-          <Text style={[styles.lockTitle, { color: colors.text }]}>أدخل رمز القفل</Text>
+          <Text style={[styles.lockTitle, { color: colors.text }]}>
+            أدخل رمز القفل
+          </Text>
           <Text style={[styles.lockSub, { color: colors.muted }]}>
             لن تظهر المحادثات المخفية في قائمة المحادثات العادية.
           </Text>
@@ -91,7 +109,10 @@ export default function HiddenChatsScreen() {
             maxLength={8}
             placeholder="••••"
             placeholderTextColor={colors.muted}
-            style={[styles.pin, { backgroundColor: colors.elevated, color: colors.text }]}
+            style={[
+              styles.pin,
+              { backgroundColor: colors.elevated, color: colors.text },
+            ]}
             onSubmitEditing={unlock}
           />
           <Pressable
@@ -110,13 +131,17 @@ export default function HiddenChatsScreen() {
 
   return (
     <AppScreen>
-      <View style={[styles.top, { flexDirection: isRTL ? "row-reverse" : "row" }]}>
+      <View
+        style={[styles.top, { flexDirection: isRTL ? "row-reverse" : "row" }]}
+      >
         <IconTap
           icon={isRTL ? "arrow-forward" : "arrow-back"}
           label="رجوع"
           onPress={() => router.back()}
         />
-        <Text style={[styles.title, { color: colors.text }]}>المساحة الخاصة</Text>
+        <Text style={[styles.title, { color: colors.text }]}>
+          المساحة الخاصة
+        </Text>
         <View style={{ width: 42 }} />
       </View>
       <FlatList
@@ -126,7 +151,10 @@ export default function HiddenChatsScreen() {
         renderItem={({ item }) => (
           <Pressable
             onPress={() =>
-              router.push({ pathname: "/chat/[id]", params: { id: item.id } } as never)
+              router.push({
+                pathname: "/chat/[id]",
+                params: { id: item.id },
+              } as never)
             }
             style={[
               styles.hiddenRow,
@@ -165,7 +193,11 @@ export default function HiddenChatsScreen() {
 }
 
 const styles = StyleSheet.create({
-  top: { justifyContent: "space-between", alignItems: "center", paddingTop: 10 },
+  top: {
+    justifyContent: "space-between",
+    alignItems: "center",
+    paddingTop: 10,
+  },
   title: { fontSize: 18, fontWeight: "900" },
   lockCard: {
     borderWidth: 1,

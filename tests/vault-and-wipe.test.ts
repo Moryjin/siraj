@@ -6,9 +6,15 @@ import {
   verifyVaultSecret,
 } from "../lib/vault-crypto";
 
-const asyncStorageRemove = vi.fn<(...args: unknown[]) => Promise<void>>(async () => undefined);
-const secureStoreDelete = vi.fn<(...args: unknown[]) => Promise<void>>(async () => undefined);
-const fileSystemDelete = vi.fn<(...args: unknown[]) => Promise<void>>(async () => undefined);
+const asyncStorageRemove = vi.fn<(...args: unknown[]) => Promise<void>>(
+  async () => undefined,
+);
+const secureStoreDelete = vi.fn<(...args: unknown[]) => Promise<void>>(
+  async () => undefined,
+);
+const fileSystemDelete = vi.fn<(...args: unknown[]) => Promise<void>>(
+  async () => undefined,
+);
 
 vi.mock("react-native", () => ({
   Platform: { OS: "android" },
@@ -44,13 +50,25 @@ describe("تشفير الخزينة المحلية وقفل المحاولات",
     expect(hashA).not.toBe(hashB);
     expect(hashA.startsWith("v1$")).toBe(true);
 
-    expect(verifyVaultSecret("482910", hashA)).toEqual({ valid: true, needsUpgrade: false });
-    expect(verifyVaultSecret("000000", hashA)).toEqual({ valid: false, needsUpgrade: false });
+    expect(verifyVaultSecret("482910", hashA)).toEqual({
+      valid: true,
+      needsUpgrade: false,
+    });
+    expect(verifyVaultSecret("000000", hashA)).toEqual({
+      valid: false,
+      needsUpgrade: false,
+    });
   });
 
   it("يدعم الترقية الشفافة للرموز النصية القديمة عند أول تحقق ناجح", () => {
-    expect(verifyVaultSecret("1234", "1234")).toEqual({ valid: true, needsUpgrade: true });
-    expect(verifyVaultSecret("9999", "1234")).toEqual({ valid: false, needsUpgrade: false });
+    expect(verifyVaultSecret("1234", "1234")).toEqual({
+      valid: true,
+      needsUpgrade: true,
+    });
+    expect(verifyVaultSecret("9999", "1234")).toEqual({
+      valid: false,
+      needsUpgrade: false,
+    });
   });
 
   it("يفرض فترة انتظار بعد خمس محاولات خاطئة ويعيد التصفير بعد النجاح", () => {
@@ -58,15 +76,25 @@ describe("تشفير الخزينة المحلية وقفل المحاولات",
     const start = 1_000_000;
 
     for (let i = 0; i < 4; i += 1) {
-      expect(guard.recordFailure(start + i)).toEqual({ locked: false, remainingMs: 0, attemptsLeft: 4 - i });
+      expect(guard.recordFailure(start + i)).toEqual({
+        locked: false,
+        remainingMs: 0,
+        attemptsLeft: 4 - i,
+      });
     }
 
     const lockedState = guard.recordFailure(start + 4);
     expect(lockedState.locked).toBe(true);
     expect(lockedState.remainingMs).toBe(30_000);
 
-    expect(guard.getLockStatus(start + 10_000)).toEqual({ locked: true, remainingMs: 20_004 });
-    expect(guard.getLockStatus(start + 30_005)).toEqual({ locked: false, remainingMs: 0 });
+    expect(guard.getLockStatus(start + 10_000)).toEqual({
+      locked: true,
+      remainingMs: 20_004,
+    });
+    expect(guard.getLockStatus(start + 30_005)).toEqual({
+      locked: false,
+      remainingMs: 0,
+    });
 
     guard.recordSuccess();
     expect(guard.recordFailure(start + 40_000).attemptsLeft).toBe(4);
@@ -86,10 +114,19 @@ describe("المسح الطارئ للبيانات المحلية", () => {
     expect(secureStoreDelete).toHaveBeenCalledWith("app_session_token");
     expect(secureStoreDelete).toHaveBeenCalledWith("manus-runtime-user-info");
     expect(secureStoreDelete).toHaveBeenCalledWith("siraj.private.vault.pin");
-    expect(secureStoreDelete).toHaveBeenCalledWith("siraj.account.email.credential");
+    expect(secureStoreDelete).toHaveBeenCalledWith(
+      "siraj.account.email.credential",
+    );
 
-    expect(fileSystemDelete).toHaveBeenCalledWith("file:///cache/siraj/", { idempotent: true });
-    expect(fileSystemDelete).toHaveBeenCalledWith("file:///cache/siraj-local/", { idempotent: true });
-    expect(fileSystemDelete).toHaveBeenCalledWith("file:///docs/siraj/", { idempotent: true });
+    expect(fileSystemDelete).toHaveBeenCalledWith("file:///cache/siraj/", {
+      idempotent: true,
+    });
+    expect(fileSystemDelete).toHaveBeenCalledWith(
+      "file:///cache/siraj-local/",
+      { idempotent: true },
+    );
+    expect(fileSystemDelete).toHaveBeenCalledWith("file:///docs/siraj/", {
+      idempotent: true,
+    });
   });
 });

@@ -29,22 +29,34 @@ describe("Siraj Core", () => {
   });
 
   it("validates the routing budget and recipients before creating an envelope", () => {
-    expect(() => createMessageEnvelope({
-      conversationId: "chat-one",
-      conversationKind: "direct",
-      sender: { identityId: "sara", deviceId: "device-one", verification: "unknown" },
-      recipients: [],
-      content: { kind: "text" },
-    })).toThrow("at least one recipient");
+    expect(() =>
+      createMessageEnvelope({
+        conversationId: "chat-one",
+        conversationKind: "direct",
+        sender: {
+          identityId: "sara",
+          deviceId: "device-one",
+          verification: "unknown",
+        },
+        recipients: [],
+        content: { kind: "text" },
+      }),
+    ).toThrow("at least one recipient");
 
-    expect(() => createMessageEnvelope({
-      conversationId: "chat-one",
-      conversationKind: "direct",
-      sender: { identityId: "sara", deviceId: "device-one", verification: "unknown" },
-      recipients: [{ identityId: "lina" }],
-      content: { kind: "text" },
-      maxHops: 33,
-    })).toThrow("0 to 32");
+    expect(() =>
+      createMessageEnvelope({
+        conversationId: "chat-one",
+        conversationKind: "direct",
+        sender: {
+          identityId: "sara",
+          deviceId: "device-one",
+          verification: "unknown",
+        },
+        recipients: [{ identityId: "lina" }],
+        content: { kind: "text" },
+        maxHops: 33,
+      }),
+    ).toThrow("0 to 32");
   });
 
   it("keeps unavailable transports explicit instead of pretending a message was delivered", async () => {
@@ -65,7 +77,11 @@ describe("Siraj Core", () => {
     });
 
     const selection = await selectTransport(
-      [createAvailable("internet"), createAvailable("bluetooth"), createAvailable("lan")],
+      [
+        createAvailable("internet"),
+        createAvailable("bluetooth"),
+        createAvailable("lan"),
+      ],
       ["lan", "bluetooth"],
     );
 
@@ -74,19 +90,29 @@ describe("Siraj Core", () => {
 
   it("keeps audit events separate from message content", () => {
     const sink = new MemoryAuditSink();
-    sink.append(createAuditEvent({
-      category: "transport",
-      action: "adapter.checked",
-      subjectId: "lan",
-      metadata: { available: false },
-    }));
+    sink.append(
+      createAuditEvent({
+        category: "transport",
+        action: "adapter.checked",
+        subjectId: "lan",
+        metadata: { available: false },
+      }),
+    );
 
     expect(sink.list()).toHaveLength(1);
-    expect(sink.list()[0]).toMatchObject({ category: "transport", action: "adapter.checked" });
+    expect(sink.list()[0]).toMatchObject({
+      category: "transport",
+      action: "adapter.checked",
+    });
   });
 
   it("models verification as evidence and raises an explicit identity-changed state", () => {
-    const verified = createIdentityVerification("lina", "verified", [{ kind: "manual-comparison", observedAtMs: 100 }], 100);
+    const verified = createIdentityVerification(
+      "lina",
+      "verified",
+      [{ kind: "manual-comparison", observedAtMs: 100 }],
+      100,
+    );
     const changed = markIdentityChanged(verified, 200);
 
     expect(changed.state).toBe("identity-changed");
@@ -104,15 +130,19 @@ describe("Siraj Core", () => {
     });
 
     expect(grant.capability).toBe("messages.read");
-    expect(() => createCapabilityGrant({ ...grant, reason: "" })).toThrow("reason and a scope");
+    expect(() => createCapabilityGrant({ ...grant, reason: "" })).toThrow(
+      "reason and a scope",
+    );
   });
 
   it("rejects a relay policy that lacks explicit user consent", () => {
-    expect(() => validateRelayPolicy({
-      enabled: true,
-      explicitConsent: false,
-      maxHops: 3,
-      maxEnvelopeBytes: 64_000,
-    })).toThrow("explicit consent");
+    expect(() =>
+      validateRelayPolicy({
+        enabled: true,
+        explicitConsent: false,
+        maxHops: 3,
+        maxEnvelopeBytes: 64_000,
+      }),
+    ).toThrow("explicit consent");
   });
 });

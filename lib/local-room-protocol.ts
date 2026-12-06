@@ -28,17 +28,30 @@ export function appendFramedData(
   return { ok: true, lines, buffer };
 }
 
-export function validateIncomingFileMeta(meta: { size: number; chunks: number }): boolean {
-  if (!Number.isFinite(meta.size) || meta.size < 0 || meta.size > LOCAL_ROOM_MAX_FILE_BYTES) {
+export function validateIncomingFileMeta(meta: {
+  size: number;
+  chunks: number;
+}): boolean {
+  if (
+    !Number.isFinite(meta.size) ||
+    meta.size < 0 ||
+    meta.size > LOCAL_ROOM_MAX_FILE_BYTES
+  ) {
     return false;
   }
-  if (!Number.isInteger(meta.chunks) || meta.chunks < 1 || meta.chunks > LOCAL_ROOM_MAX_CHUNKS) {
+  if (
+    !Number.isInteger(meta.chunks) ||
+    meta.chunks < 1 ||
+    meta.chunks > LOCAL_ROOM_MAX_CHUNKS
+  ) {
     return false;
   }
   return true;
 }
 
-export type HostSessionAuthResult = { ok: true; sender: string } | { ok: false };
+export type HostSessionAuthResult =
+  | { ok: true; sender: string }
+  | { ok: false };
 
 export function createHostSessionRegistry<TSocket>() {
   const sessions = new Map<TSocket, { sender: string }>();

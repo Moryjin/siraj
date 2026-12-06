@@ -10,15 +10,45 @@ describe("حماية الخادم: CORS وحد المعدل ومفاتيح ال�
   it("يرفض النطاقات غير المصرّح بها في الإنتاج ويقبل النطاقات المسموحة فقط", () => {
     const allowed = ["https://siraj.example", "https://app.siraj.example"];
 
-    expect(isOriginAllowed("https://siraj.example", { allowedOrigins: allowed, isProduction: true })).toBe(true);
-    expect(isOriginAllowed("https://evil.example", { allowedOrigins: allowed, isProduction: true })).toBe(false);
-    expect(isOriginAllowed("http://localhost:8081", { allowedOrigins: allowed, isProduction: true })).toBe(false);
+    expect(
+      isOriginAllowed("https://siraj.example", {
+        allowedOrigins: allowed,
+        isProduction: true,
+      }),
+    ).toBe(true);
+    expect(
+      isOriginAllowed("https://evil.example", {
+        allowedOrigins: allowed,
+        isProduction: true,
+      }),
+    ).toBe(false);
+    expect(
+      isOriginAllowed("http://localhost:8081", {
+        allowedOrigins: allowed,
+        isProduction: true,
+      }),
+    ).toBe(false);
   });
 
   it("يسمح بنطاقات localhost في بيئة التطوير فقط مع رفض النطاقات الغريبة", () => {
-    expect(isOriginAllowed("http://localhost:8081", { allowedOrigins: [], isProduction: false })).toBe(true);
-    expect(isOriginAllowed("http://127.0.0.1:3000", { allowedOrigins: [], isProduction: false })).toBe(true);
-    expect(isOriginAllowed("https://attacker.example", { allowedOrigins: [], isProduction: false })).toBe(false);
+    expect(
+      isOriginAllowed("http://localhost:8081", {
+        allowedOrigins: [],
+        isProduction: false,
+      }),
+    ).toBe(true);
+    expect(
+      isOriginAllowed("http://127.0.0.1:3000", {
+        allowedOrigins: [],
+        isProduction: false,
+      }),
+    ).toBe(true);
+    expect(
+      isOriginAllowed("https://attacker.example", {
+        allowedOrigins: [],
+        isProduction: false,
+      }),
+    ).toBe(false);
   });
 
   it("يقيّد عدد الطلبات لكل مفتاح ضمن النافذة الزمنية ثم يعيد الفتح بعدها", () => {
@@ -37,7 +67,9 @@ describe("حماية الخادم: CORS وحد المعدل ومفاتيح ال�
   });
 
   it("يرفض محاولات اختراق المسارات في مفاتيح التخزين ويقبل المفاتيح السليمة", () => {
-    expect(sanitizeStorageKey("uploads/2026/avatar.png")).toBe("uploads/2026/avatar.png");
+    expect(sanitizeStorageKey("uploads/2026/avatar.png")).toBe(
+      "uploads/2026/avatar.png",
+    );
     expect(sanitizeStorageKey("../secrets.txt")).toBeNull();
     expect(sanitizeStorageKey("uploads/../../etc/passwd")).toBeNull();
     expect(sanitizeStorageKey("%2e%2e/secrets.txt")).toBeNull();

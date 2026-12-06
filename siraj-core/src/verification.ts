@@ -1,5 +1,9 @@
 import { assertCoreId } from "./identity";
-import type { IdentityVerification, VerificationEvidence, VerificationState } from "./types";
+import type {
+  IdentityVerification,
+  VerificationEvidence,
+  VerificationState,
+} from "./types";
 
 export function createIdentityVerification(
   identityId: string,
@@ -7,7 +11,10 @@ export function createIdentityVerification(
   evidence: VerificationEvidence[] = [],
   updatedAtMs = Date.now(),
 ): IdentityVerification {
-  if (!Number.isSafeInteger(updatedAtMs) || updatedAtMs <= 0) throw new Error("updatedAtMs must be a valid Unix timestamp in milliseconds.");
+  if (!Number.isSafeInteger(updatedAtMs) || updatedAtMs <= 0)
+    throw new Error(
+      "updatedAtMs must be a valid Unix timestamp in milliseconds.",
+    );
   return {
     identityId: assertCoreId(identityId, "identityId"),
     state,
@@ -21,6 +28,14 @@ export function createIdentityVerification(
 }
 
 /** Marks an observed identity-key change; a host must ask the user to verify it again. */
-export function markIdentityChanged(previous: IdentityVerification, changedAtMs = Date.now()): IdentityVerification {
-  return createIdentityVerification(previous.identityId, "identity-changed", previous.evidence, changedAtMs);
+export function markIdentityChanged(
+  previous: IdentityVerification,
+  changedAtMs = Date.now(),
+): IdentityVerification {
+  return createIdentityVerification(
+    previous.identityId,
+    "identity-changed",
+    previous.evidence,
+    changedAtMs,
+  );
 }

@@ -7,17 +7,26 @@ export type ChangeLimitedProfile = {
 };
 
 export function canChangeName(profile: ChangeLimitedProfile, now = Date.now()) {
-  return !profile.nameChangedAt || now >= profile.nameChangedAt + NAME_CHANGE_COOLDOWN_MS;
+  return (
+    !profile.nameChangedAt ||
+    now >= profile.nameChangedAt + NAME_CHANGE_COOLDOWN_MS
+  );
 }
 
 export function canChangeId(profile: ChangeLimitedProfile, now = Date.now()) {
-  return !profile.idChangedAt || now >= profile.idChangedAt + ID_CHANGE_COOLDOWN_MS;
+  return (
+    !profile.idChangedAt || now >= profile.idChangedAt + ID_CHANGE_COOLDOWN_MS
+  );
 }
 
 export function nextNameChangeAt(profile: ChangeLimitedProfile) {
-  return profile.nameChangedAt ? profile.nameChangedAt + NAME_CHANGE_COOLDOWN_MS : undefined;
+  return profile.nameChangedAt
+    ? profile.nameChangedAt + NAME_CHANGE_COOLDOWN_MS
+    : undefined;
 }
 
 export function nextIdChangeAt(profile: ChangeLimitedProfile) {
-  return profile.idChangedAt ? profile.idChangedAt + ID_CHANGE_COOLDOWN_MS : undefined;
+  return profile.idChangedAt
+    ? profile.idChangedAt + ID_CHANGE_COOLDOWN_MS
+    : undefined;
 }

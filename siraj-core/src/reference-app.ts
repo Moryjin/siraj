@@ -14,11 +14,17 @@ export type CreateReferenceMessageInput = {
  * Convenience bridge used by the Siraj reference app. It stores only message
  * metadata in the host application; text and media stay in that application.
  */
-export function createReferenceMessageBinding(input: CreateReferenceMessageInput): CoreMessageBinding {
+export function createReferenceMessageBinding(
+  input: CreateReferenceMessageInput,
+): CoreMessageBinding {
   const envelope = createMessageEnvelope({
     conversationId: input.conversationId,
     conversationKind: "direct",
-    sender: { identityId: input.senderIdentityId, deviceId: input.senderDeviceId, verification: "unknown" },
+    sender: {
+      identityId: input.senderIdentityId,
+      deviceId: input.senderDeviceId,
+      verification: "unknown",
+    },
     recipients: [{ identityId: input.recipientIdentityId }],
     content: input.content,
     ...(input.expiresAtMs ? { expiresAtMs: input.expiresAtMs } : {}),

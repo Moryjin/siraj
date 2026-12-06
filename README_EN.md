@@ -17,6 +17,7 @@
   </p>
 
   <p>
+    <a href="https://moryjin.github.io/siraj/"><strong>🌐 Live Website</strong></a> ·
     <a href="#why-siraj">Features</a> ·
     <a href="#architecture">Architecture</a> ·
     <a href="#explicit-boundaries">Boundaries</a> ·
