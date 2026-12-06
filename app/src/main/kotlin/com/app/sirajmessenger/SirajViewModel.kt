@@ -1,0 +1,600 @@
+package com.app.sirajmessenger
+
+import android.app.Application
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import com.app.sirajmessenger.data.cloud.CloudAuthResult
+import com.app.sirajmessenger.data.cloud.SirajCloudClient
+import com.app.sirajmessenger.data.lan.LanRoomEngine
+import com.app.sirajmessenger.data.lan.LanRoomUiState
+import com.app.sirajmessenger.data.local.BackupParseResult
+import com.app.sirajmessenger.data.local.LocalBackupEngine
+import com.app.sirajmessenger.data.local.SirajStorage
+import com.app.sirajmessenger.data.local.VaultCrypto
+import com.app.sirajmessenger.data.local.VaultPinLockout
+import com.app.sirajmessenger.data.model.AppThemeMode
+import com.app.sirajmessenger.data.model.ChatMessage
+import com.app.sirajmessenger.data.model.ChatThread
+import com.app.sirajmessenger.data.model.CommunityPost
+import com.app.sirajmessenger.data.model.ReplyReference
+import com.app.sirajmessenger.data.model.SELF_NOTES_CHAT_ID
+import com.app.sirajmessenger.data.model.SafetyReport
+import com.app.sirajmessenger.data.model.SirajState
+import com.app.sirajmessenger.data.model.isUuid
+import com.app.sirajmessenger.data.model.normalizeSirajHandle
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
+class SirajViewModel(application: Application) : AndroidViewModel(application) {
+    val storage = SirajStorage(application)
+    val cloud = SirajCloudClient(storage)
+    val lanEngine = LanRoomEngine(application)
+    val vaultLockout = VaultPinLockout()
+
+    private val _state = MutableStateFlow(SirajState())
+    val state: StateFlow<SirajState> = _state.asStateFlow()
+
+    private val _hydrated = MutableStateFlow(false)
+    val hydrated: StateFlow<Boolean> = _hydrated.asStateFlow()
+
+    private val _cloudSignedIn = MutableStateFlow(storage.loadCloudSession() != null)
+    val cloudSignedIn: StateFlow<Boolean> = _cloudSignedIn.asStateFlow()
+
+    private val _vaultConfigured = MutableStateFlow(storage.hasVaultPin())
+    val vaultConfigured: StateFlow<Boolean> = _vaultConfigured.asStateFlow()
+
+    private val _syncingInbox = MutableStateFlow(false)
+    val syncingInbox: StateFlow<Boolean> = _syncingInbox.asStateFlow()
+
+    val lanState: StateFlow<LanRoomUiState> = lanEngine.state
+
+    private var activeRealtimeJob: Job? = null
+
+    init {
+        viewModelScope.launch {
+            val loaded = storage.loadState()
+            _state.value = pruneExpiredMessages(loaded)
+            _hydrated.value = true
+            if (_cloudSignedIn.value) {
+                syncCloudInbox()
+            }
+        }
+    }
+
+    private fun updateAndPersist(transform: (SirajState) -> SirajState) {
+        val next = transform(_state.value)
+        _state.value = next
+        viewModelScope.launch { storage.saveState(next) }
+    }
+
+    fun completeOnboardingStandalone(name: String, handle: String) {
+        val cleanName = name.trim().ifBlank { "مستخدم سراج" }
+        val cleanId = handle.trim().trimStart('@').lowercase(Locale.ROOT)
+            .replace(Regex("[^a-z0-9._-]"), "")
+            .ifBlank { "siraj.user" }
+        updateAndPersist {
+            it.copy(
+                profile = it.profile.copy(
+                    name = cleanName,
+                    sirajId = cleanId,
+                    onboarded = true,
+                ),
+            )
+        }
+    }
+
+    fun setThemeMode(mode: AppThemeMode) {
+        updateAndPersist { it.copy(themeMode = mode) }
+    }
+
+    fun setReadReceipts(enabled: Boolean) {
+        updateAndPersist { it.copy(readReceipts = enabled) }
+    }
+
+    fun setNotificationsEnabled(enabled: Boolean) {
+        updateAndPersist { it.copy(notificationsEnabled = enabled) }
+    }
+
+    fun updateProfile(name: String, sirajId: String) {
+        val cleanName = name.trim()
+        val cleanId = sirajId.trim().trimStart('@').lowercase(Locale.ROOT)
+        if (cleanName.length < 2 || cleanId.length < 2) return
+        updateAndPersist {
+            it.copy(
+                profile = it.profile.copy(
+                    name = cleanName,
+                    sirajId = cleanId,
+                    onboarded = true,
+                ),
+            )
+        }
+        if (_cloudSignedIn.value) {
+            viewModelScope.launch {
+                runCatching { cloud.upsertMyProfile(cleanId, cleanName) }
+            }
+        }
+    }
+
+    fun applyCloudSignedIn(email: String, displayName: String?, sirajId: String?) {
+        _cloudSignedIn.value = true
+        updateAndPersist { s ->
+            val resolvedName = displayName?.takeIf { it.isNotBlank() }
+                ?: s.profile.name.ifBlank { email.substringBefore('@') }
+            val resolvedId = sirajId?.takeIf { it.isNotBlank() }
+                ?: s.profile.sirajId.ifBlank {
+                    resolvedName.lowercase(Locale.ROOT).replace(Regex("[^a-z0-9._-]"), "").ifBlank { "siraj" }
+                }
+            s.copy(
+                profile = s.profile.copy(
+                    name = resolvedName,
+                    sirajId = resolvedId,
+                    email = email,
+                    onboarded = true,
+                ),
+            )
+        }
+        syncCloudInbox()
+    }
+
+    fun signOutCloud() {
+        viewModelScope.launch {
+            cloud.signOut()
+            _cloudSignedIn.value = false
+        }
+    }
+
+    fun syncCloudInbox() {
+        if (storage.loadCloudSession() == null) return
+        viewModelScope.launch {
+            _syncingInbox.value = true
+            try {
+                val rows = cloud.listMyConversations()
+                if (rows.isNotEmpty()) {
+                    updateAndPersist { current ->
+                        var chats = current.chats
+                        for (row in rows) {
+                            val handle = row.peerSirajId?.let { "@$it" } ?: "@siraj"
+                            val displayName = row.peerDisplayName?.takeIf { it.isNotBlank() }
+                                ?: row.peerSirajId ?: "محادثة سراج"
+                            val timeLabel = SirajCloudClient.formatIsoTime(row.lastMessageAt)
+                            val existing = chats.find { it.id == row.conversationId }
+                            chats = if (existing != null) {
+                                chats.map { c ->
+                                    if (c.id == row.conversationId) {
+                                        c.copy(
+                                            name = displayName,
+                                            handle = handle,
+                                            verified = row.peerVerified,
+                                            isCloud = true,
+                                            lastMessage = row.lastMessageBody ?: c.lastMessage,
+                                            updatedAtLabel = timeLabel,
+                                        )
+                                    } else c
+                                }
+                            } else {
+                                listOf(
+                                    ChatThread(
+                                        id = row.conversationId,
+                                        name = displayName,
+                                        handle = handle,
+                                        avatarColorHex = 0xFF0F766EL,
+                                        lastMessage = row.lastMessageBody ?: "محادثة سحابية جاهزة",
+                                        updatedAtLabel = timeLabel,
+                                        verified = row.peerVerified,
+                                        isCloud = true,
+                                    ),
+                                ) + chats
+                            }
+                        }
+                        current.copy(chats = chats)
+                    }
+                }
+            } finally {
+                _syncingInbox.value = false
+            }
+        }
+    }
+
+    fun openSelfNotes(): String {
+        val existing = _state.value.chats.find { it.id == SELF_NOTES_CHAT_ID }
+        if (existing != null) return existing.id
+        val notes = ChatThread(
+            id = SELF_NOTES_CHAT_ID,
+            name = "ملاحظاتي الخاصة",
+            handle = "@notes",
+            avatarColorHex = 0xFFD97706L,
+            lastMessage = "مساحتك الشخصية للملاحظات والروابط على جهازك",
+            updatedAtLabel = "الآن",
+            verified = true,
+        )
+        updateAndPersist { it.copy(chats = listOf(notes) + it.chats) }
+        return SELF_NOTES_CHAT_ID
+    }
+
+    suspend fun addFriendOrStartCloudChat(rawHandle: String, allowLocalFallback: Boolean = true): Result<String> {
+        val normalized = normalizeSirajHandle(rawHandle)
+        if (normalized.length < 3) {
+            return Result.failure(IllegalArgumentException("اكتب معرّفاً صحيحاً مثل @sara أو @sara.ali"))
+        }
+
+        if (_cloudSignedIn.value) {
+            val remote = cloud.startDirectChat(normalized)
+            if (remote.isSuccess) {
+                val match = remote.getOrThrow()
+                updateAndPersist { current ->
+                    val existing = current.chats.find { it.id == match.conversationId }
+                    val updated = if (existing != null) {
+                        current.chats.map {
+                            if (it.id == match.conversationId) {
+                                it.copy(
+                                    name = match.peerDisplayName,
+                                    handle = "@${match.peerSirajId}",
+                                    verified = match.peerVerified,
+                                    isCloud = true,
+                                )
+                            } else it
+                        }
+                    } else {
+                        listOf(
+                            ChatThread(
+                                id = match.conversationId,
+                                name = match.peerDisplayName,
+                                handle = "@${match.peerSirajId}",
+                                avatarColorHex = 0xFF0F766EL,
+                                lastMessage = "متصل عبر سحابة سراج",
+                                updatedAtLabel = "الآن",
+                                verified = match.peerVerified,
+                                isCloud = true,
+                            ),
+                        ) + current.chats
+                    }
+                    current.copy(chats = updated)
+                }
+                return Result.success(match.conversationId)
+            } else if (!allowLocalFallback) {
+                return Result.failure(remote.exceptionOrNull() ?: IllegalStateException("تعذر العثور على الحساب"))
+            }
+        }
+
+        val existingLocal = _state.value.chats.find { it.handle.equals(normalized, ignoreCase = true) }
+        if (existingLocal != null) return Result.success(existingLocal.id)
+
+        val displayName = normalized.removePrefix("@")
+            .replace(Regex("[._-]"), " ")
+            .split(" ")
+            .joinToString(" ") { part -> part.replaceFirstChar { it.uppercase() } }
+        val newChat = ChatThread(
+            id = "local-${System.currentTimeMillis()}",
+            name = displayName,
+            handle = normalized,
+            avatarColorHex = 0xFF0F766EL,
+            lastMessage = "محادثة محلية على جهازك",
+            updatedAtLabel = "الآن",
+        )
+        updateAndPersist { it.copy(chats = listOf(newChat) + it.chats) }
+        return Result.success(newChat.id)
+    }
+
+    fun openChatSession(chatId: String) {
+        markChatRead(chatId)
+        activeRealtimeJob?.cancel()
+        if (!isUuid(chatId) || !_cloudSignedIn.value) return
+
+        activeRealtimeJob = viewModelScope.launch {
+            val history = cloud.fetchMessages(chatId)
+            if (history.isNotEmpty()) {
+                mergeIncomingMessages(chatId, history)
+            }
+            cloud.subscribeConversationMessages(chatId).collect { incoming ->
+                mergeIncomingMessages(chatId, listOf(incoming))
+            }
+        }
+    }
+
+    fun closeChatSession() {
+        activeRealtimeJob?.cancel()
+        activeRealtimeJob = null
+    }
+
+    private fun mergeIncomingMessages(chatId: String, incoming: List<ChatMessage>) {
+        updateAndPersist { current ->
+            val updated = current.chats.map { chat ->
+                if (chat.id != chatId) return@map chat
+                val existingIds = chat.messages.mapTo(HashSet()) { it.id }
+                val merged = chat.messages.toMutableList()
+                for (msg in incoming) {
+                    if (msg.id !in existingIds) {
+                        merged.add(msg)
+                        existingIds.add(msg.id)
+                    }
+                }
+                merged.sortBy { it.createdAtMs }
+                val last = merged.lastOrNull()
+                chat.copy(
+                    messages = merged,
+                    lastMessage = last?.text ?: chat.lastMessage,
+                    updatedAtLabel = last?.createdAtLabel ?: chat.updatedAtLabel,
+                )
+            }
+            current.copy(chats = updated)
+        }
+    }
+
+    fun sendMessage(chatId: String, rawText: String, replyTo: ReplyReference? = null) {
+        val text = rawText.trim()
+        if (text.isEmpty()) return
+        val now = System.currentTimeMillis()
+        val timeLabel = SimpleDateFormat("HH:mm", Locale.US).format(Date(now))
+        val targetChat = _state.value.chats.find { it.id == chatId }
+        val expiresAt = targetChat?.disappearingSeconds?.let { now + it * 1000L }
+
+        val localId = "msg-$now-${(1000..9999).random()}"
+        val optimistic = ChatMessage(
+            id = localId,
+            fromMe = true,
+            text = text,
+            createdAtLabel = timeLabel,
+            createdAtMs = now,
+            replyTo = replyTo,
+            expiresAtMs = expiresAt,
+        )
+
+        updateAndPersist { current ->
+            val nextXp = current.profile.xp + 5
+            val leveledUp = nextXp >= current.profile.xpToNext
+            val nextProfile = if (leveledUp) {
+                current.profile.copy(
+                    level = current.profile.level + 1,
+                    xp = nextXp - current.profile.xpToNext,
+                    xpToNext = current.profile.xpToNext + 100,
+                )
+            } else {
+                current.profile.copy(xp = nextXp)
+            }
+            current.copy(
+                profile = nextProfile,
+                chats = current.chats.map { chat ->
+                    if (chat.id != chatId) chat
+                    else chat.copy(
+                        messages = chat.messages + optimistic,
+                        lastMessage = text,
+                        updatedAtLabel = timeLabel,
+                        unreadCount = 0,
+                    )
+                },
+            )
+        }
+
+        if (isUuid(chatId) && _cloudSignedIn.value) {
+            viewModelScope.launch {
+                val res = cloud.sendMessage(chatId, text)
+                res.getOrNull()?.let { remoteMsg ->
+                    updateAndPersist { current ->
+                        current.copy(
+                            chats = current.chats.map { chat ->
+                                if (chat.id != chatId) chat
+                                else chat.copy(
+                                    messages = chat.messages.map { m ->
+                                        if (m.id == localId) remoteMsg.copy(replyTo = replyTo) else m
+                                    },
+                                )
+                            },
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    fun toggleReaction(chatId: String, messageId: String, emoji: String) {
+        updateAndPersist { current ->
+            current.copy(
+                chats = current.chats.map { chat ->
+                    if (chat.id != chatId) chat
+                    else chat.copy(
+                        messages = chat.messages.map { msg ->
+                            if (msg.id != messageId) msg
+                            else {
+                                val next = if (emoji in msg.reactions) msg.reactions - emoji else msg.reactions + emoji
+                                msg.copy(reactions = next)
+                            }
+                        },
+                    )
+                },
+            )
+        }
+    }
+
+    fun toggleMessagePinned(chatId: String, messageId: String) {
+        updateAndPersist { current ->
+            current.copy(
+                chats = current.chats.map { chat ->
+                    if (chat.id != chatId) chat
+                    else chat.copy(
+                        messages = chat.messages.map { m ->
+                            if (m.id == messageId) m.copy(pinned = !m.pinned) else m
+                        },
+                    )
+                },
+            )
+        }
+    }
+
+    fun toggleMessageSaved(chatId: String, messageId: String) {
+        updateAndPersist { current ->
+            current.copy(
+                chats = current.chats.map { chat ->
+                    if (chat.id != chatId) chat
+                    else chat.copy(
+                        messages = chat.messages.map { m ->
+                            if (m.id == messageId) m.copy(saved = !m.saved) else m
+                        },
+                    )
+                },
+            )
+        }
+    }
+
+    fun setChatMuted(chatId: String, muted: Boolean) {
+        updateAndPersist { s ->
+            s.copy(chats = s.chats.map { if (it.id == chatId) it.copy(muted = muted) else it })
+        }
+    }
+
+    fun setChatHidden(chatId: String, hidden: Boolean) {
+        updateAndPersist { s ->
+            s.copy(chats = s.chats.map { if (it.id == chatId) it.copy(hidden = hidden) else it })
+        }
+    }
+
+    fun setChatDisappearing24h(chatId: String, enabled: Boolean) {
+        updateAndPersist { s ->
+            s.copy(
+                chats = s.chats.map {
+                    if (it.id == chatId) it.copy(disappearingSeconds = if (enabled) 86_400L else null) else it
+                },
+            )
+        }
+    }
+
+    fun markChatRead(chatId: String) {
+        updateAndPersist { s ->
+            s.copy(chats = s.chats.map { if (it.id == chatId) it.copy(unreadCount = 0) else it })
+        }
+    }
+
+    fun deleteChat(chatId: String) {
+        updateAndPersist { s -> s.copy(chats = s.chats.filterNot { it.id == chatId }) }
+    }
+
+    fun blockHandle(rawHandle: String): Boolean {
+        val h = normalizeSirajHandle(rawHandle)
+        if (h.length < 3) return false
+        updateAndPersist { s ->
+            if (h in s.blockedHandles) s else s.copy(blockedHandles = listOf(h) + s.blockedHandles)
+        }
+        return true
+    }
+
+    fun unblockHandle(rawHandle: String) {
+        val h = normalizeSirajHandle(rawHandle)
+        updateAndPersist { s -> s.copy(blockedHandles = s.blockedHandles.filterNot { it == h }) }
+    }
+
+    fun submitSafetyReport(rawHandle: String, reason: String): Boolean {
+        val h = normalizeSirajHandle(rawHandle)
+        val cleanReason = reason.trim()
+        if (h.length < 3 || cleanReason.length < 3) return false
+        val report = SafetyReport(
+            id = "rep-${System.currentTimeMillis()}",
+            targetHandle = h,
+            reason = cleanReason,
+            createdAtMs = System.currentTimeMillis(),
+        )
+        updateAndPersist { s -> s.copy(reports = (listOf(report) + s.reports).take(50)) }
+        return true
+    }
+
+    fun addCommunityPost(text: String): Boolean {
+        val clean = text.trim()
+        if (clean.length < 2) return false
+        val profile = _state.value.profile
+        val post = CommunityPost(
+            id = "post-${System.currentTimeMillis()}",
+            authorName = profile.name.ifBlank { "مستخدم سراج" },
+            authorHandle = if (profile.sirajId.isNotBlank()) "@${profile.sirajId}" else "@siraj",
+            text = clean,
+            createdAtLabel = "الآن",
+            createdAtMs = System.currentTimeMillis(),
+        )
+        updateAndPersist { s -> s.copy(posts = listOf(post) + s.posts) }
+        return true
+    }
+
+    fun togglePostLike(postId: String) {
+        updateAndPersist { s ->
+            s.copy(
+                posts = s.posts.map { p ->
+                    if (p.id != postId) p
+                    else p.copy(
+                        liked = !p.liked,
+                        likesCount = (p.likesCount + if (p.liked) -1 else 1).coerceAtLeast(0),
+                    )
+                },
+            )
+        }
+    }
+
+    fun togglePostSave(postId: String) {
+        updateAndPersist { s ->
+            s.copy(posts = s.posts.map { if (it.id == postId) it.copy(saved = !it.saved) else it })
+        }
+    }
+
+    fun saveVaultPin(pin: String): Boolean {
+        if (!VaultCrypto.isValidPin(pin)) return false
+        storage.saveVaultPin(pin)
+        _vaultConfigured.value = true
+        return true
+    }
+
+    fun exportBackupJson(): String = LocalBackupEngine.exportJson(_state.value)
+
+    fun restoreBackupJson(rawJson: String): BackupParseResult {
+        val res = LocalBackupEngine.importJson(rawJson)
+        if (res is BackupParseResult.Success) {
+            updateAndPersist { res.state }
+        }
+        return res
+    }
+
+    fun saveCustomSupabase(url: String, key: String): Boolean {
+        if (!url.trim().startsWith("https://") || key.trim().length < 12) return false
+        storage.saveCustomSupabaseConfig(url, key)
+        return true
+    }
+
+    fun resetSupabaseToDefault() {
+        storage.clearCustomSupabaseConfig()
+    }
+
+    fun emergencyWipeAll(onDone: () -> Unit) {
+        viewModelScope.launch {
+            lanEngine.stopRoom()
+            lanEngine.stopDiscovery()
+            activeRealtimeJob?.cancel()
+            storage.wipeAllLocalData()
+            _state.value = SirajState()
+            _cloudSignedIn.value = false
+            _vaultConfigured.value = false
+            onDone()
+        }
+    }
+
+    private fun pruneExpiredMessages(state: SirajState, now: Long = System.currentTimeMillis()): SirajState {
+        return state.copy(
+            chats = state.chats.map { chat ->
+                val remaining = chat.messages.filter { it.expiresAtMs == null || it.expiresAtMs > now }
+                if (remaining.size == chat.messages.size) chat
+                else chat.copy(
+                    messages = remaining,
+                    lastMessage = remaining.lastOrNull()?.text ?: "",
+                )
+            },
+        )
+    }
+
+    override fun onCleared() {
+        super.onCleared()
+        activeRealtimeJob?.cancel()
+        lanEngine.stopRoom()
+        lanEngine.stopDiscovery()
+    }
+}

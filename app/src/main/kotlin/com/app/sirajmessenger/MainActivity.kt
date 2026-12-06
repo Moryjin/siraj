@@ -1,0 +1,245 @@
+package com.app.sirajmessenger
+
+import android.graphics.Color
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Scaffold
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavType
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
+import com.app.sirajmessenger.data.model.AppThemeMode
+import com.app.sirajmessenger.ui.components.SirajBottomTab
+import com.app.sirajmessenger.ui.components.SirajFloatingBottomBar
+import com.app.sirajmessenger.ui.screens.AccountScreen
+import com.app.sirajmessenger.ui.screens.AddFriendScreen
+import com.app.sirajmessenger.ui.screens.ChatDetailScreen
+import com.app.sirajmessenger.ui.screens.ChatsScreen
+import com.app.sirajmessenger.ui.screens.CommunityScreen
+import com.app.sirajmessenger.ui.screens.DataBackupScreen
+import com.app.sirajmessenger.ui.screens.LanRoomScreen
+import com.app.sirajmessenger.ui.screens.PrivacyScreen
+import com.app.sirajmessenger.ui.screens.ProfileScreen
+import com.app.sirajmessenger.ui.screens.SettingsScreen
+import com.app.sirajmessenger.ui.screens.VaultScreen
+import com.app.sirajmessenger.ui.screens.WelcomeScreen
+import com.app.sirajmessenger.ui.theme.LocalSirajPalette
+import com.app.sirajmessenger.ui.theme.SirajTheme
+
+class MainActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+        setContent {
+            val vm: SirajViewModel = viewModel()
+            val state by vm.state.collectAsState()
+            val isDark = state.themeMode != AppThemeMode.LIGHT
+
+            LaunchedEffect(isDark) {
+                enableEdgeToEdge(
+                    statusBarStyle = if (isDark) {
+                        SystemBarStyle.dark(Color.TRANSPARENT)
+                    } else {
+                        SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
+                    },
+                    navigationBarStyle = if (isDark) {
+                        SystemBarStyle.dark(Color.TRANSPARENT)
+                    } else {
+                        SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
+                    },
+                )
+            }
+
+            SirajTheme(themeMode = state.themeMode, isRtl = true) {
+                SirajAppRoot(vm = vm)
+            }
+        }
+    }
+}
+
+@Composable
+private fun SirajAppRoot(vm: SirajViewModel) {
+    val palette = LocalSirajPalette.current
+    val state by vm.state.collectAsState()
+    val hydrated by vm.hydrated.collectAsState()
+    val navController = rememberNavController()
+
+    if (!hydrated) {
+        Box(modifier = Modifier.fillMaxSize().background(palette.background))
+        return
+    }
+
+    val startDest = if (state.profile.onboarded) SirajBottomTab.CHATS.route else "welcome"
+    val backStack by navController.currentBackStackEntryAsState()
+    val currentRoute = backStack?.destination?.route
+    val tabRoutes = setOf(
+        SirajBottomTab.CHATS.route,
+        SirajBottomTab.LAN.route,
+        SirajBottomTab.COMMUNITY.route,
+        SirajBottomTab.SETTINGS.route,
+    )
+    val showBottomBar = currentRoute in tabRoutes
+    val unreadTotal = state.chats.filter { !it.hidden && !it.muted }.sumOf { it.unreadCount }
+
+    Scaffold(
+        containerColor = palette.background,
+        bottomBar = {
+            if (showBottomBar) {
+                SirajFloatingBottomBar(
+                    currentRoute = currentRoute,
+                    unreadChatsCount = unreadTotal,
+                    onSelect = { tab ->
+                        if (currentRoute != tab.route) {
+                            navController.navigate(tab.route) {
+                                popUpTo(SirajBottomTab.CHATS.route) { saveState = true }
+                                launchSingleTop = true
+                                restoreState = true
+                            }
+                        }
+                    },
+                )
+            }
+        },
+    ) { innerPadding ->
+        NavHost(
+            navController = navController,
+            startDestination = startDest,
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(bottom = if (showBottomBar) innerPadding.calculateBottomPadding() else innerPadding.calculateBottomPadding() * 0f),
+        ) {
+            composable("welcome") {
+                WelcomeScreen(
+                    vm = vm,
+                    onGoAccount = { navController.navigate("account") },
+                    onContinueStandalone = {
+                        navController.navigate(SirajBottomTab.CHATS.route) {
+                            popUpTo("welcome") { inclusive = true }
+                        }
+                    },
+                )
+            }
+
+            composable("account") {
+                AccountScreen(
+                    vm = vm,
+                    onBack = { navController.popBackStack() },
+                    onSignedIn = {
+                        navController.navigate(SirajBottomTab.CHATS.route) {
+                            popUpTo(0) { inclusive = true }
+                        }
+                    },
+                )
+            }
+
+            composable(SirajBottomTab.CHATS.route) {
+                ChatsScreen(
+                    vm = vm,
+                    onOpenChat = { id -> navController.navigate("chat/$id") },
+                    onOpenAddFriend = { navController.navigate("add-friend") },
+                    onOpenLan = { navController.navigate(SirajBottomTab.LAN.route) },
+                    onOpenVault = { navController.navigate("vault") },
+                    onOpenProfile = { navController.navigate("profile") },
+                    onOpenAccount = { navController.navigate("account") },
+                )
+            }
+
+            composable(
+                route = "chat/{chatId}",
+                arguments = listOf(navArgument("chatId") { type = NavType.StringType }),
+            ) { entry ->
+                val id = entry.arguments?.getString("chatId").orEmpty()
+                ChatDetailScreen(
+                    vm = vm,
+                    chatId = id,
+                    onBack = { navController.popBackStack() },
+                )
+            }
+
+            composable("add-friend") {
+                AddFriendScreen(
+                    vm = vm,
+                    onBack = { navController.popBackStack() },
+                    onChatOpened = { chatId ->
+                        navController.navigate("chat/$chatId") {
+                            popUpTo("add-friend") { inclusive = true }
+                        }
+                    },
+                    onOpenLan = {
+                        navController.navigate(SirajBottomTab.LAN.route) {
+                            popUpTo("add-friend") { inclusive = true }
+                        }
+                    },
+                )
+            }
+
+            composable(SirajBottomTab.LAN.route) {
+                LanRoomScreen(vm = vm)
+            }
+
+            composable(SirajBottomTab.COMMUNITY.route) {
+                CommunityScreen(vm = vm)
+            }
+
+            composable(SirajBottomTab.SETTINGS.route) {
+                SettingsScreen(
+                    vm = vm,
+                    onOpenProfile = { navController.navigate("profile") },
+                    onOpenAccount = { navController.navigate("account") },
+                    onOpenDataBackup = { navController.navigate("data-backup") },
+                    onOpenPrivacy = { navController.navigate("privacy") },
+                    onOpenVault = { navController.navigate("vault") },
+                    onOpenLan = { navController.navigate(SirajBottomTab.LAN.route) },
+                )
+            }
+
+            composable("profile") {
+                ProfileScreen(vm = vm, onBack = { navController.popBackStack() })
+            }
+
+            composable("vault") {
+                VaultScreen(
+                    vm = vm,
+                    onBack = { navController.popBackStack() },
+                    onOpenChat = { id -> navController.navigate("chat/$id") },
+                    onGoPrivacy = { navController.navigate("privacy") },
+                )
+            }
+
+            composable("privacy") {
+                PrivacyScreen(
+                    vm = vm,
+                    onBack = { navController.popBackStack() },
+                    onOpenVault = { navController.navigate("vault") },
+                )
+            }
+
+            composable("data-backup") {
+                DataBackupScreen(
+                    vm = vm,
+                    onBack = { navController.popBackStack() },
+                    onWiped = {
+                        navController.navigate("welcome") {
+                            popUpTo(0) { inclusive = true }
+                        }
+                    },
+                )
+            }
+        }
+    }
+}
