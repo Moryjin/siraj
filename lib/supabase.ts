@@ -10,13 +10,25 @@ import { hasSupabaseConfig } from "@/lib/supabase-config";
 
 const RUNTIME_CONFIG_KEY = "siraj.runtime.supabase.v1";
 
+/**
+ * Public client-safe credentials for Siraj's free community Supabase backend.
+ * All database tables are locked behind strict PostgreSQL Row-Level Security (RLS).
+ * Users may still override this at runtime in Settings -> Devices & Data.
+ */
+const DEFAULT_SIRAJ_SUPABASE_URL = "https://ujrstuexttuanfrjhrkw.supabase.co";
+const DEFAULT_SIRAJ_SUPABASE_KEY =
+  "sb_publishable_FJKc3FmXqiNoj21MDfBzxQ_FRbS6nKq";
+
 type RuntimeSupabaseConfig = {
   url: string;
   anonKey: string;
 };
 
-const envUrl = process.env.EXPO_PUBLIC_SUPABASE_URL?.trim() ?? "";
-const envAnonKey = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY?.trim() ?? "";
+const envUrl =
+  process.env.EXPO_PUBLIC_SUPABASE_URL?.trim() || DEFAULT_SIRAJ_SUPABASE_URL;
+const envAnonKey =
+  process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY?.trim() ||
+  DEFAULT_SIRAJ_SUPABASE_KEY;
 
 function buildClient(url: string, anonKey: string): SupabaseClient | null {
   if (!hasSupabaseConfig(url, anonKey)) return null;
@@ -87,7 +99,7 @@ export async function hydrateRuntimeSupabaseConfig(): Promise<boolean> {
       return true;
     }
   } catch {
-    // Ignore unreadable runtime config and keep env/local mode.
+    // Ignore unreadable runtime config and keep default cloud config.
   }
   return Boolean(activeClient);
 }
@@ -101,7 +113,7 @@ export async function saveRuntimeSupabaseConfig(
   if (!hasSupabaseConfig(url, anonKey)) {
     return {
       ok: false,
-      error: "أدخل رابط Supabase HTTPS صحيحاً ومفتاح Anon Key صالحاً.",
+      error: "أدخل رابط Supabase HTTPS صحيحاً ومفتاح Anon/Publishable صالحاً.",
     };
   }
   const serialized = JSON.stringify({ url, anonKey });

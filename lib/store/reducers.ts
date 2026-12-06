@@ -225,6 +225,53 @@ export function applySendMessage(
   return { ...previous, profile, chats };
 }
 
+export function applyUpsertCloudChat(
+  previous: SirajState,
+  incoming: {
+    id: string;
+    name: string;
+    handle: string;
+    verified?: boolean;
+    lastMessage?: string;
+    updatedAt?: string;
+  },
+): SirajState {
+  const cleanHandle = normalizeHandle(incoming.handle) || "@siraj";
+  const existing = previous.chats.find((chat) => chat.id === incoming.id);
+  if (existing) {
+    return {
+      ...previous,
+      chats: previous.chats.map((chat) =>
+        chat.id === incoming.id
+          ? {
+              ...chat,
+              name: incoming.name || chat.name,
+              handle: cleanHandle,
+              verified: incoming.verified ?? chat.verified,
+              lastMessage: incoming.lastMessage ?? chat.lastMessage,
+              updatedAt: incoming.updatedAt ?? chat.updatedAt,
+            }
+          : chat,
+      ),
+    };
+  }
+  const newChat: Chat = {
+    id: incoming.id,
+    name: incoming.name || cleanHandle.slice(1),
+    handle: cleanHandle,
+    avatarColor: "#0F766E",
+    lastMessage: incoming.lastMessage ?? "ابدأ المحادثة الآن",
+    updatedAt: incoming.updatedAt ?? "الآن",
+    unread: 0,
+    verified: incoming.verified,
+    messages: [],
+  };
+  return {
+    ...previous,
+    chats: [newChat, ...previous.chats],
+  };
+}
+
 export function applyUpsertRemoteMessage(
   previous: SirajState,
   chatId: string,

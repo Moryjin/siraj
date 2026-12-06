@@ -36,6 +36,7 @@ import {
   applySendMessage,
   applySetChatHidden,
   applyUnblockHandle,
+  applyUpsertCloudChat,
   applyUpsertRemoteMessage,
   computeTotalUnread,
   ensureSelfNotesChat,
@@ -128,6 +129,14 @@ type SirajContextValue = {
     chatId: string,
     message: Omit<ChatMessage, "id" | "sender" | "createdAt" | "status" | "expiresAt">,
   ) => void;
+  upsertCloudChat: (incoming: {
+    id: string;
+    name: string;
+    handle: string;
+    verified?: boolean;
+    lastMessage?: string;
+    updatedAt?: string;
+  }) => void;
   upsertRemoteMessage: (
     chatId: string,
     message: ChatMessage,
@@ -429,6 +438,10 @@ export function SirajProvider({ children }: PropsWithChildren) {
 
     const sendMessage: SirajContextValue["sendMessage"] = (chatId, draft) => {
       setState((previous) => applySendMessage(previous, chatId, draft, Date.now()));
+    };
+
+    const upsertCloudChat: SirajContextValue["upsertCloudChat"] = (incoming) => {
+      setState((previous) => applyUpsertCloudChat(previous, incoming));
     };
 
     const upsertRemoteMessage: SirajContextValue["upsertRemoteMessage"] = (
@@ -790,6 +803,7 @@ export function SirajProvider({ children }: PropsWithChildren) {
       submitSafetyReport,
       restoreStateSnapshot,
       sendMessage,
+      upsertCloudChat,
       upsertRemoteMessage,
       toggleMessageReaction,
       toggleMessageSaved,

@@ -9,7 +9,7 @@
 
   <p>
     <a href="https://github.com/Moryjin/siraj/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/Moryjin/siraj/ci.yml?branch=main&label=CI&style=flat-square" alt="CI Status" /></a>
-    <a href="https://github.com/Moryjin/siraj/releases/latest"><img src="https://img.shields.io/badge/Android%20APK-v3.0.0-d97706?style=flat-square&logo=android&logoColor=white" alt="Download Android APK" /></a>
+    <a href="https://github.com/Moryjin/siraj/releases/latest"><img src="https://img.shields.io/badge/Android%20APK-v3.1.0-d97706?style=flat-square&logo=android&logoColor=white" alt="Download Android APK" /></a>
     <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-0f766e?style=flat-square" alt="MIT License" /></a>
     <img src="https://img.shields.io/badge/Expo-SDK%2054-141933?style=flat-square&logo=expo&logoColor=white" alt="Expo SDK 54" />
     <img src="https://img.shields.io/badge/TypeScript-5.9-3178c6?style=flat-square&logo=typescript&logoColor=white" alt="TypeScript" />

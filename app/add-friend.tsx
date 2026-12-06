@@ -14,7 +14,7 @@ import { useSupabaseStatus } from "@/lib/supabase";
 
 export default function AddFriendScreen() {
   const router = useRouter();
-  const { state, addFriend, isRTL } = useSiraj();
+  const { state, addFriend, upsertCloudChat, isRTL } = useSiraj();
   const colors = useSirajColors();
   const { configured: cloudConfigured, client } = useSupabaseStatus();
   const realtime = useMemo(
@@ -52,11 +52,30 @@ export default function AddFriendScreen() {
       if (realtime.mode === "realtime") {
         const remote = await realtime.findOrStartDirectChat(resolvedHandle);
         if (remote.synced) {
+          upsertCloudChat({
+            id: remote.data.conversationId,
+            name: remote.data.peerDisplayName,
+            handle: `@${remote.data.peerSirajId}`,
+            verified: remote.data.peerVerified,
+            lastMessage: "متصل عبر سحابة سراج",
+            updatedAt: "الآن",
+          });
           router.replace({
             pathname: "/chat/[id]",
             params: { id: remote.data.conversationId },
           } as never);
           return;
+        }
+        if (remote.reason === "error" && remote.error) {
+          const msg = remote.error.toLowerCase();
+          if (msg.includes("user not found")) {
+            setError(
+              `لم يُعثر على حساب مسجل بالمعرّف ${resolvedHandle}. تأكد أن صديقك أنشأ حسابه بالبريد على سراج، أو اضغط مجدداً لبدء محادثة محلية.`,
+            );
+          } else if (msg.includes("yourself")) {
+            setError("لا يمكنك بدء محادثة مباشرة مع نفسك — استخدم «ملاحظاتي الخاصة» من الشاشة الرئيسية.");
+            return;
+          }
         }
       }
 

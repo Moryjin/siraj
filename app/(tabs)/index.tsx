@@ -1,10 +1,11 @@
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import { useRouter } from "expo-router";
-import { useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   Alert,
   FlatList,
   Pressable,
+  RefreshControl,
   StyleSheet,
   Text,
   TextInput,
@@ -15,6 +16,10 @@ import { AppScreen, Avatar, EmptyState, IconTap, StatusPill } from "@/components
 import { SirajBottomSheet } from "@/components/ui/bottom-sheet";
 import { SpringPressable } from "@/components/ui/spring-pressable";
 import { SIRAJ_FONTS, SIRAJ_RADII } from "@/lib/design-tokens";
+import {
+  createRealtimeMessagingService,
+  formatRemoteTimestamp,
+} from "@/lib/realtime-sync";
 import { type Chat, useSiraj, useSirajColors } from "@/lib/siraj-store";
 import { useSupabaseStatus } from "@/lib/supabase";
 
@@ -193,12 +198,47 @@ export default function ChatsScreen() {
     setChatHidden,
     deleteChat,
     openSelfNotes,
+    upsertCloudChat,
   } = useSiraj();
   const colors = useSirajColors();
-  const { configured: cloudConfigured } = useSupabaseStatus();
+  const { configured: cloudConfigured, client } = useSupabaseStatus();
+  const realtime = useMemo(
+    () => createRealtimeMessagingService(client),
+    [client],
+  );
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<"all" | "unread" | "muted">("all");
   const [sheetChat, setSheetChat] = useState<Chat | null>(null);
+  const [refreshing, setRefreshing] = useState(false);
+
+  const syncCloudInbox = useCallback(async () => {
+    if (!cloudConfigured) return;
+    const res = await realtime.listConversations();
+    if (!res.synced) return;
+    for (const row of res.data) {
+      upsertCloudChat({
+        id: row.conversation_id,
+        name: row.peer_display_name || row.peer_siraj_id || "محادثة سراج",
+        handle: row.peer_siraj_id ? `@${row.peer_siraj_id}` : "@siraj",
+        verified: row.peer_verified,
+        lastMessage: row.last_message_body ?? undefined,
+        updatedAt: formatRemoteTimestamp(row.last_message_at),
+      });
+    }
+  }, [cloudConfigured, realtime, upsertCloudChat]);
+
+  useEffect(() => {
+    void syncCloudInbox();
+  }, [syncCloudInbox]);
+
+  const onRefresh = async () => {
+    setRefreshing(true);
+    try {
+      await syncCloudInbox();
+    } finally {
+      setRefreshing(false);
+    }
+  };
 
   const blockedSet = useMemo(
     () => new Set(state.blockedHandles.map((item) => item.toLowerCase())),
@@ -279,6 +319,15 @@ export default function ChatsScreen() {
         keyExtractor={(chat) => chat.id}
         contentContainerStyle={styles.listContent}
         showsVerticalScrollIndicator={false}
+        refreshControl={
+          cloudConfigured ? (
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={() => void onRefresh()}
+              tintColor={colors.primary}
+            />
+          ) : undefined
+        }
         renderItem={({ item }) => (
           <ChatRow chat={item} onLongPress={(chat) => setSheetChat(chat)} />
         )}
