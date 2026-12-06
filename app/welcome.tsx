@@ -1,28 +1,35 @@
+import MaterialIcons from "@expo/vector-icons/MaterialIcons";
+import { useRouter } from "expo-router";
 import { useState } from "react";
 import {
   KeyboardAvoidingView,
   Platform,
   Pressable,
+  ScrollView,
   StyleSheet,
   Text,
   TextInput,
   View,
 } from "react-native";
-import { useRouter } from "expo-router";
+import { SafeAreaView } from "react-native-safe-area-context";
 
-import { BrandMark } from "@/components/siraj";
+import { BrandMark, StatusPill } from "@/components/siraj";
 import { SirajIdField } from "@/components/siraj-id-field";
+import { SpringPressable } from "@/components/ui/spring-pressable";
+import { SIRAJ_FONTS, SIRAJ_RADII } from "@/lib/design-tokens";
+import { saveEmailCredential, verifyEmailCredential } from "@/lib/secure-vault";
 import {
   isLocalSirajIdAvailable,
   normalizeSirajId,
   validateSirajId,
 } from "@/lib/siraj-id";
 import { useSiraj, useSirajColors } from "@/lib/siraj-store";
-import { saveEmailCredential, verifyEmailCredential } from "@/lib/secure-vault";
+import { isSupabaseConfigured } from "@/lib/supabase";
+import { createSupabaseAccount, signInSupabaseAccount } from "@/lib/supabase-auth";
 
 export default function WelcomeScreen() {
   const router = useRouter();
-  const { setProfile, state } = useSiraj();
+  const { setProfile, state, isRTL } = useSiraj();
   const colors = useSirajColors();
   const [mode, setMode] = useState<"create" | "login">("create");
   const [name, setName] = useState("");
@@ -31,7 +38,9 @@ export default function WelcomeScreen() {
   const [password, setPassword] = useState("");
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
+
   const knownIds = state.chats.map((chat) => chat.handle);
+
   const continueToApp = async () => {
     const normalizedEmail = email.trim().toLowerCase();
     if (!/^\S+@\S+\.\S+$/.test(normalizedEmail)) {
@@ -54,16 +63,27 @@ export default function WelcomeScreen() {
       setNotice("هذا المعرّف مستخدم محلياً. اختر اقتراحاً آخر.");
       return;
     }
+
     setBusy(true);
+    setNotice("");
     try {
-      if (mode === "login") {
+      if (isSupabaseConfigured) {
+        if (mode === "login") {
+          await signInSupabaseAccount(normalizedEmail, password);
+        } else {
+          await createSupabaseAccount(normalizedEmail, password, name.trim());
+        }
+      } else if (mode === "login") {
         if (!(await verifyEmailCredential(normalizedEmail, password))) {
           setNotice(
             "لم تتطابق بيانات الدخول المحلية. أنشئ حساباً جديداً أو تحقق من البيانات.",
           );
           return;
         }
-      } else await saveEmailCredential(normalizedEmail, password);
+      } else {
+        await saveEmailCredential(normalizedEmail, password);
+      }
+
       const label =
         mode === "create"
           ? name.trim()
@@ -74,199 +94,346 @@ export default function WelcomeScreen() {
           : state.profile.id || normalizeSirajId(label);
       setProfile({ name: label, email: normalizedEmail, id, created: true });
       router.replace("/(tabs)");
+    } catch (error) {
+      setNotice(
+        error instanceof Error
+          ? error.message
+          : "تعذر إتمام الدخول. حاول مجدداً.",
+      );
     } finally {
       setBusy(false);
     }
   };
+
   return (
-    <KeyboardAvoidingView
-      behavior={Platform.OS === "ios" ? "padding" : undefined}
-      style={[styles.screen, { backgroundColor: colors.background }]}
+    <SafeAreaView
+      style={[styles.safe, { backgroundColor: colors.background }]}
+      edges={["top", "bottom", "left", "right"]}
     >
-      <View style={styles.hero}>
-        <BrandMark size={62} />
-        <Text style={[styles.heroTitle, { color: colors.text }]}>
-          أهلاً بك في سراج
-        </Text>
-        <Text style={[styles.heroSub, { color: colors.muted }]}>
-          مراسلة خاصة بهوية بسيطة يمكنك التحكم بها.
-        </Text>
-      </View>
-      <View style={[styles.mode, { backgroundColor: colors.elevated }]}>
-        {(["create", "login"] as const).map((item) => (
-          <Pressable
-            key={item}
-            onPress={() => {
-              setMode(item);
-              setNotice("");
-            }}
+      <KeyboardAvoidingView
+        behavior={Platform.OS === "ios" ? "padding" : undefined}
+        style={{ flex: 1 }}
+      >
+        <ScrollView
+          contentContainerStyle={styles.scroll}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+        >
+          <View style={styles.hero}>
+            <BrandMark size={64} />
+            <View style={styles.pillWrap}>
+              <StatusPill
+                text={isSupabaseConfigured ? "سراج v2.0 · مزامنة فورية" : "سراج v2.0 · عربي أولاً"}
+                tone={isSupabaseConfigured ? "mint" : "primary"}
+              />
+            </View>
+            <Text style={[styles.heroTitle, { color: colors.text }]}>
+              مساحة أهدأ لحديثك
+            </Text>
+            <Text style={[styles.heroSub, { color: colors.muted }]}>
+              مراسلة عربية خاصة، غرف محلية دون إنترنت، وهوية تتحكم بها بالكامل.
+            </Text>
+          </View>
+
+          <View
             style={[
-              styles.modeButton,
+              styles.mode,
               {
-                backgroundColor: mode === item ? colors.surface : "transparent",
+                backgroundColor: colors.elevated,
+                borderColor: colors.border,
+                flexDirection: isRTL ? "row-reverse" : "row",
               },
             ]}
           >
+            {(["create", "login"] as const).map((item) => {
+              const active = mode === item;
+              return (
+                <Pressable
+                  key={item}
+                  onPress={() => {
+                    setMode(item);
+                    setNotice("");
+                  }}
+                  style={[
+                    styles.modeButton,
+                    {
+                      backgroundColor: active ? colors.surface : "transparent",
+                    },
+                  ]}
+                >
+                  <Text
+                    style={[
+                      styles.modeText,
+                      { color: active ? colors.primary : colors.muted },
+                    ]}
+                  >
+                    {item === "create" ? "إنشاء حساب" : "تسجيل الدخول"}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
+
+          <View
+            style={[
+              styles.card,
+              { backgroundColor: colors.surface, borderColor: colors.border },
+            ]}
+          >
+            {mode === "create" ? (
+              <>
+                <Text
+                  style={[
+                    styles.label,
+                    { color: colors.text, textAlign: isRTL ? "right" : "left" },
+                  ]}
+                >
+                  الاسم الظاهر
+                </Text>
+                <TextInput
+                  value={name}
+                  onChangeText={(value) => {
+                    setName(value);
+                    setNotice("");
+                  }}
+                  placeholder="مثال: سارة أحمد"
+                  placeholderTextColor={colors.muted}
+                  style={[
+                    styles.input,
+                    {
+                      backgroundColor: colors.background,
+                      borderColor: colors.border,
+                      color: colors.text,
+                      textAlign: isRTL ? "right" : "left",
+                    },
+                  ]}
+                  returnKeyType="next"
+                />
+                <SirajIdField
+                  value={handle}
+                  onChange={(value) => {
+                    setHandle(value);
+                    setNotice("");
+                  }}
+                  seed={name || email.split("@")[0]}
+                  knownIds={knownIds}
+                />
+              </>
+            ) : null}
+
             <Text
-              style={{
-                color: mode === item ? colors.primary : colors.muted,
-                fontWeight: "900",
-              }}
+              style={[
+                styles.label,
+                { color: colors.text, textAlign: isRTL ? "right" : "left" },
+              ]}
             >
-              {item === "create" ? "إنشاء حساب" : "تسجيل الدخول"}
-            </Text>
-          </Pressable>
-        ))}
-      </View>
-      <View
-        style={[
-          styles.card,
-          { backgroundColor: colors.surface, borderColor: colors.border },
-        ]}
-      >
-        {mode === "create" ? (
-          <>
-            <Text style={[styles.label, { color: colors.text }]}>
-              الاسم الظاهر
+              البريد الإلكتروني
             </Text>
             <TextInput
-              value={name}
+              value={email}
               onChangeText={(value) => {
-                setName(value);
+                setEmail(value);
                 setNotice("");
               }}
-              placeholder="مثال: سارة أحمد"
+              placeholder="name@example.com"
               placeholderTextColor={colors.muted}
+              autoCapitalize="none"
+              keyboardType="email-address"
               style={[
                 styles.input,
                 {
+                  backgroundColor: colors.background,
                   borderColor: colors.border,
                   color: colors.text,
-                  textAlign: "right",
+                  textAlign: "left",
                 },
               ]}
-              returnKeyType="next"
             />
-            <SirajIdField
-              value={handle}
-              onChange={(value) => {
-                setHandle(value);
+
+            <Text
+              style={[
+                styles.label,
+                { color: colors.text, textAlign: isRTL ? "right" : "left" },
+              ]}
+            >
+              كلمة المرور
+            </Text>
+            <TextInput
+              value={password}
+              onChangeText={(value) => {
+                setPassword(value);
                 setNotice("");
               }}
-              seed={name || email.split("@")[0]}
-              knownIds={knownIds}
+              placeholder="6 أحرف على الأقل"
+              placeholderTextColor={colors.muted}
+              secureTextEntry
+              style={[
+                styles.input,
+                {
+                  backgroundColor: colors.background,
+                  borderColor: colors.border,
+                  color: colors.text,
+                  textAlign: "left",
+                },
+              ]}
+              onSubmitEditing={continueToApp}
             />
-          </>
-        ) : null}
-        <Text style={[styles.label, { color: colors.text }]}>
-          البريد الإلكتروني
-        </Text>
-        <TextInput
-          value={email}
-          onChangeText={setEmail}
-          placeholder="name@example.com"
-          placeholderTextColor={colors.muted}
-          keyboardType="email-address"
-          autoCapitalize="none"
-          style={[
-            styles.input,
-            {
-              borderColor: colors.border,
-              color: colors.text,
-              textAlign: "left",
-            },
-          ]}
-          returnKeyType="next"
-        />
-        <Text style={[styles.label, { color: colors.text }]}>كلمة المرور</Text>
-        <TextInput
-          value={password}
-          onChangeText={setPassword}
-          placeholder="6 أحرف على الأقل"
-          placeholderTextColor={colors.muted}
-          secureTextEntry
-          style={[
-            styles.input,
-            {
-              borderColor: colors.border,
-              color: colors.text,
-              textAlign: "left",
-            },
-          ]}
-          returnKeyType="done"
-          onSubmitEditing={continueToApp}
-        />
-        {notice ? <Text style={styles.notice}>{notice}</Text> : null}
-        <Pressable
-          disabled={busy}
-          onPress={continueToApp}
-          style={({ pressed }) => [
-            styles.cta,
-            {
-              backgroundColor: colors.primary,
-              opacity: pressed || busy ? 0.72 : 1,
-            },
-          ]}
-        >
-          <Text style={styles.ctaText}>
-            {busy
-              ? "جارٍ التحقق…"
-              : mode === "create"
-                ? "إنشاء حساب سراج"
-                : "دخول إلى سراج"}
+
+            {notice ? (
+              <View
+                style={[
+                  styles.noticeBox,
+                  {
+                    backgroundColor: colors.dangerSoft,
+                    flexDirection: isRTL ? "row-reverse" : "row",
+                  },
+                ]}
+              >
+                <MaterialIcons
+                  name="error-outline"
+                  size={16}
+                  color={colors.danger}
+                />
+                <Text
+                  style={[
+                    styles.notice,
+                    { color: colors.danger, textAlign: isRTL ? "right" : "left" },
+                  ]}
+                >
+                  {notice}
+                </Text>
+              </View>
+            ) : null}
+
+            <SpringPressable
+              disabled={busy}
+              onPress={continueToApp}
+              haptic="medium"
+              style={[
+                styles.cta,
+                {
+                  backgroundColor: colors.primary,
+                  opacity: busy ? 0.7 : 1,
+                },
+              ]}
+            >
+              <Text style={[styles.ctaText, { color: colors.primaryInk }]}>
+                {busy
+                  ? "جارٍ التجهيز…"
+                  : mode === "create"
+                    ? "ابدأ الآن مع سراج"
+                    : "دخول إلى حسابي"}
+              </Text>
+            </SpringPressable>
+          </View>
+
+          <Text style={[styles.foot, { color: colors.muted }]}>
+            {isSupabaseConfigured
+              ? "حسابك متصل بالمزامنة السحابية عبر Supabase مع احترام حدود الخصوصية."
+              : "يعمل سراج محلياً فوراً وتُحفظ بيانات الدخول مجزّأة بأمان على جهازك."}
           </Text>
-        </Pressable>
-      </View>
-      <Text style={[styles.privacy, { color: colors.muted }]}>
-        المعرّف إنجليزي فقط لسهولة الإضافة. تفحص هذه النسخة التعارض محلياً، أما
-        التحقق الشامل بين الأجهزة فيحتاج المزامنة السحابية.
-      </Text>
-    </KeyboardAvoidingView>
+        </ScrollView>
+      </KeyboardAvoidingView>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, justifyContent: "center", padding: 24 },
-  hero: { alignItems: "center", marginBottom: 25 },
-  heroTitle: { fontSize: 27, fontWeight: "900", marginTop: 15 },
-  heroSub: { textAlign: "center", lineHeight: 21, marginTop: 8, fontSize: 14 },
+  safe: { flex: 1 },
+  scroll: {
+    flexGrow: 1,
+    justifyContent: "center",
+    paddingHorizontal: 20,
+    paddingVertical: 24,
+  },
+  hero: {
+    alignItems: "center",
+    marginBottom: 20,
+  },
+  pillWrap: {
+    marginTop: 14,
+  },
+  heroTitle: {
+    fontFamily: SIRAJ_FONTS.display,
+    fontSize: 28,
+    marginTop: 12,
+    textAlign: "center",
+  },
+  heroSub: {
+    fontFamily: SIRAJ_FONTS.body,
+    fontSize: 13.5,
+    lineHeight: 21,
+    marginTop: 6,
+    textAlign: "center",
+    maxWidth: 320,
+  },
   mode: {
-    flexDirection: "row-reverse",
+    borderRadius: 16,
     padding: 4,
-    borderRadius: 15,
-    marginBottom: 12,
+    borderWidth: 1,
+    marginBottom: 14,
   },
   modeButton: {
     flex: 1,
-    borderRadius: 11,
     alignItems: "center",
     paddingVertical: 11,
+    borderRadius: 12,
   },
-  card: { borderRadius: 26, padding: 20, borderWidth: 1 },
-  label: { fontWeight: "800", fontSize: 13, marginBottom: 8, marginTop: 4 },
-  input: {
-    height: 50,
+  modeText: {
+    fontFamily: SIRAJ_FONTS.bodyBold,
+    fontSize: 13,
+  },
+  card: {
     borderWidth: 1,
-    borderRadius: 15,
+    borderRadius: SIRAJ_RADII.card,
+    padding: 18,
+  },
+  label: {
+    fontFamily: SIRAJ_FONTS.bodyBold,
+    fontSize: 12.5,
+    marginBottom: 6,
+    marginTop: 4,
+  },
+  input: {
+    height: 48,
+    borderWidth: 1,
+    borderRadius: 14,
     paddingHorizontal: 14,
-    fontSize: 15,
-    marginBottom: 14,
+    marginBottom: 12,
+    fontFamily: SIRAJ_FONTS.body,
+    fontSize: 14,
+  },
+  noticeBox: {
+    alignItems: "center",
+    gap: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 9,
+    borderRadius: 12,
+    marginBottom: 10,
+  },
+  notice: {
+    flex: 1,
+    fontFamily: SIRAJ_FONTS.bodyMedium,
+    fontSize: 12,
+    lineHeight: 18,
   },
   cta: {
     height: 52,
     borderRadius: 16,
     alignItems: "center",
     justifyContent: "center",
-    marginTop: 7,
+    marginTop: 6,
   },
-  ctaText: { color: "#FFFFFF", fontSize: 15, fontWeight: "900" },
-  privacy: { textAlign: "center", marginTop: 21, lineHeight: 19, fontSize: 11 },
-  notice: {
-    color: "#D85757",
-    fontWeight: "700",
-    fontSize: 12,
-    textAlign: "right",
-    marginTop: -4,
-    marginBottom: 8,
+  ctaText: {
+    fontFamily: SIRAJ_FONTS.displaySemi,
+    fontSize: 15,
+  },
+  foot: {
+    fontFamily: SIRAJ_FONTS.body,
+    fontSize: 11.5,
+    lineHeight: 18,
+    textAlign: "center",
+    marginTop: 16,
+    paddingHorizontal: 12,
   },
 });

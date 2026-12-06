@@ -8,3 +8,8 @@ ALLOWED_ORIGINS=
 
 # عنوان الخادم الاختياري لتطبيق العميل (Expo)
 EXPO_PUBLIC_API_BASE_URL=
+
+# إعدادات Supabase الاختيارية لتفعيل المراسلة الفورية (انظر docs/SUPABASE_REALTIME_AR.md)
+# استخدم المفتاح العام anon فقط — لا تضع Service Role Key هنا أبداً!
+EXPO_PUBLIC_SUPABASE_URL=
+EXPO_PUBLIC_SUPABASE_ANON_KEY=

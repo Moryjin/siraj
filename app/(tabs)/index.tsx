@@ -1,52 +1,53 @@
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
+import { useRouter } from "expo-router";
 import { useMemo, useState } from "react";
 import {
-  Alert,
   FlatList,
   Pressable,
+  ScrollView,
   StyleSheet,
   Text,
   TextInput,
   View,
 } from "react-native";
-import { useRouter } from "expo-router";
 
-import { AppScreen, Avatar, IconTap, StatusPill } from "@/components/siraj";
-import { Chat, useSiraj, useSirajColors } from "@/lib/siraj-store";
+import { AppScreen, Avatar, EmptyState, IconTap, StatusPill } from "@/components/siraj";
+import { SirajBottomSheet } from "@/components/ui/bottom-sheet";
+import { SpringPressable } from "@/components/ui/spring-pressable";
+import { SIRAJ_FONTS, SIRAJ_RADII } from "@/lib/design-tokens";
+import { type Chat, useSiraj, useSirajColors } from "@/lib/siraj-store";
+import { isSupabaseConfigured } from "@/lib/supabase";
 
-function ChatRow({ chat }: { chat: Chat }) {
+function ChatRow({
+  chat,
+  onLongPress,
+}: {
+  chat: Chat;
+  onLongPress: (chat: Chat) => void;
+}) {
   const router = useRouter();
   const colors = useSirajColors();
-  const { isRTL, markChatUnread, setChatMuted } = useSiraj();
-  const quickActions = () =>
-    Alert.alert(chat.name, "إجراءات المحادثة", [
-      {
-        text: chat.muted ? "إلغاء الكتم" : "كتم",
-        onPress: () => setChatMuted(chat.id, !chat.muted),
-      },
-      { text: "تعليم كغير مقروء", onPress: () => markChatUnread(chat.id) },
-      { text: "إلغاء", style: "cancel" },
-    ]);
+  const { isRTL } = useSiraj();
+
   return (
-    <Pressable
+    <SpringPressable
       onPress={() =>
         router.push({
           pathname: "/chat/[id]",
           params: { id: chat.id },
         } as never)
       }
-      onLongPress={quickActions}
-      style={({ pressed }) => [
+      onLongPress={() => onLongPress(chat)}
+      style={[
         styles.chatRow,
         {
           backgroundColor: colors.surface,
           borderColor: colors.border,
-          opacity: pressed ? 0.72 : 1,
-          transform: [{ scale: pressed ? 0.985 : 1 }],
+          flexDirection: isRTL ? "row-reverse" : "row",
         },
       ]}
     >
-      <Avatar name={chat.name} color={chat.avatarColor} />
+      <Avatar name={chat.name} color={chat.avatarColor} size={50} />
       <View
         style={[
           styles.chatInfo,
@@ -65,7 +66,7 @@ function ChatRow({ chat }: { chat: Chat }) {
               { flexDirection: isRTL ? "row-reverse" : "row" },
             ]}
           >
-            <Text style={[styles.chatName, { color: colors.text }]}>
+            <Text numberOfLines={1} style={[styles.chatName, { color: colors.text }]}>
               {chat.name}
             </Text>
             {chat.verified ? (
@@ -89,26 +90,32 @@ function ChatRow({ chat }: { chat: Chat }) {
         <View
           style={[
             styles.rowTop,
-            { flexDirection: isRTL ? "row-reverse" : "row" },
+            { flexDirection: isRTL ? "row-reverse" : "row", marginTop: 4 },
           ]}
         >
           <Text
             numberOfLines={1}
             style={[
               styles.preview,
-              { color: colors.muted, textAlign: isRTL ? "right" : "left" },
+              {
+                color: chat.unread > 0 ? colors.text : colors.muted,
+                fontFamily: chat.unread > 0 ? SIRAJ_FONTS.bodySemi : SIRAJ_FONTS.body,
+                textAlign: isRTL ? "right" : "left",
+              },
             ]}
           >
-            {chat.lastMessage}
+            {chat.lastMessage || "ابدأ المحادثة الآن"}
           </Text>
           {chat.unread > 0 ? (
             <View style={[styles.unread, { backgroundColor: colors.primary }]}>
-              <Text style={styles.unreadText}>{chat.unread}</Text>
+              <Text style={[styles.unreadText, { color: colors.primaryInk }]}>
+                {chat.unread}
+              </Text>
             </View>
           ) : null}
         </View>
       </View>
-    </Pressable>
+    </SpringPressable>
   );
 }
 
@@ -116,22 +123,23 @@ function AssistantShortcut() {
   const router = useRouter();
   const { isRTL } = useSiraj();
   const colors = useSirajColors();
+
   return (
-    <Pressable
+    <SpringPressable
       accessibilityRole="button"
       accessibilityLabel="فتح مساعد سراج"
       onPress={() => router.push("/assistant" as never)}
-      style={({ pressed }) => [
+      style={[
         styles.assistantCard,
         {
-          backgroundColor: colors.primary,
-          opacity: pressed ? 0.84 : 1,
+          backgroundColor: colors.nightCard,
+          borderColor: colors.border,
           flexDirection: isRTL ? "row-reverse" : "row",
         },
       ]}
     >
-      <View style={styles.assistantMark}>
-        <MaterialIcons name="auto-awesome" size={20} color={colors.primary} />
+      <View style={[styles.assistantMark, { backgroundColor: colors.primarySoft }]}>
+        <MaterialIcons name="auto-awesome" size={21} color={colors.primary} />
       </View>
       <View style={{ flex: 1 }}>
         <View
@@ -143,51 +151,91 @@ function AssistantShortcut() {
           <Text
             style={[
               styles.assistantTitle,
-              { textAlign: isRTL ? "right" : "left" },
+              { color: colors.nightText, textAlign: isRTL ? "right" : "left" },
             ]}
           >
             مساعد سراج
           </Text>
-          <View style={styles.assistantLive}>
-            <View style={styles.assistantDot} />
-            <Text style={styles.assistantLiveText}>جاهز</Text>
+          <View style={[styles.assistantLive, { backgroundColor: colors.mintSoft }]}>
+            <View style={[styles.assistantDot, { backgroundColor: colors.mint }]} />
+            <Text style={[styles.assistantLiveText, { color: colors.mint }]}>
+              جاهز
+            </Text>
           </View>
         </View>
         <Text
-          style={[styles.assistantSub, { textAlign: isRTL ? "right" : "left" }]}
+          numberOfLines={1}
+          style={[
+            styles.assistantSub,
+            { color: colors.nightMuted, textAlign: isRTL ? "right" : "left" },
+          ]}
         >
           صياغة رسالة أو تلخيص محادثة أو ترتيب فكرة بسرعة
         </Text>
       </View>
       <MaterialIcons
         name={isRTL ? "chevron-left" : "chevron-right"}
-        size={24}
-        color="#FFFFFF"
+        size={22}
+        color={colors.nightMuted}
       />
-    </Pressable>
+    </SpringPressable>
   );
 }
 
 export default function ChatsScreen() {
   const router = useRouter();
-  const { state, t, isRTL } = useSiraj();
+  const { state, t, isRTL, markChatUnread, setChatMuted } = useSiraj();
   const colors = useSirajColors();
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<"all" | "unread" | "muted">("all");
+  const [sheetChat, setSheetChat] = useState<Chat | null>(null);
+
   const chats = useMemo(
     () =>
-      state.chats.filter(
-        (chat) =>
-          !chat.hidden &&
-          `${chat.name} ${chat.handle}`
-            .toLowerCase()
-            .includes(query.toLowerCase()) &&
-          (filter === "all" || filter === "unread"
-            ? chat.unread > 0
-            : Boolean(chat.muted)),
-      ),
+      state.chats.filter((chat) => {
+        if (chat.hidden) return false;
+        const matchesQuery = `${chat.name} ${chat.handle}`
+          .toLowerCase()
+          .includes(query.trim().toLowerCase());
+        if (!matchesQuery) return false;
+        if (filter === "unread") return chat.unread > 0;
+        if (filter === "muted") return Boolean(chat.muted);
+        return true;
+      }),
     [filter, query, state.chats],
   );
+
+  const quickShortcuts = [
+    {
+      id: "lan",
+      label: "غرفة LAN",
+      icon: "wifi-tethering" as const,
+      route: "/local-network",
+      accent: colors.mint,
+    },
+    {
+      id: "bt",
+      label: "بلوتوث",
+      icon: "bluetooth" as const,
+      route: "/bluetooth-chat",
+      accent: colors.primary,
+    },
+    {
+      id: "hidden",
+      label: "المساحة الخاصة",
+      icon: "lock-outline" as const,
+      route: "/hidden-chats",
+      accent: colors.text,
+    },
+    {
+      id: "friend",
+      label: "إضافة صديق",
+      icon: "person-add-alt-1" as const,
+      route: "/add-friend",
+      accent: colors.primary,
+    },
+  ];
+
   return (
     <AppScreen padded={false}>
       <FlatList
@@ -195,9 +243,20 @@ export default function ChatsScreen() {
         keyExtractor={(chat) => chat.id}
         contentContainerStyle={styles.listContent}
         showsVerticalScrollIndicator={false}
-        renderItem={({ item }) => <ChatRow chat={item} />}
+        renderItem={({ item }) => (
+          <ChatRow chat={item} onLongPress={(chat) => setSheetChat(chat)} />
+        )}
+        ListEmptyComponent={
+          <View style={{ paddingHorizontal: 18 }}>
+            <EmptyState
+              icon="forum"
+              title="لا توجد محادثات مطابقة"
+              description="جرّب إزالة الفلتر أو أضف صديقاً جديداً عبر معرّف سراج أو افتح غرفة LAN محلية."
+            />
+          </View>
+        }
         ListHeaderComponent={
-          <View>
+          <View style={styles.headerBlock}>
             <View
               style={[
                 styles.header,
@@ -208,13 +267,10 @@ export default function ChatsScreen() {
                 <Text
                   style={[
                     styles.kicker,
-                    {
-                      color: colors.primary,
-                      textAlign: isRTL ? "right" : "left",
-                    },
+                    { color: colors.primary, textAlign: isRTL ? "right" : "left" },
                   ]}
                 >
-                  مساحتك الخاصة
+                  {isSupabaseConfigured ? "سراج · مزامنة فورية" : "سراج · مساحتك الخاصة"}
                 </Text>
                 <Text
                   style={[
@@ -237,65 +293,44 @@ export default function ChatsScreen() {
                   onPress={() => router.push("/saved-messages" as never)}
                 />
                 <IconTap
-                  icon="person-add-alt-1"
-                  label={t("addFriend")}
-                  onPress={() => router.push("/add-friend" as never)}
-                />
-                <IconTap
                   icon="account-circle"
                   label="الملف الشخصي"
                   onPress={() => router.push("/profile" as never)}
                 />
               </View>
             </View>
-            <Pressable
-              onPress={() => router.push("/add-friend" as never)}
-              style={({ pressed }) => [
-                styles.friendBanner,
-                {
-                  backgroundColor: colors.elevated,
-                  opacity: pressed ? 0.75 : 1,
-                  flexDirection: isRTL ? "row-reverse" : "row",
-                },
+
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={[
+                styles.quickStrip,
+                { flexDirection: isRTL ? "row-reverse" : "row" },
               ]}
             >
-              <View
-                style={[styles.friendIcon, { backgroundColor: colors.primary }]}
-              >
-                <MaterialIcons
-                  name="alternate-email"
-                  size={18}
-                  color="#FFFFFF"
-                />
-              </View>
-              <View style={{ flex: 1 }}>
-                <Text
+              {quickShortcuts.map((item) => (
+                <SpringPressable
+                  key={item.id}
+                  onPress={() => router.push(item.route as never)}
                   style={[
-                    styles.friendTitle,
-                    { color: colors.text, textAlign: isRTL ? "right" : "left" },
-                  ]}
-                >
-                  أضف صديقاً عبر معرّف سراج
-                </Text>
-                <Text
-                  style={[
-                    styles.friendSub,
+                    styles.quickChip,
                     {
-                      color: colors.muted,
-                      textAlign: isRTL ? "right" : "left",
+                      backgroundColor: colors.surface,
+                      borderColor: colors.border,
+                      flexDirection: isRTL ? "row-reverse" : "row",
                     },
                   ]}
                 >
-                  شارك معرّفك أو ابحث بالمعرّف
-                </Text>
-              </View>
-              <MaterialIcons
-                name={isRTL ? "chevron-left" : "chevron-right"}
-                size={22}
-                color={colors.muted}
-              />
-            </Pressable>
+                  <MaterialIcons name={item.icon} size={17} color={item.accent} />
+                  <Text style={[styles.quickChipText, { color: colors.text }]}>
+                    {item.label}
+                  </Text>
+                </SpringPressable>
+              ))}
+            </ScrollView>
+
             <AssistantShortcut />
+
             <View
               style={[
                 styles.search,
@@ -306,7 +341,7 @@ export default function ChatsScreen() {
                 },
               ]}
             >
-              <MaterialIcons name="search" size={21} color={colors.muted} />
+              <MaterialIcons name="search" size={20} color={colors.muted} />
               <TextInput
                 value={query}
                 onChangeText={setQuery}
@@ -317,40 +352,49 @@ export default function ChatsScreen() {
                   { color: colors.text, textAlign: isRTL ? "right" : "left" },
                 ]}
               />
+              {query ? (
+                <Pressable onPress={() => setQuery("")} accessibilityLabel="مسح البحث">
+                  <MaterialIcons name="close" size={18} color={colors.muted} />
+                </Pressable>
+              ) : null}
             </View>
+
             <View
               style={[
                 styles.filters,
                 { flexDirection: isRTL ? "row-reverse" : "row" },
               ]}
             >
-              {(["all", "unread", "muted"] as const).map((item) => (
-                <Pressable
-                  key={item}
-                  onPress={() => setFilter(item)}
-                  style={[
-                    styles.filterChip,
-                    {
-                      backgroundColor:
-                        filter === item ? colors.primary : colors.elevated,
-                    },
-                  ]}
-                >
-                  <Text
+              {(["all", "unread", "muted"] as const).map((item) => {
+                const active = filter === item;
+                return (
+                  <Pressable
+                    key={item}
+                    onPress={() => setFilter(item)}
                     style={[
-                      styles.filterText,
-                      { color: filter === item ? "#FFFFFF" : colors.muted },
+                      styles.filterChip,
+                      {
+                        backgroundColor: active ? colors.primary : colors.elevated,
+                      },
                     ]}
                   >
-                    {item === "all"
-                      ? "الكل"
-                      : item === "unread"
-                        ? "غير المقروءة"
-                        : "المكتومة"}
-                  </Text>
-                </Pressable>
-              ))}
+                    <Text
+                      style={[
+                        styles.filterText,
+                        { color: active ? colors.primaryInk : colors.muted },
+                      ]}
+                    >
+                      {item === "all"
+                        ? "الكل"
+                        : item === "unread"
+                          ? "غير المقروءة"
+                          : "المكتومة"}
+                    </Text>
+                  </Pressable>
+                );
+              })}
             </View>
+
             <View
               style={[
                 styles.subHeader,
@@ -364,168 +408,244 @@ export default function ChatsScreen() {
             </View>
           </View>
         }
-        ItemSeparatorComponent={() => (
-          <View
-            style={[styles.separator, { backgroundColor: colors.border }]}
-          />
-        )}
       />
-      <Pressable
+
+      <SpringPressable
         accessibilityRole="button"
         accessibilityLabel={t("newMessage")}
         onPress={() => router.push("/add-friend" as never)}
-        style={({ pressed }) => [
-          styles.fab,
-          {
-            backgroundColor: colors.primary,
-            opacity: pressed ? 0.82 : 1,
-            transform: [{ scale: pressed ? 0.96 : 1 }],
-          },
-        ]}
+        haptic="medium"
+        style={[styles.fab, { backgroundColor: colors.primary }]}
       >
-        <MaterialIcons name="edit" size={24} color="#FFFFFF" />
-      </Pressable>
+        <MaterialIcons name="edit" size={23} color={colors.primaryInk} />
+      </SpringPressable>
+
+      <SirajBottomSheet
+        visible={Boolean(sheetChat)}
+        title={sheetChat?.name}
+        subtitle={sheetChat?.handle}
+        onClose={() => setSheetChat(null)}
+        actions={
+          sheetChat
+            ? [
+                {
+                  id: "open",
+                  label: "فتح المحادثة",
+                  icon: "forum",
+                  tone: "accent",
+                  onPress: () =>
+                    router.push({
+                      pathname: "/chat/[id]",
+                      params: { id: sheetChat.id },
+                    } as never),
+                },
+                {
+                  id: "mute",
+                  label: sheetChat.muted ? "إلغاء الكتم" : "كتم الإشعارات",
+                  icon: sheetChat.muted ? "volume-up" : "volume-off",
+                  onPress: () => setChatMuted(sheetChat.id, !sheetChat.muted),
+                },
+                {
+                  id: "unread",
+                  label: "تعليم كغير مقروءة",
+                  icon: "mark-email-unread",
+                  onPress: () => markChatUnread(sheetChat.id),
+                },
+              ]
+            : []
+        }
+      />
     </AppScreen>
   );
 }
 
 const styles = StyleSheet.create({
-  listContent: { paddingHorizontal: 18, paddingBottom: 110 },
+  listContent: {
+    paddingBottom: 110,
+  },
+  headerBlock: {
+    paddingHorizontal: 18,
+    paddingTop: 10,
+  },
   header: {
-    justifyContent: "space-between",
     alignItems: "center",
-    paddingTop: 8,
-    marginBottom: 16,
+    justifyContent: "space-between",
+    marginBottom: 14,
   },
   kicker: {
+    fontFamily: SIRAJ_FONTS.bodyBold,
     fontSize: 11,
-    fontWeight: "900",
-    letterSpacing: 0.7,
-    marginBottom: 3,
+    letterSpacing: 0.4,
   },
-  heading: { fontSize: 29, fontWeight: "900", letterSpacing: -0.4 },
-  headerActions: { gap: 9 },
-  friendBanner: {
-    borderRadius: 19,
-    padding: 13,
+  heading: {
+    fontFamily: SIRAJ_FONTS.display,
+    fontSize: 30,
+    lineHeight: 38,
+  },
+  headerActions: {
+    gap: 8,
+  },
+  quickStrip: {
+    gap: 8,
+    paddingBottom: 14,
+  },
+  quickChip: {
     alignItems: "center",
-    gap: 11,
-    marginBottom: 10,
+    gap: 7,
+    paddingHorizontal: 13,
+    paddingVertical: 9,
+    borderRadius: 14,
+    borderWidth: 1,
   },
-  friendIcon: {
-    width: 36,
-    height: 36,
-    borderRadius: 13,
-    alignItems: "center",
-    justifyContent: "center",
+  quickChipText: {
+    fontFamily: SIRAJ_FONTS.bodySemi,
+    fontSize: 12,
   },
-  friendTitle: { fontSize: 13, fontWeight: "900" },
-  friendSub: { marginTop: 3, fontSize: 11 },
   assistantCard: {
-    borderRadius: 19,
-    padding: 13,
     alignItems: "center",
-    gap: 10,
-    marginBottom: 12,
-    shadowColor: "#24246E",
-    shadowOpacity: 0.16,
-    shadowRadius: 12,
-    elevation: 2,
+    gap: 12,
+    padding: 15,
+    borderRadius: SIRAJ_RADII.card,
+    borderWidth: 1,
+    marginBottom: 14,
   },
   assistantMark: {
-    width: 38,
-    height: 38,
+    width: 42,
+    height: 42,
     borderRadius: 14,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "#FFFFFF",
   },
-  assistantTitleLine: { alignItems: "center", gap: 7 },
-  assistantTitle: { color: "#FFFFFF", fontSize: 13, fontWeight: "900" },
+  assistantTitleLine: {
+    alignItems: "center",
+    gap: 8,
+  },
+  assistantTitle: {
+    fontFamily: SIRAJ_FONTS.displaySemi,
+    fontSize: 15,
+  },
   assistantLive: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 3,
-    backgroundColor: "rgba(255,255,255,0.15)",
+    gap: 5,
+    paddingHorizontal: 8,
+    paddingVertical: 2,
     borderRadius: 99,
-    paddingHorizontal: 6,
-    paddingVertical: 3,
   },
   assistantDot: {
-    width: 5,
-    height: 5,
-    borderRadius: 3,
-    backgroundColor: "#BDEFE1",
+    width: 6,
+    height: 6,
+    borderRadius: 99,
   },
-  assistantLiveText: { color: "#FFFFFF", fontSize: 8, fontWeight: "900" },
-  assistantSub: {
-    color: "#E5E5FF",
+  assistantLiveText: {
+    fontFamily: SIRAJ_FONTS.bodyBold,
     fontSize: 10,
-    lineHeight: 15,
+  },
+  assistantSub: {
+    fontFamily: SIRAJ_FONTS.body,
+    fontSize: 12,
     marginTop: 3,
   },
   search: {
     height: 48,
-    borderRadius: 15,
+    borderRadius: 16,
     borderWidth: 1,
+    paddingHorizontal: 14,
     alignItems: "center",
-    paddingHorizontal: 13,
-    gap: 8,
+    gap: 10,
+    marginBottom: 12,
   },
-  searchInput: { flex: 1, fontSize: 14, height: "100%" },
-  filters: { gap: 7, marginTop: 11 },
-  filterChip: { borderRadius: 99, paddingHorizontal: 12, paddingVertical: 7 },
-  filterText: { fontSize: 10, fontWeight: "900" },
+  searchInput: {
+    flex: 1,
+    fontFamily: SIRAJ_FONTS.body,
+    fontSize: 14,
+  },
+  filters: {
+    gap: 8,
+    marginBottom: 16,
+  },
+  filterChip: {
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: 99,
+  },
+  filterText: {
+    fontFamily: SIRAJ_FONTS.bodyBold,
+    fontSize: 12,
+  },
   subHeader: {
     alignItems: "center",
     justifyContent: "space-between",
-    marginTop: 19,
-    marginBottom: 8,
+    marginBottom: 10,
   },
-  subHeaderTitle: { fontSize: 16, fontWeight: "900" },
+  subHeaderTitle: {
+    fontFamily: SIRAJ_FONTS.displaySemi,
+    fontSize: 15,
+  },
   chatRow: {
-    flexDirection: "row",
+    marginHorizontal: 18,
+    marginBottom: 9,
+    padding: 13,
+    borderRadius: 20,
+    borderWidth: 1,
     alignItems: "center",
     gap: 12,
-    padding: 12,
-    borderWidth: 1,
-    borderRadius: 19,
-    marginBottom: 8,
   },
-  chatInfo: { flex: 1, gap: 5 },
+  chatInfo: {
+    flex: 1,
+  },
   rowTop: {
     width: "100%",
     alignItems: "center",
     justifyContent: "space-between",
-    gap: 10,
+    gap: 8,
   },
-  nameLine: { alignItems: "center", gap: 5, flex: 1 },
-  chatName: { fontWeight: "900", fontSize: 15 },
-  timeLine: { gap: 4, alignItems: "center" },
-  time: { fontSize: 11, fontWeight: "600" },
-  preview: { fontSize: 12, flex: 1 },
+  nameLine: {
+    alignItems: "center",
+    gap: 5,
+    flexShrink: 1,
+  },
+  chatName: {
+    fontFamily: SIRAJ_FONTS.displaySemi,
+    fontSize: 15,
+  },
+  timeLine: {
+    alignItems: "center",
+    gap: 4,
+  },
+  time: {
+    fontFamily: SIRAJ_FONTS.bodyMedium,
+    fontSize: 11,
+  },
+  preview: {
+    flex: 1,
+    fontSize: 13,
+  },
   unread: {
-    minWidth: 20,
-    height: 20,
-    borderRadius: 10,
+    minWidth: 22,
+    height: 22,
+    borderRadius: 99,
+    paddingHorizontal: 6,
     alignItems: "center",
     justifyContent: "center",
-    paddingHorizontal: 5,
   },
-  unreadText: { color: "#FFFFFF", fontSize: 10, fontWeight: "900" },
-  separator: { height: 0 },
+  unreadText: {
+    fontFamily: SIRAJ_FONTS.bodyBold,
+    fontSize: 11,
+    includeFontPadding: false,
+  },
   fab: {
     position: "absolute",
-    bottom: 23,
-    right: 22,
+    bottom: 20,
+    left: 20,
     width: 56,
     height: 56,
-    borderRadius: 19,
+    borderRadius: 20,
     alignItems: "center",
     justifyContent: "center",
-    shadowColor: "#1D1E76",
-    shadowOpacity: 0.3,
-    shadowRadius: 12,
-    elevation: 5,
+    shadowColor: "#141933",
+    shadowOpacity: 0.24,
+    shadowRadius: 16,
+    elevation: 8,
   },
 });

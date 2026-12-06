@@ -9,18 +9,18 @@
 
   <p>
     <a href="https://github.com/Moryjin/siraj/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/Moryjin/siraj/ci.yml?branch=main&label=CI&style=flat-square" alt="CI Status" /></a>
+    <a href="https://github.com/Moryjin/siraj/releases/latest"><img src="https://img.shields.io/badge/Android%20APK-v2.0.0-d97706?style=flat-square&logo=android&logoColor=white" alt="Download Android APK" /></a>
     <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-0f766e?style=flat-square" alt="MIT License" /></a>
     <img src="https://img.shields.io/badge/Expo-SDK%2054-141933?style=flat-square&logo=expo&logoColor=white" alt="Expo SDK 54" />
     <img src="https://img.shields.io/badge/TypeScript-5.9-3178c6?style=flat-square&logo=typescript&logoColor=white" alt="TypeScript" />
-    <img src="https://img.shields.io/badge/Status-Prototype%20v1.2-d97706?style=flat-square" alt="Prototype v1.2" />
-    <img src="https://img.shields.io/badge/RTL-Arabic%20First-0f766e?style=flat-square" alt="Arabic First RTL" />
+    <img src="https://img.shields.io/badge/Realtime-Supabase%20RLS-0f766e?style=flat-square&logo=supabase&logoColor=white" alt="Supabase Realtime" />
   </p>
 
   <p>
+    <a href="https://github.com/Moryjin/siraj/releases/latest"><strong>📱 تحميل APK للأندرويد</strong></a> ·
     <a href="https://moryjin.github.io/siraj/"><strong>🌐 الموقع التعريفي</strong></a> ·
     <a href="#لماذا-سراج">المميزات</a> ·
     <a href="#البنية-المعمارية">البنية</a> ·
-    <a href="#الحدود-الصريحة">الحدود الصريحة</a> ·
     <a href="#ابدأ-محلياً">التشغيل السريع</a> ·
     <a href="#خريطة-المستندات">الوثائق</a> ·
     <a href="README_EN.md">English</a>
@@ -62,9 +62,10 @@
 
 ```mermaid
 flowchart LR
-    App["Siraj App<br/>Expo 54 · React Native · RTL"] --> Core["siraj-core<br/>Envelopes · Identity · Policies · Audit"]
-    App --> Local["Local Transport<br/>LAN TCP Rooms &amp; Android Bluetooth"]
+    App["Siraj v2.0 App<br/>Lantern &amp; Proof · Reanimated 4 · RTL"] --> Core["siraj-core<br/>Envelopes · Identity · Policies · Audit"]
+    App --> Local["Offline Transport<br/>LAN TCP Rooms &amp; Android Bluetooth"]
     App --> Vault["Local Security<br/>Salted Vault · PIN Lockout · Wipe"]
+    App -. "Live Sync (Optional)" .-> Supa["Supabase Realtime + RLS<br/>Profiles · Conversations · Messages"]
     App -. "Optional tRPC API" .-> Server["Express + tRPC Server<br/>CORS Guard · Rate Limiter"]
     Server -. "Server-Side Only" .-> Gemini["Gemini Assistant API"]
 ```
@@ -171,7 +172,8 @@ pnpm test         # تشغيل اختبارات Vitest
 | [المراسلة المحلية](docs/LOCAL_MESSAGING.md) · [البلوتوث](docs/BLUETOOTH_CHAT_AR.md) | تفاصيل وبروتوكول الغرف المحلية وتجارب البلوتوث |
 | [خيارات الاستضافة](docs/HOSTING_OPTIONS_AR.md) · [المجانية](docs/FREE_HOSTING_OPTIONS_AR.md) | مقارنة عملية لخيارات استضافة الخادم وقواعد البيانات |
 | [دليل المساهمة](CONTRIBUTING.md) · [اتفاقية الاستخدام](docs/USER_AGREEMENT_AR.md) | قواعد المساهمة والمراجعة والاستخدام العادل |
-| [ملاحظات إصدار `v1.2.0`](docs/RELEASE_NOTES_v1.2.0_AR.md) | ملخص أبرز إضافات الإصدار وحدوده |
+| [ملاحظات إصدار `v2.0.0`](docs/RELEASE_NOTES_v2.0.0_AR.md) · [دليل `Supabase Realtime`](docs/SUPABASE_REALTIME_AR.md) | تفاصيل النقلة النوعية `v2.0` وتفعيل المزامنة الفورية و`RLS` |
+| [ملاحظات إصدار `v1.2.0`](docs/RELEASE_NOTES_v1.2.0_AR.md) | ملخص إضافات الإصدار السابق وحدوده |
 
 ---
 
