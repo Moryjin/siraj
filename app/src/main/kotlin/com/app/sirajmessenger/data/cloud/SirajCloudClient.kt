@@ -691,7 +691,7 @@ class SirajCloudClient(private val storage: SirajStorage) {
                 code to (code in 200..299)
             } else {
                 val encoded = URLEncoder.encode(followingHandle.lowercase(Locale.ROOT), "UTF-8")
-                val code = deleteRequest(
+                val (code, _) = deleteRequest(
                     "/rest/v1/user_follows?follower_id=eq.${session.userId}&following_handle=eq.$encoded",
                     bearer = session.accessToken,
                 )
