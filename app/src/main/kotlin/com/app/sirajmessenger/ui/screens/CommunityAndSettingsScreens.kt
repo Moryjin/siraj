@@ -432,7 +432,7 @@ fun SettingsScreen(
         }
 
         Text(
-            text = "سراج الإصدار 5.0.0-m3 · نظام تصميم :core:ui + Room + Keystore + PBKDF2 · مفتوح المصدر (MIT)",
+            text = "سراج الإصدار 5.0.0 · Kotlin Multi-Module + Room + Keystore + AES-256-GCM + WorkManager · (MIT)",
             style = MaterialTheme.typography.bodySmall,
             color = palette.muted,
             modifier = Modifier.padding(horizontal = 6.dp),
