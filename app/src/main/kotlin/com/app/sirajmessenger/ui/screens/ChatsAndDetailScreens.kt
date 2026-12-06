@@ -51,6 +51,7 @@ import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Forum
+import androidx.compose.material.icons.rounded.Groups
 import androidx.compose.material.icons.rounded.Image
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Mic
@@ -177,6 +178,7 @@ fun ChatsScreen(
     var query by remember { mutableStateOf("") }
     var filter by remember { mutableStateOf("all") }
     var sheetChat by remember { mutableStateOf<ChatThread?>(null) }
+    var showCreateGroup by remember { mutableStateOf(false) }
 
     val blockedSet = remember(state.blockedHandles) { state.blockedHandles.map { it.lowercase() }.toSet() }
     val visibleChats = remember(state.chats, blockedSet, query, filter) {
@@ -256,6 +258,12 @@ fun ChatsScreen(
                     }
 
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        SirajIconTile(
+                            icon = Icons.Rounded.Groups,
+                            contentDescription = "إنشاء أو انضمام لمجموعة",
+                            tint = palette.primary,
+                            onClick = { showCreateGroup = true },
+                        )
                         SirajIconTile(
                             icon = Icons.Rounded.Search,
                             contentDescription = strings.searchGlobalTitle,
@@ -533,6 +541,14 @@ fun ChatsScreen(
             }
         }
     }
+
+    if (showCreateGroup) {
+        CreateOrJoinGroupSheet(
+            vm = vm,
+            onDismiss = { showCreateGroup = false },
+            onGroupReady = { id -> onOpenChat(id) },
+        )
+    }
 }
 
 @Composable
@@ -623,6 +639,7 @@ fun ChatDetailScreen(
     var forwardMsg by remember { mutableStateOf<ChatMessage?>(null) }
     var viewerImage by remember { mutableStateOf<MediaAttachment?>(null) }
     var showTools by remember { mutableStateOf(false) }
+    var showGroupMgmt by remember { mutableStateOf(false) }
     var showSafetySheet by remember { mutableStateOf(false) }
     var safetyLoading by remember { mutableStateOf(false) }
     var safetyInfo by remember { mutableStateOf<SafetyNumberInfo?>(null) }
@@ -768,6 +785,12 @@ fun ChatDetailScreen(
                     placeholder = strings.searchInChatPlaceholder,
                 )
             }
+        }
+
+        // Milestone 9: Pinned Group Announcement Banner
+        val groupAnn = chat?.groupInfo?.pinnedAnnouncement.orEmpty()
+        if (chat?.isGroup == true && groupAnn.isNotBlank()) {
+            SirajStatusBanner(message = "📢 إعلان المجموعة: $groupAnn")
         }
 
         // Sticky Pinned Message Banner
@@ -1098,6 +1121,16 @@ fun ChatDetailScreen(
             ) {
                 Text(strings.chatToolsTitle, style = MaterialTheme.typography.titleLarge, color = palette.text)
                 Spacer(Modifier.height(8.dp))
+                if (chat.isGroup && chat.groupInfo != null) {
+                    SheetActionRow(
+                        icon = Icons.Rounded.Groups,
+                        title = "إدارة المجموعة والأعضاء والصلاحيات (RBAC)",
+                        tint = palette.primary,
+                    ) {
+                        showTools = false
+                        showGroupMgmt = true
+                    }
+                }
                 SheetActionRow(
                     icon = Icons.Rounded.VerifiedUser,
                     title = "رقم الأمان والتحقق (E2EE)",
@@ -1246,6 +1279,14 @@ fun ChatDetailScreen(
         FullScreenImageViewerDialog(
             attachment = img,
             onDismiss = { viewerImage = null },
+        )
+    }
+
+    if (showGroupMgmt && chat != null && chat.groupInfo != null) {
+        GroupManagementSheet(
+            vm = vm,
+            chat = chat,
+            onDismiss = { showGroupMgmt = false },
         )
     }
 }

@@ -3,8 +3,11 @@ package com.app.sirajmessenger.data.cloud
 import com.app.sirajmessenger.core.security.SirajE2eeProtocol
 import com.app.sirajmessenger.data.local.SirajStorage
 import com.app.sirajmessenger.data.model.ChatMessage
+import com.app.sirajmessenger.data.model.CommunityPost
 import com.app.sirajmessenger.data.model.E2eePublicKeyBundle
+import com.app.sirajmessenger.data.model.PostAudience
 import com.app.sirajmessenger.data.model.RegisteredDevice
+import com.app.sirajmessenger.data.model.SocialStory
 import com.app.sirajmessenger.data.model.isUuid
 import java.net.URLEncoder
 import kotlinx.coroutines.Dispatchers
@@ -528,6 +531,173 @@ class SirajCloudClient(private val storage: SirajStorage) {
             } else null
             uploadCode to (signedUrl ?: "$baseUrl/storage/v1/object/authenticated/siraj-media/$objectPath")
         }
+    }
+
+    // ---- Milestone 9: Cloud Groups & Invite RPCs ----
+
+    suspend fun createCloudGroup(
+        title: String,
+        description: String,
+        isPublic: Boolean,
+        inviteCode: String,
+    ): Pair<String, String>? = withContext(Dispatchers.IO) {
+        val payload = buildJsonObject {
+            put("p_title", title)
+            put("p_description", description)
+            put("p_is_public", isPublic)
+            put("p_invite_code", inviteCode)
+        }
+        withValidAuth { session ->
+            val (code, body) = postJson("/rest/v1/rpc/create_siraj_group", payload, bearer = session.accessToken)
+            val parsed = if (code in 200..299 && body.isNotBlank()) {
+                runCatching {
+                    val obj = json.parseToJsonElement(body).jsonObject
+                    val convId = obj["conversationId"]?.jsonPrimitive?.contentOrNull ?: return@runCatching null
+                    val codeOut = obj["inviteCode"]?.jsonPrimitive?.contentOrNull ?: inviteCode
+                    convId to codeOut
+                }.getOrNull()
+            } else null
+            code to parsed
+        }
+    }
+
+    suspend fun joinCloudGroupByInvite(inviteCode: String): Triple<String, String, String>? = withContext(Dispatchers.IO) {
+        val payload = buildJsonObject { put("p_invite_code", inviteCode) }
+        withValidAuth { session ->
+            val (code, body) = postJson("/rest/v1/rpc/join_group_by_invite", payload, bearer = session.accessToken)
+            val parsed = if (code in 200..299 && body.isNotBlank() && body != "null") {
+                runCatching {
+                    val obj = json.parseToJsonElement(body).jsonObject
+                    val convId = obj["conversationId"]?.jsonPrimitive?.contentOrNull ?: return@runCatching null
+                    val title = obj["title"]?.jsonPrimitive?.contentOrNull ?: "مجموعة سراج"
+                    val desc = obj["description"]?.jsonPrimitive?.contentOrNull.orEmpty()
+                    Triple(convId, title, desc)
+                }.getOrNull()
+            } else null
+            code to parsed
+        }
+    }
+
+    // ---- Milestone 10: Cloud Social Posts, Comments, Stories & Follows ----
+
+    suspend fun publishCloudSocialPost(
+        authorName: String,
+        authorHandle: String,
+        body: String,
+        audience: PostAudience,
+    ): Boolean = withContext(Dispatchers.IO) {
+        withValidAuth { session ->
+            val payload = buildJsonObject {
+                put("author_id", session.userId)
+                put("author_name", authorName)
+                put("author_handle", authorHandle)
+                put("body", body)
+                put("audience", audience.name)
+            }
+            val (code, _) = postJson("/rest/v1/social_posts", payload, bearer = session.accessToken)
+            code to (code in 200..299)
+        } ?: false
+    }
+
+    suspend fun fetchCloudSocialPosts(): List<CommunityPost> = withContext(Dispatchers.IO) {
+        withValidAuth { session ->
+            val (code, body) = getJson(
+                "/rest/v1/social_posts?select=id,author_name,author_handle,body,audience,likes_count,created_at&order=created_at.desc&limit=50",
+                bearer = session.accessToken,
+            )
+            val list = if (code in 200..299) {
+                runCatching {
+                    json.parseToJsonElement(body).jsonArray.mapNotNull { elem ->
+                        val o = elem.jsonObject
+                        val id = o["id"]?.jsonPrimitive?.contentOrNull ?: return@mapNotNull null
+                        val text = o["body"]?.jsonPrimitive?.contentOrNull ?: return@mapNotNull null
+                        val createdIso = o["created_at"]?.jsonPrimitive?.contentOrNull
+                        CommunityPost(
+                            id = id,
+                            authorName = o["author_name"]?.jsonPrimitive?.contentOrNull ?: "مستخدم سراج",
+                            authorHandle = o["author_handle"]?.jsonPrimitive?.contentOrNull ?: "@siraj",
+                            text = text,
+                            createdAtLabel = formatIsoTime(createdIso),
+                            createdAtMs = parseIsoMillis(createdIso),
+                            likesCount = o["likes_count"]?.jsonPrimitive?.contentOrNull?.toIntOrNull() ?: 0,
+                            audience = runCatching {
+                                PostAudience.valueOf(o["audience"]?.jsonPrimitive?.contentOrNull ?: "PUBLIC")
+                            }.getOrDefault(PostAudience.PUBLIC),
+                        )
+                    }
+                }.getOrDefault(emptyList())
+            } else emptyList()
+            code to list
+        }.orEmpty()
+    }
+
+    suspend fun publishCloudStory(
+        authorName: String,
+        authorHandle: String,
+        text: String,
+        bgColorHex: Long,
+    ): Boolean = withContext(Dispatchers.IO) {
+        withValidAuth { session ->
+            val payload = buildJsonObject {
+                put("author_id", session.userId)
+                put("author_name", authorName)
+                put("author_handle", authorHandle)
+                put("text", text)
+                put("bg_color_hex", bgColorHex)
+            }
+            val (code, _) = postJson("/rest/v1/social_stories", payload, bearer = session.accessToken)
+            code to (code in 200..299)
+        } ?: false
+    }
+
+    suspend fun fetchCloudStories(): List<SocialStory> = withContext(Dispatchers.IO) {
+        withValidAuth { session ->
+            val (code, body) = getJson(
+                "/rest/v1/social_stories?select=id,author_name,author_handle,text,bg_color_hex,created_at,expires_at&order=created_at.desc&limit=30",
+                bearer = session.accessToken,
+            )
+            val list = if (code in 200..299) {
+                runCatching {
+                    json.parseToJsonElement(body).jsonArray.mapNotNull { elem ->
+                        val o = elem.jsonObject
+                        val id = o["id"]?.jsonPrimitive?.contentOrNull ?: return@mapNotNull null
+                        val text = o["text"]?.jsonPrimitive?.contentOrNull ?: return@mapNotNull null
+                        val createdMs = parseIsoMillis(o["created_at"]?.jsonPrimitive?.contentOrNull)
+                        val expiresMs = parseIsoMillis(o["expires_at"]?.jsonPrimitive?.contentOrNull)
+                        SocialStory(
+                            id = id,
+                            authorName = o["author_name"]?.jsonPrimitive?.contentOrNull ?: "مستخدم سراج",
+                            authorHandle = o["author_handle"]?.jsonPrimitive?.contentOrNull ?: "@siraj",
+                            text = text,
+                            bgColorHex = o["bg_color_hex"]?.jsonPrimitive?.contentOrNull?.toLongOrNull() ?: 0xFF1E3A8AL,
+                            createdAtMs = createdMs,
+                            expiresAtMs = expiresMs,
+                        )
+                    }
+                }.getOrDefault(emptyList())
+            } else emptyList()
+            code to list
+        }.orEmpty()
+    }
+
+    suspend fun syncCloudFollow(followingHandle: String, follow: Boolean): Boolean = withContext(Dispatchers.IO) {
+        withValidAuth { session ->
+            if (follow) {
+                val payload = buildJsonObject {
+                    put("follower_id", session.userId)
+                    put("following_handle", followingHandle.lowercase(Locale.ROOT))
+                }
+                val (code, _) = postJson("/rest/v1/user_follows", payload, bearer = session.accessToken)
+                code to (code in 200..299)
+            } else {
+                val encoded = URLEncoder.encode(followingHandle.lowercase(Locale.ROOT), "UTF-8")
+                val code = deleteRequest(
+                    "/rest/v1/user_follows?follower_id=eq.${session.userId}&following_handle=eq.$encoded",
+                    bearer = session.accessToken,
+                )
+                code to (code in 200..299)
+            }
+        } ?: false
     }
 
     @Synchronized

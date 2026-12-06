@@ -1,6 +1,6 @@
 # Siraj — Honest Feature Implementation Status (`FEATURE_STATUS.md`)
 
-> **Last Verified Against:** Milestones 7–8 (`v5.3.0-m7-m8`, branch `feat/m7-m8-media-offline`) — updated at completion of every milestone.
+> **Last Verified Against:** Milestones 9–10 (`v5.4.0-m9-m10`, branch `feat/m9-m10-groups-social`) — updated at completion of every milestone.
 > **Legend:**
 > - `✅ REAL` — Implemented with real backend/OS functionality and verified by build/tests.
 > - `🟡 PARTIAL` — Working core exists, but missing production hardening or secondary capabilities noted explicitly.
@@ -27,8 +27,8 @@
 | **Media** | Image, Voice Note (`MediaRecorder`/`MediaPlayer`) & File Sharing + Full-Screen Viewer | ✅ REAL | Real Android `BitmapFactory` JPEG compression, `M4A/AAC` voice recorder + live waveform player, `60 MB` LRU disk cache, `FileProvider`, `Room Migration(1, 2)`, `SirajMediaWireCodec` (E2EE-compatible), Supabase Storage upload (`0007_storage_media_policies.sql`) & `FullScreenImageViewerDialog`. *(Apply `0007` SQL in Supabase Dashboard for cloud storage bucket.)* | M7 ✅ |
 | **Offline** | Encrypted Wi-Fi LAN Rooms (`AES-256-GCM AEAD` + `NsdManager`) & Store-and-Forward | ✅ REAL | Every LAN frame authenticated & encrypted via `SirajLanAead` (`HKDF-SHA256` + `AES-256-GCM`), automatic NSD discovery, QR invite & `OfflineStoreForwardQueue`. | M8 ✅ |
 | **Offline** | Bluetooth Classic RFCOMM Direct Transport (`AEAD`) | 🟡 PARTIAL (NEEDS 2 PHYSICAL DEVICES) | Implemented real Android `BluetoothRoomEngine` (`RFCOMM` sockets + `AES-256-GCM AEAD` + Android 12+ runtime permissions + bonded peer list + Store-and-Forward). **Requires physical two-phone Bluetooth pairing validation.** | M8 ✅ |
-| **Groups** | Private/Public Groups, Roles & Permissions | 🔴 NOT IMPLEMENTED | SQL schema has `conversations.kind='group'`, but group creation/RBAC/UI scheduled in M9. | M9 |
-| **Social** | Cloud Social Feed, Comments, Stories & Moderation | 🟡 PARTIAL | Local-only community composer exists; cloud feed/follows/stories scheduled in M10. | M10 |
+| **Groups** | Private/Public Groups, Roles (RBAC), Announcements & QR Invite Links | ✅ REAL | `0008_groups_and_social.sql` (`create_siraj_group`, `join_group_by_invite`), `GroupRbac` (`OWNER`/`ADMIN`/`MODERATOR`/`MEMBER`), `siraj://group/{code}` deep links + QR, `Room Migration(2, 3)`, `CreateOrJoinGroupSheet` & `GroupManagementSheet`. *(Apply `0008` SQL in Supabase Dashboard for cloud sync.)* | M9 ✅ |
+| **Social** | Cloud Social Feed, Comments, 24h Stories, Follows & Audience Privacy | ✅ REAL | `social_posts`, `social_comments`, `user_follows`, 24h `social_stories` (`0008`), audience selector (`PUBLIC`/`FOLLOWERS`), feed filters, story viewer, comments bottom sheet & direct moderation reporting. | M10 ✅ |
 | **Calls** | Real Audio & Video Calling (WebRTC) | 🔴 NOT IMPLEMENTED | Scheduled in M11 (WebRTC + signaling + STUN/TURN). | M11 |
 | **AI** | Opt-In Isolated AI Assistant (BYOK / Self-Hosted) | 🔴 NOT IMPLEMENTED | Scheduled in M13. | M13 |
 | **QA** | Unit, Room, Sync, UI & Multi-Device Tests | 🟡 PARTIAL | Expanding JUnit suite across all `:core:*` modules in M2; Compose UI & physical device matrix in M14–M15. | M2, M15 |

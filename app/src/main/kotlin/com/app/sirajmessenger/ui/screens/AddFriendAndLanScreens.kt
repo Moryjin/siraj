@@ -168,6 +168,19 @@ fun AddFriendScreen(
                             onOpenLan()
                             return@Button
                         }
+                        is ParsedSirajInvite.GroupInvite -> {
+                            scope.launch {
+                                busy = true
+                                val joinedId = vm.joinGroupByInvite(parsed.code)
+                                busy = false
+                                if (joinedId != null) {
+                                    onChatOpened(joinedId)
+                                } else {
+                                    error = "تعذر الانضمام للمجموعة بالرمز ${parsed.code}"
+                                }
+                            }
+                            return@Button
+                        }
                         is ParsedSirajInvite.Handle -> {
                             scope.launch {
                                 busy = true

@@ -16,7 +16,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         BlockedHandleEntity::class,
         SafetyReportEntity::class,
     ],
-    version = 2,
+    version = 3,
     exportSchema = false,
 )
 abstract class SirajDatabase : RoomDatabase() {
@@ -33,6 +33,15 @@ abstract class SirajDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE conversations ADD COLUMN isGroup INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("ALTER TABLE conversations ADD COLUMN groupInfoJson TEXT")
+                db.execSQL("ALTER TABLE community_posts ADD COLUMN audience TEXT NOT NULL DEFAULT 'PUBLIC'")
+                db.execSQL("ALTER TABLE community_posts ADD COLUMN commentsJson TEXT NOT NULL DEFAULT '[]'")
+            }
+        }
+
         @Volatile
         private var instance: SirajDatabase? = null
 
@@ -42,7 +51,7 @@ abstract class SirajDatabase : RoomDatabase() {
                     context.applicationContext,
                     SirajDatabase::class.java,
                     "siraj_v5.db",
-                ).addMigrations(MIGRATION_1_2).build().also { instance = it }
+                ).addMigrations(MIGRATION_1_2, MIGRATION_2_3).build().also { instance = it }
             }
         }
     }

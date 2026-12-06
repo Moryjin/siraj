@@ -27,11 +27,15 @@ import com.app.sirajmessenger.data.model.CommunityPost
 import com.app.sirajmessenger.data.model.E2eePrivateIdentity
 import com.app.sirajmessenger.data.model.MediaAttachment
 import com.app.sirajmessenger.data.model.MessageDeliveryStatus
+import com.app.sirajmessenger.data.model.PostAudience
+import com.app.sirajmessenger.data.model.PostComment
 import com.app.sirajmessenger.data.model.ReplyReference
 import com.app.sirajmessenger.data.model.SIRAJ_SCHEMA_VERSION
 import com.app.sirajmessenger.data.model.SafetyReport
 import com.app.sirajmessenger.data.model.SirajAccentPreset
+import com.app.sirajmessenger.data.model.SirajGroupInfo
 import com.app.sirajmessenger.data.model.SirajState
+import com.app.sirajmessenger.data.model.SocialStory
 import com.app.sirajmessenger.data.model.UserProfile
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
@@ -102,6 +106,12 @@ class SirajStorage(context: Context) {
                 notificationsEnabled = prefs[PREF_NOTIFICATIONS] ?: true,
                 chats = chats,
                 posts = posts,
+                stories = prefs[PREF_STORIES_JSON]?.let { raw ->
+                    runCatching { LocalBackupEngine.json.decodeFromString<List<SocialStory>>(raw) }.getOrDefault(emptyList())
+                }.orEmpty(),
+                followingHandles = prefs[PREF_FOLLOWING_JSON]?.let { raw ->
+                    runCatching { LocalBackupEngine.json.decodeFromString<List<String>>(raw) }.getOrDefault(emptyList())
+                }.orEmpty(),
                 blockedHandles = blocked,
                 reports = reports,
             )
@@ -143,6 +153,8 @@ class SirajStorage(context: Context) {
             p[PREF_SCREENSHOT_PROTECT] = state.screenshotProtectionEnabled
             p[PREF_READ_RECEIPTS] = state.readReceipts
             p[PREF_NOTIFICATIONS] = state.notificationsEnabled
+            p[PREF_STORIES_JSON] = LocalBackupEngine.json.encodeToString(state.stories)
+            p[PREF_FOLLOWING_JSON] = LocalBackupEngine.json.encodeToString(state.followingHandles)
         }
 
         db.withTransaction {
@@ -395,6 +407,8 @@ class SirajStorage(context: Context) {
         private val PREF_SCREENSHOT_PROTECT = booleanPreferencesKey("screenshot_protection")
         private val PREF_READ_RECEIPTS = booleanPreferencesKey("read_receipts")
         private val PREF_NOTIFICATIONS = booleanPreferencesKey("notifications_enabled")
+        private val PREF_STORIES_JSON = stringPreferencesKey("social_stories_json")
+        private val PREF_FOLLOWING_JSON = stringPreferencesKey("social_following_json")
 
         private const val KEY_DEVICE_ID = "siraj_device_id"
         private const val KEY_E2EE_IDENTITY = "siraj_e2ee_identity_v1"
@@ -427,6 +441,8 @@ private fun ChatThread.toEntity(): ConversationEntity = ConversationEntity(
     disappearingSeconds = disappearingSeconds,
     isCloud = isCloud,
     draftText = draftText,
+    isGroup = isGroup,
+    groupInfoJson = groupInfo?.let { LocalBackupEngine.json.encodeToString(it) },
 )
 
 private fun ConversationEntity.toDomain(messages: List<ChatMessage>): ChatThread = ChatThread(
@@ -445,6 +461,10 @@ private fun ConversationEntity.toDomain(messages: List<ChatMessage>): ChatThread
     isCloud = isCloud,
     draftText = draftText,
     messages = messages,
+    isGroup = isGroup,
+    groupInfo = groupInfoJson?.let { raw ->
+        runCatching { LocalBackupEngine.json.decodeFromString<SirajGroupInfo>(raw) }.getOrNull()
+    },
 )
 
 private fun ChatMessage.toEntity(conversationId: String): MessageEntity = MessageEntity(
@@ -502,6 +522,8 @@ private fun CommunityPost.toEntity(): CommunityPostEntity = CommunityPostEntity(
     liked = liked,
     saved = saved,
     likesCount = likesCount,
+    audience = audience.name,
+    commentsJson = LocalBackupEngine.json.encodeToString(comments),
 )
 
 private fun CommunityPostEntity.toDomain(): CommunityPost = CommunityPost(
@@ -514,6 +536,8 @@ private fun CommunityPostEntity.toDomain(): CommunityPost = CommunityPost(
     liked = liked,
     saved = saved,
     likesCount = likesCount,
+    audience = runCatching { PostAudience.valueOf(audience) }.getOrDefault(PostAudience.PUBLIC),
+    comments = runCatching { LocalBackupEngine.json.decodeFromString<List<PostComment>>(commentsJson) }.getOrDefault(emptyList()),
 )
 
 private fun SafetyReport.toEntity(): SafetyReportEntity = SafetyReportEntity(

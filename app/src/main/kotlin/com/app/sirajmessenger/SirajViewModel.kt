@@ -28,17 +28,24 @@ import com.app.sirajmessenger.data.model.ChatMessage
 import com.app.sirajmessenger.data.model.ChatThread
 import com.app.sirajmessenger.data.model.CommunityPost
 import com.app.sirajmessenger.data.model.E2eePublicKeyBundle
+import com.app.sirajmessenger.data.model.GroupMember
+import com.app.sirajmessenger.data.model.GroupRbac
+import com.app.sirajmessenger.data.model.GroupRole
 import com.app.sirajmessenger.data.model.MediaAttachment
 import com.app.sirajmessenger.data.model.MediaAttachmentType
 import com.app.sirajmessenger.data.model.MessageDeliveryStatus
+import com.app.sirajmessenger.data.model.PostAudience
+import com.app.sirajmessenger.data.model.PostComment
 import com.app.sirajmessenger.data.model.RegisteredDevice
 import com.app.sirajmessenger.data.model.ReplyReference
 import com.app.sirajmessenger.data.model.SELF_NOTES_CHAT_ID
 import com.app.sirajmessenger.data.model.SafetyNumberInfo
 import com.app.sirajmessenger.data.model.SafetyReport
 import com.app.sirajmessenger.data.model.SirajAccentPreset
+import com.app.sirajmessenger.data.model.SirajGroupInfo
 import com.app.sirajmessenger.data.model.SirajMediaWireCodec
 import com.app.sirajmessenger.data.model.SirajState
+import com.app.sirajmessenger.data.model.SocialStory
 import com.app.sirajmessenger.data.offline.BluetoothRoomEngine
 import com.app.sirajmessenger.data.offline.BluetoothRoomUiState
 import com.app.sirajmessenger.data.model.isUuid
@@ -1086,20 +1093,268 @@ class SirajViewModel(application: Application) : AndroidViewModel(application) {
         return true
     }
 
-    fun addCommunityPost(text: String): Boolean {
+    // ---- Milestone 9: Groups & RBAC ----
+
+    suspend fun createGroup(
+        title: String,
+        description: String,
+        isPublic: Boolean,
+        initialMemberHandles: List<String> = emptyList(),
+    ): String? {
+        val cleanTitle = title.trim()
+        if (cleanTitle.length < 2) return null
+        val myHandle = _state.value.profile.sirajId.takeIf { it.isNotBlank() }?.let { "@$it" } ?: "@siraj"
+        val myName = _state.value.profile.name.ifBlank { "مستخدم سراج" }
+        val localCode = "GRP-" + java.util.UUID.randomUUID().toString().replace("-", "").take(6).uppercase(Locale.ROOT)
+        val cloudResult = if (_cloudSignedIn.value) {
+            runCatching { cloud.createCloudGroup(cleanTitle, description.trim(), isPublic, localCode) }.getOrNull()
+        } else null
+
+        val groupId = cloudResult?.first ?: "grp-${System.currentTimeMillis()}"
+        val inviteCode = cloudResult?.second ?: localCode
+
+        val members = buildList {
+            add(GroupMember(handle = myHandle, displayName = myName, role = GroupRole.OWNER))
+            initialMemberHandles.map { normalizeSirajHandle(it) }
+                .filter { it.isNotBlank() && it != myHandle }
+                .distinct()
+                .forEach { h ->
+                    add(GroupMember(handle = h, displayName = h.trimStart('@'), role = GroupRole.MEMBER))
+                }
+        }
+        val info = SirajGroupInfo(
+            groupId = groupId,
+            title = cleanTitle,
+            description = description.trim(),
+            inviteCode = inviteCode,
+            isPublic = isPublic,
+            myRole = GroupRole.OWNER,
+            members = members,
+        )
+        val groupThread = ChatThread(
+            id = groupId,
+            name = cleanTitle,
+            handle = "#$inviteCode",
+            avatarColorHex = 0xFF7C3AEDL,
+            lastMessage = "تم إنشاء المجموعة (${members.size} أعضاء)",
+            updatedAtLabel = "الآن",
+            isCloud = cloudResult != null,
+            isGroup = true,
+            groupInfo = info,
+        )
+        updateAndPersist { current ->
+            current.copy(chats = listOf(groupThread) + current.chats.filterNot { it.id == groupId })
+        }
+        return groupId
+    }
+
+    suspend fun joinGroupByInvite(rawCode: String): String? {
+        val clean = rawCode.trim().uppercase(Locale.ROOT).removePrefix("SIRAJ://GROUP/")
+        if (clean.length < 4) return null
+        val existing = _state.value.chats.find { it.groupInfo?.inviteCode.equals(clean, ignoreCase = true) }
+        if (existing != null) return existing.id
+
+        val cloudJoined = if (_cloudSignedIn.value) {
+            runCatching { cloud.joinCloudGroupByInvite(clean) }.getOrNull()
+        } else null
+
+        val groupId = cloudJoined?.first ?: "grp-join-$clean"
+        val title = cloudJoined?.second ?: "مجموعة ($clean)"
+        val desc = cloudJoined?.third.orEmpty()
+        val myHandle = _state.value.profile.sirajId.takeIf { it.isNotBlank() }?.let { "@$it" } ?: "@siraj"
+        val myName = _state.value.profile.name.ifBlank { "مستخدم سراج" }
+        val info = SirajGroupInfo(
+            groupId = groupId,
+            title = title,
+            description = desc,
+            inviteCode = clean,
+            myRole = GroupRole.MEMBER,
+            members = listOf(GroupMember(handle = myHandle, displayName = myName, role = GroupRole.MEMBER)),
+        )
+        val thread = ChatThread(
+            id = groupId,
+            name = title,
+            handle = "#$clean",
+            avatarColorHex = 0xFF0D9488L,
+            lastMessage = "انضممت عبر رمز الدعوة $clean",
+            updatedAtLabel = "الآن",
+            isCloud = cloudJoined != null,
+            isGroup = true,
+            groupInfo = info,
+        )
+        updateAndPersist { current ->
+            current.copy(chats = listOf(thread) + current.chats.filterNot { it.id == groupId })
+        }
+        return groupId
+    }
+
+    fun addGroupMember(chatId: String, rawHandle: String): Boolean {
+        val norm = normalizeSirajHandle(rawHandle)
+        if (norm.isBlank()) return false
+        val chat = _state.value.chats.find { it.id == chatId } ?: return false
+        val info = chat.groupInfo ?: return false
+        if (!GroupRbac.canManageMembers(info.myRole)) return false
+        if (info.members.any { it.handle.equals(norm, ignoreCase = true) }) return false
+        val updatedInfo = info.copy(
+            members = info.members + GroupMember(handle = norm, displayName = norm.trimStart('@'), role = GroupRole.MEMBER),
+        )
+        updateAndPersist { current ->
+            current.copy(chats = current.chats.map { if (it.id == chatId) it.copy(groupInfo = updatedInfo) else it })
+        }
+        return true
+    }
+
+    fun updateGroupMemberRole(chatId: String, memberHandle: String, newRole: GroupRole): Boolean {
+        val chat = _state.value.chats.find { it.id == chatId } ?: return false
+        val info = chat.groupInfo ?: return false
+        if (!GroupRbac.canPromoteTo(info.myRole, newRole)) return false
+        val updatedInfo = info.copy(
+            members = info.members.map { m ->
+                if (m.handle.equals(memberHandle, ignoreCase = true) && m.role != GroupRole.OWNER) {
+                    m.copy(role = newRole)
+                } else m
+            },
+        )
+        updateAndPersist { current ->
+            current.copy(chats = current.chats.map { if (it.id == chatId) it.copy(groupInfo = updatedInfo) else it })
+        }
+        return true
+    }
+
+    fun updateGroupAnnouncement(chatId: String, announcement: String): Boolean {
+        val chat = _state.value.chats.find { it.id == chatId } ?: return false
+        val info = chat.groupInfo ?: return false
+        if (!GroupRbac.canPinAnnouncement(info.myRole)) return false
+        val updatedInfo = info.copy(pinnedAnnouncement = announcement.trim())
+        updateAndPersist { current ->
+            current.copy(chats = current.chats.map { if (it.id == chatId) it.copy(groupInfo = updatedInfo) else it })
+        }
+        return true
+    }
+
+    // ---- Milestone 10: Cloud Social Feed, Comments, Stories & Follows ----
+
+    fun syncCloudSocial() {
+        if (!_cloudSignedIn.value) return
+        viewModelScope.launch {
+            val remotePosts = runCatching { cloud.fetchCloudSocialPosts() }.getOrDefault(emptyList())
+            val remoteStories = runCatching { cloud.fetchCloudStories() }.getOrDefault(emptyList())
+            val now = System.currentTimeMillis()
+            updateAndPersist { s ->
+                val localById = s.posts.associateBy { it.id }
+                val mergedPosts = (remotePosts.map { rp ->
+                    val local = localById[rp.id]
+                    if (local != null) rp.copy(liked = local.liked, saved = local.saved, comments = local.comments) else rp
+                } + s.posts.filter { p -> remotePosts.none { it.id == p.id } })
+                    .sortedByDescending { it.createdAtMs }
+                    .take(100)
+
+                val mergedStories = (remoteStories + s.stories.filter { st -> remoteStories.none { it.id == st.id } })
+                    .filter { it.expiresAtMs > now }
+                    .sortedByDescending { it.createdAtMs }
+                    .take(40)
+
+                s.copy(posts = mergedPosts, stories = mergedStories)
+            }
+        }
+    }
+
+    fun addCommunityPost(text: String, audience: PostAudience = PostAudience.PUBLIC): Boolean {
         val clean = text.trim()
         if (clean.length < 2) return false
         val profile = _state.value.profile
+        val authorName = profile.name.ifBlank { "مستخدم سراج" }
+        val authorHandle = if (profile.sirajId.isNotBlank()) "@${profile.sirajId}" else "@siraj"
         val post = CommunityPost(
             id = "post-${System.currentTimeMillis()}",
+            authorName = authorName,
+            authorHandle = authorHandle,
+            text = clean,
+            createdAtLabel = "الآن",
+            createdAtMs = System.currentTimeMillis(),
+            audience = audience,
+        )
+        updateAndPersist { s -> s.copy(posts = listOf(post) + s.posts) }
+        if (_cloudSignedIn.value) {
+            viewModelScope.launch {
+                runCatching { cloud.publishCloudSocialPost(authorName, authorHandle, clean, audience) }
+            }
+        }
+        return true
+    }
+
+    fun addPostComment(postId: String, rawText: String): Boolean {
+        val clean = rawText.trim()
+        if (clean.isEmpty()) return false
+        val profile = _state.value.profile
+        val comment = PostComment(
+            id = "cmt-${System.currentTimeMillis()}",
             authorName = profile.name.ifBlank { "مستخدم سراج" },
             authorHandle = if (profile.sirajId.isNotBlank()) "@${profile.sirajId}" else "@siraj",
             text = clean,
             createdAtLabel = "الآن",
-            createdAtMs = System.currentTimeMillis(),
         )
-        updateAndPersist { s -> s.copy(posts = listOf(post) + s.posts) }
+        updateAndPersist { s ->
+            s.copy(
+                posts = s.posts.map { p ->
+                    if (p.id == postId) p.copy(comments = p.comments + comment) else p
+                },
+            )
+        }
         return true
+    }
+
+    fun publishStory(rawText: String, bgColorHex: Long = 0xFF1E3A8AL): Boolean {
+        val clean = rawText.trim()
+        if (clean.isEmpty()) return false
+        val now = System.currentTimeMillis()
+        val profile = _state.value.profile
+        val authorName = profile.name.ifBlank { "مستخدم سراج" }
+        val authorHandle = if (profile.sirajId.isNotBlank()) "@${profile.sirajId}" else "@siraj"
+        val story = SocialStory(
+            id = "story-$now",
+            authorName = authorName,
+            authorHandle = authorHandle,
+            text = clean,
+            bgColorHex = bgColorHex,
+            createdAtMs = now,
+            expiresAtMs = now + 86_400_000L,
+        )
+        updateAndPersist { s ->
+            val active = s.stories.filter { it.expiresAtMs > now }
+            s.copy(stories = listOf(story) + active)
+        }
+        if (_cloudSignedIn.value) {
+            viewModelScope.launch {
+                runCatching { cloud.publishCloudStory(authorName, authorHandle, clean, bgColorHex) }
+            }
+        }
+        return true
+    }
+
+    fun markStoryViewed(storyId: String) {
+        updateAndPersist { s ->
+            s.copy(stories = s.stories.map { if (it.id == storyId) it.copy(viewed = true) else it })
+        }
+    }
+
+    fun toggleFollowHandle(rawHandle: String) {
+        val norm = normalizeSirajHandle(rawHandle)
+        if (norm.isBlank()) return
+        val currentlyFollowing = _state.value.followingHandles.any { it.equals(norm, ignoreCase = true) }
+        updateAndPersist { s ->
+            val next = if (currentlyFollowing) {
+                s.followingHandles.filterNot { it.equals(norm, ignoreCase = true) }
+            } else {
+                (s.followingHandles + norm).distinct()
+            }
+            s.copy(followingHandles = next)
+        }
+        if (_cloudSignedIn.value) {
+            viewModelScope.launch {
+                runCatching { cloud.syncCloudFollow(norm, !currentlyFollowing) }
+            }
+        }
     }
 
     fun togglePostLike(postId: String) {

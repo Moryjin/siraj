@@ -52,4 +52,20 @@ class SirajModelValidatorsTest {
         assertEquals(null, decoded?.localPath)
         assertEquals("24 KB", SirajMediaWireCodec.formatBytes(24_576L))
     }
+
+    @Test
+    fun groupRbacEnforcesRoleHierarchy() {
+        assertTrue(GroupRbac.canManageMembers(GroupRole.OWNER))
+        assertTrue(GroupRbac.canManageMembers(GroupRole.ADMIN))
+        assertFalse(GroupRbac.canManageMembers(GroupRole.MODERATOR))
+        assertFalse(GroupRbac.canManageMembers(GroupRole.MEMBER))
+
+        assertTrue(GroupRbac.canPinAnnouncement(GroupRole.MODERATOR))
+        assertFalse(GroupRbac.canPinAnnouncement(GroupRole.MEMBER))
+
+        assertTrue(GroupRbac.canPromoteTo(GroupRole.OWNER, GroupRole.ADMIN))
+        assertFalse(GroupRbac.canPromoteTo(GroupRole.OWNER, GroupRole.OWNER))
+        assertTrue(GroupRbac.canPromoteTo(GroupRole.ADMIN, GroupRole.MODERATOR))
+        assertFalse(GroupRbac.canPromoteTo(GroupRole.ADMIN, GroupRole.ADMIN))
+    }
 }
