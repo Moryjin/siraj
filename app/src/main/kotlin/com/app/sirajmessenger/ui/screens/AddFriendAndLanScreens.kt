@@ -174,7 +174,7 @@ fun AddFriendScreen(
                                 busy = false
                             }
                         }
-                        null -> error = "اكتب معرّفاً صحيحاً مثل @sara أو رابط siraj://add/..."
+                        ParsedSirajInvite.Invalid -> error = "اكتب معرّفاً صحيحاً مثل @sara أو رابط siraj://add/..."
                     }
                 },
                 shape = RoundedCornerShape(16.dp),
@@ -459,7 +459,7 @@ fun LanRoomScreen(
                 }
 
                 if (showQr && room.hostIp.isNotBlank() && room.roomCode.isNotBlank()) {
-                    val uri = QrCodeUtils.buildLanInviteUri(room.hostIp, SIRAJ_LAN_PORT, room.roomCode)
+                    val uri = QrCodeUtils.buildLanInviteUri(room.hostIp, room.port, room.roomCode)
                     SirajQrShareCard(
                         value = uri,
                         title = "دعوة غرفة سراج المحلية",

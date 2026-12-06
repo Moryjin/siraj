@@ -1,0 +1,34 @@
+# Siraj — Honest Feature Implementation Status (`FEATURE_STATUS.md`)
+
+> **Last Verified Against:** Milestone 1 & Milestone 2 (`v5.0.0-m2`, branch `feat/v5-milestone-1-2-foundation`) — updated at completion of every milestone.
+> **Legend:**
+> - `✅ REAL` — Implemented with real backend/OS functionality and verified by build/tests.
+> - `🟡 PARTIAL` — Working core exists, but missing production hardening or secondary capabilities noted explicitly.
+> - `🔴 NOT IMPLEMENTED` — Not built yet; explicitly scheduled in `ROADMAP.md`.
+
+---
+
+| Domain | Feature | Status | Current Reality & Remaining Gaps | Target Milestone |
+| :--- | :--- | :--- | :--- | :---: |
+| **Platform** | Multi-Module Kotlin + Jetpack Compose M3 Android App | ✅ REAL | 6 Gradle modules (`:core:model`, `:core:common`, `:core:security`, `:core:database`, `:core:ui`, `:app`), Kotlin `2.1.20`, KSP `2.1.20-2.0.1`, Compose BOM `2025.04.01`, R8 Release APK. | M2 ✅ |
+| **Platform** | Legacy TypeScript/Expo Preservation | ✅ REAL | Preserved untouched on Git branch `origin/archive/expo-v3`. | M1 ✅ |
+| **Storage** | Local Relational Database (Room SQLite + Outbox + DataStore) | ✅ REAL | `SirajDatabase` (6 Room tables with FK cascade & indexes + durable `outbox_queue`) + Jetpack DataStore + seamless one-time migration from `siraj_state_v4.json`. | M2 ✅ |
+| **Storage** | Android Keystore Encrypted Token Storage | ✅ REAL | `AndroidKeystoreVault` AES-256-GCM wraps cloud JWT access & refresh tokens + auto-upgrades legacy plaintext tokens. | M2 ✅ |
+| **UI / UX** | Arabic-First RTL + English LTR + Light / Dark / AMOLED + 4 Accents | ✅ REAL | Native `LayoutDirection.Rtl` / `Ltr` toggle, 6 bundled Arabic fonts, 3 themes + 4 custom accent presets (`AMBER`, `EMERALD`, `COBALT`, `ROSE`). Full screen-by-screen redesign in M3. | M2 ✅ / M3 |
+| **UI / UX** | Centralized `:core:ui` Design System | 🟡 PARTIAL | Extracted into `:core:ui` with palette, accent, spacing, radii & shared components; full component & 25-screen redesign continues in M3. | M3 |
+| **UI / UX** | Deep Links (`siraj://add/...`, `siraj://lan?...`) | ✅ REAL | Wired live in `MainActivity.onCreate` & `onNewIntent` via `QrCodeUtils.parseInvite`. | M2 ✅ |
+| **Auth** | Email Registration + Dual Confirmation (OTP + 1-Tap Link) | ✅ REAL | Live on Supabase Auth (`email=true`, `autoconfirm=false`) with `@siraj_id` handle provisioning + synchronized token refresh. | M4 |
+| **Auth** | Account Recovery, Multi-Device Sessions, 2FA, Account Deletion | 🔴 NOT IMPLEMENTED | Scheduled in M4 (requires `user_devices` table + email reset flow). | M4 |
+| **Messaging** | 1:1 Cloud Realtime Messaging (`Supabase PostgreSQL + RLS`) | ✅ REAL | Live send/fetch (fixed 100-msg cutoff & duplicate-key race) + `WebSocket INSERT` subscription + Room outbox enqueue on failure + hardened RLS migration `0004`. | M5 |
+| **Messaging** | Replies, Reactions, Pinning, Saving, Disappearing 24h | 🟡 PARTIAL | Works locally; full cloud sync of edits, delete-for-everyone, read receipts, typing, forwarding, drafts & WorkManager outbox retry worker scheduled in M5. | M5 |
+| **Security** | Vault PIN (PBKDF2 120k) + Persistent Lockout + `FLAG_SECURE` | ✅ REAL | `PBKDF2WithHmacSHA256` (120,000 iterations) with legacy `v4$` upgrade, persistent lockout snapshot across restarts, and real OS `WindowManager.LayoutParams.FLAG_SECURE`. | M2 ✅ |
+| **Security** | Encrypted Local Backups (`AES-256-GCM`) | ✅ REAL | Password-encrypted `AES/GCM/NoPadding` + `PBKDF2WithHmacSHA256` (120k) backup export & restore + SHA-256 verified plaintext compatibility. | M2 ✅ |
+| **Security** | True End-to-End Encryption (X3DH + Double Ratchet) | 🔴 NOT IMPLEMENTED | **NOT CLAIMED.** Requires audited cryptographic library + protocol test vectors + security review in M6. | M6 |
+| **Media** | Image, Video, Voice Note & Document Sharing | 🔴 NOT IMPLEMENTED | Scheduled in M7 (media pipeline + Supabase Storage + viewer). | M7 |
+| **Offline** | Wi-Fi LAN TCP Rooms + Automatic `NsdManager` (`_siraj._tcp.`) | ✅ REAL | Working TCP host/guest + automatic nearby discovery + `SIRAJ-XXXX` code + QR invite. | M8 |
+| **Offline** | Encrypted LAN Transport + Bluetooth Classic / BLE / Wi-Fi Direct | 🔴 NOT IMPLEMENTED | Requires `LocalTransport` abstraction + physical multi-device testing in M8. | M8 |
+| **Groups** | Private/Public Groups, Roles & Permissions | 🔴 NOT IMPLEMENTED | SQL schema has `conversations.kind='group'`, but group creation/RBAC/UI scheduled in M9. | M9 |
+| **Social** | Cloud Social Feed, Comments, Stories & Moderation | 🟡 PARTIAL | Local-only community composer exists; cloud feed/follows/stories scheduled in M10. | M10 |
+| **Calls** | Real Audio & Video Calling (WebRTC) | 🔴 NOT IMPLEMENTED | Scheduled in M11 (WebRTC + signaling + STUN/TURN). | M11 |
+| **AI** | Opt-In Isolated AI Assistant (BYOK / Self-Hosted) | 🔴 NOT IMPLEMENTED | Scheduled in M13. | M13 |
+| **QA** | Unit, Room, Sync, UI & Multi-Device Tests | 🟡 PARTIAL | Expanding JUnit suite across all `:core:*` modules in M2; Compose UI & physical device matrix in M14–M15. | M2, M15 |

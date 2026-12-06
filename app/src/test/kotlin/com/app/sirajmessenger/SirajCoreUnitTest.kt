@@ -40,12 +40,12 @@ class SirajCoreUnitTest {
 
         val hash1 = VaultCrypto.hashPin("2580")
         val hash2 = VaultCrypto.hashPin("2580")
-        assertTrue(hash1.startsWith("v4$"))
+        assertTrue(hash1.startsWith("v5$"))
         assertFalse(hash1 == hash2) // Unique random salt every time
         assertTrue(VaultCrypto.verifyPin("2580", hash1))
         assertFalse(VaultCrypto.verifyPin("9999", hash1))
 
-        val lockout = VaultPinLockout(maxAttempts = 3, lockDurationMs = 30_000L)
+        val lockout = VaultPinLockout(maxAttempts = 3, baseLockDurationMs = 30_000L)
         val t0 = 1_000_000L
         assertFalse(lockout.recordFailure(t0).locked)
         assertFalse(lockout.recordFailure(t0).locked)

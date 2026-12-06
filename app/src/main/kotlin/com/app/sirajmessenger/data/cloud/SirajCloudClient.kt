@@ -328,6 +328,7 @@ class SirajCloudClient(private val storage: SirajStorage) {
         storage.clearCloudSession()
     }
 
+    @Synchronized
     private fun refreshTokenBlocking(): SirajStorage.CloudSessionTokens? {
         val current = storage.loadCloudSession() ?: return null
         val payload = buildJsonObject { put("refresh_token", current.refreshToken) }
@@ -425,11 +426,11 @@ class SirajCloudClient(private val storage: SirajStorage) {
         if (!isUuid(conversationId)) return@withContext emptyList()
         withValidAuth { session ->
             val (code, body) = getJson(
-                "/rest/v1/messages?conversation_id=eq.$conversationId&select=id,sender_id,body,created_at,expires_at&order=created_at.asc&limit=100",
+                "/rest/v1/messages?conversation_id=eq.$conversationId&select=id,sender_id,body,reply_to_id,created_at,expires_at&order=created_at.desc&limit=100",
                 bearer = session.accessToken,
             )
             val messages = if (code in 200..299) {
-                parseMessageList(body, session.userId)
+                parseMessageList(body, session.userId).reversed()
             } else emptyList()
             code to messages
         }.orEmpty()
@@ -563,12 +564,14 @@ class SirajCloudClient(private val storage: SirajStorage) {
         val senderId = obj["sender_id"]?.jsonPrimitive?.contentOrNull.orEmpty()
         val body = obj["body"]?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() } ?: return null
         val createdIso = obj["created_at"]?.jsonPrimitive?.contentOrNull
+        val expiresIso = obj["expires_at"]?.jsonPrimitive?.contentOrNull
         return ChatMessage(
             id = id,
             fromMe = senderId == myUserId,
             text = body,
             createdAtLabel = formatIsoTime(createdIso),
             createdAtMs = parseIsoMillis(createdIso),
+            expiresAtMs = expiresIso?.let { parseIsoMillis(it) },
         )
     }
 

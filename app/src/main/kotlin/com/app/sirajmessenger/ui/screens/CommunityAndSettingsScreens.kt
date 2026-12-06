@@ -59,7 +59,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import com.app.sirajmessenger.SirajViewModel
+import com.app.sirajmessenger.data.model.AppLanguage
 import com.app.sirajmessenger.data.model.AppThemeMode
+import com.app.sirajmessenger.data.model.SirajAccentPreset
 import com.app.sirajmessenger.ui.components.AvatarBadge
 import com.app.sirajmessenger.ui.components.LanternEmptyCard
 import com.app.sirajmessenger.ui.components.StatusChip
@@ -286,6 +288,48 @@ fun SettingsScreen(
                     }
                 }
             }
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 12.dp)
+                    .padding(bottom = 12.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                listOf(
+                    Triple(SirajAccentPreset.AMBER, "فانوس", Color(0xFFF59E0B)),
+                    Triple(SirajAccentPreset.EMERALD, "واحة", Color(0xFF14B8A6)),
+                    Triple(SirajAccentPreset.COBALT, "سماء", Color(0xFF3B82F6)),
+                    Triple(SirajAccentPreset.ROSE, "ياقوت", Color(0xFFF43F5E)),
+                ).forEach { (preset, label, color) ->
+                    val active = state.accentPreset == preset
+                    Surface(
+                        onClick = { vm.setAccentPreset(preset) },
+                        shape = RoundedCornerShape(12.dp),
+                        color = if (active) palette.primarySoft else palette.elevated,
+                        border = BorderStroke(1.2.dp, if (active) palette.primary else palette.border),
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(vertical = 8.dp),
+                            horizontalArrangement = Arrangement.Center,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(12.dp)
+                                    .clip(RoundedCornerShape(4.dp))
+                                    .background(color),
+                            )
+                            Spacer(Modifier.width(5.dp))
+                            Text(
+                                text = label,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = if (active) palette.primary else palette.text,
+                            )
+                        }
+                    }
+                }
+            }
         }
 
         SettingsGroup("الحساب والبيانات") {
@@ -345,10 +389,50 @@ fun SettingsScreen(
                     colors = SwitchDefaults.colors(checkedTrackColor = palette.primary),
                 )
             }
+            HorizontalDivider(color = palette.border)
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 14.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text("منع التقاط الشاشة (FLAG_SECURE)", style = MaterialTheme.typography.titleMedium, color = palette.text)
+                    Text("حماية فعلية من لقطات الشاشة وتسجيلها عبر النظام", style = MaterialTheme.typography.bodySmall, color = palette.muted)
+                }
+                Switch(
+                    checked = state.screenshotProtectionEnabled,
+                    onCheckedChange = { vm.setScreenshotProtection(it) },
+                    colors = SwitchDefaults.colors(checkedTrackColor = palette.primary),
+                )
+            }
+            HorizontalDivider(color = palette.border)
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 14.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text("اتجاه الواجهة واللغة", style = MaterialTheme.typography.titleMedium, color = palette.text)
+                    Text(
+                        if (state.language == AppLanguage.ARABIC) "العربية الأصيلة (RTL)" else "English Layout (LTR)",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = palette.muted,
+                    )
+                }
+                Switch(
+                    checked = state.language == AppLanguage.ARABIC,
+                    onCheckedChange = { vm.setLanguage(if (it) AppLanguage.ARABIC else AppLanguage.ENGLISH) },
+                    colors = SwitchDefaults.colors(checkedTrackColor = palette.primary),
+                )
+            }
         }
 
         Text(
-            text = "سراج الإصدار 4.0.0 · مبني أصلاً بلغة Kotlin وJetpack Compose · مفتوح المصدر (MIT)",
+            text = "سراج الإصدار 5.0.0-m2 · وحدات Kotlin + Room SQLite + Keystore AES-256-GCM + PBKDF2 · مفتوح المصدر (MIT)",
             style = MaterialTheme.typography.bodySmall,
             color = palette.muted,
             modifier = Modifier.padding(horizontal = 6.dp),
