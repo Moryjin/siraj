@@ -27,6 +27,8 @@ jobs:
         run: pnpm install --frozen-lockfile
       - name: فحص الأنواع
         run: pnpm check
+      - name: فحص أنواع Siraj Core
+        run: pnpm core:check
       - name: فحص الأسلوب
         run: pnpm lint
       - name: تشغيل الاختبارات

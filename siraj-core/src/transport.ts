@@ -13,7 +13,11 @@ export async function selectTransport(
   adapters: readonly TransportAdapter[],
   preferredOrder: readonly TransportKind[],
 ): Promise<TransportSelection | undefined> {
-  const ranked = [...adapters].sort((left, right) => preferredOrder.indexOf(left.kind) - preferredOrder.indexOf(right.kind));
+  const rankOf = (kind: TransportKind): number => {
+    const index = preferredOrder.indexOf(kind);
+    return index === -1 ? Number.MAX_SAFE_INTEGER : index;
+  };
+  const ranked = [...adapters].sort((left, right) => rankOf(left.kind) - rankOf(right.kind));
   for (const adapter of ranked) {
     const availability = await adapter.availability();
     if (availability.available) return { adapter, availability };

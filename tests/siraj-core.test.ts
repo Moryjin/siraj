@@ -53,6 +53,25 @@ describe("Siraj Core", () => {
     expect(selection).toBeUndefined();
   });
 
+  it("ranks transports listed in preferredOrder ahead of unlisted transports", async () => {
+    const createAvailable = (kind: "internet" | "lan" | "bluetooth") => ({
+      kind,
+      availability: async () => ({ kind, available: true }),
+      enqueue: async (envelope: { envelopeId: string }) => ({
+        envelopeId: envelope.envelopeId,
+        transport: kind,
+        state: "queued" as const,
+      }),
+    });
+
+    const selection = await selectTransport(
+      [createAvailable("internet"), createAvailable("bluetooth"), createAvailable("lan")],
+      ["lan", "bluetooth"],
+    );
+
+    expect(selection?.adapter.kind).toBe("lan");
+  });
+
   it("keeps audit events separate from message content", () => {
     const sink = new MemoryAuditSink();
     sink.append(createAuditEvent({
