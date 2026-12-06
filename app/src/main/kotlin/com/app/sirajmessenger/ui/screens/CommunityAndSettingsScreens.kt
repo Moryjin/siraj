@@ -27,8 +27,10 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Comment
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Bookmark
 import androidx.compose.material.icons.rounded.BookmarkBorder
+import androidx.compose.material.icons.rounded.Call
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.CloudDone
 import androidx.compose.material.icons.rounded.Create
@@ -77,9 +79,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.app.sirajmessenger.SirajViewModel
+import com.app.sirajmessenger.data.calls.SirajCallEngine
 import com.app.sirajmessenger.data.model.AppLanguage
 import com.app.sirajmessenger.data.model.AppThemeMode
+import com.app.sirajmessenger.data.model.CallType
 import com.app.sirajmessenger.data.model.CommunityPost
+import com.app.sirajmessenger.data.model.IceServerConfig
 import com.app.sirajmessenger.data.model.PostAudience
 import com.app.sirajmessenger.data.model.SirajAccentPreset
 import com.app.sirajmessenger.data.model.SocialStory
@@ -581,10 +586,16 @@ fun SettingsScreen(
     onOpenPrivacy: () -> Unit,
     onOpenVault: () -> Unit,
     onOpenLan: () -> Unit,
+    onOpenAiAssistant: () -> Unit = {},
 ) {
     val palette = LocalSirajPalette.current
     val state by vm.state.collectAsState()
     val cloudSignedIn by vm.cloudSignedIn.collectAsState()
+    var stunInput by remember(state.iceServerConfig.stunUrl) { mutableStateOf(state.iceServerConfig.stunUrl) }
+    var turnInput by remember(state.iceServerConfig.turnUrl) { mutableStateOf(state.iceServerConfig.turnUrl) }
+    var turnUser by remember(state.iceServerConfig.turnUsername) { mutableStateOf(state.iceServerConfig.turnUsername) }
+    var turnPass by remember(state.iceServerConfig.turnCredential) { mutableStateOf(state.iceServerConfig.turnCredential) }
+    var iceSaved by remember { mutableStateOf(false) }
 
     Column(
         modifier = Modifier
@@ -810,8 +821,112 @@ fun SettingsScreen(
             }
         }
 
+        // Milestone 13: Strictly Opt-In Isolated AI Assistant Entry
+        SettingsGroup("أدوات اختيارية معزولة") {
+            SettingsTile(
+                icon = Icons.Rounded.AutoAwesome,
+                title = "المساعد الذكي المعزول (BYOK / Ollama)",
+                subtitle = if (state.aiConfig.enabled) "مفعّل (${state.aiConfig.modelName}) · لا يصل لمحادثاتك" else "معطّل افتراضياً · يعمل بطلب صريح فقط",
+                onClick = onOpenAiAssistant,
+            )
+        }
+
+        // Milestone 11: WebRTC STUN/TURN Configuration & Call History
+        SettingsGroup("مكالمات WebRTC (STUN / TURN) وسجل المكالمات (${state.callHistory.size})") {
+            Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(
+                    value = stunInput,
+                    onValueChange = { stunInput = it; iceSaved = false },
+                    label = { Text("خادم STUN") },
+                    singleLine = true,
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                OutlinedTextField(
+                    value = turnInput,
+                    onValueChange = { turnInput = it; iceSaved = false },
+                    label = { Text("خادم TURN (اختياري)") },
+                    placeholder = { Text("turn:your-turn-host:3478") },
+                    singleLine = true,
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                if (turnInput.isNotBlank()) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedTextField(
+                            value = turnUser,
+                            onValueChange = { turnUser = it; iceSaved = false },
+                            label = { Text("اسم مستخدم TURN") },
+                            singleLine = true,
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier.weight(1f),
+                        )
+                        OutlinedTextField(
+                            value = turnPass,
+                            onValueChange = { turnPass = it; iceSaved = false },
+                            label = { Text("كلمة مرور TURN") },
+                            singleLine = true,
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                }
+                Button(
+                    onClick = {
+                        vm.updateIceServerConfig(
+                            IceServerConfig(
+                                stunUrl = stunInput.trim(),
+                                turnUrl = turnInput.trim(),
+                                turnUsername = turnUser.trim(),
+                                turnCredential = turnPass,
+                            ),
+                        )
+                        iceSaved = true
+                    },
+                    shape = RoundedCornerShape(12.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = palette.primary, contentColor = palette.primaryInk),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(if (iceSaved) "تم حفظ إعدادات STUN/TURN ✓" else "حفظ خوادم WebRTC")
+                }
+
+                if (state.callHistory.isNotEmpty()) {
+                    HorizontalDivider(color = palette.border)
+                    Text("آخر المكالمات", style = MaterialTheme.typography.labelLarge, color = palette.muted)
+                    state.callHistory.take(5).forEach { log ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(palette.elevated)
+                                .padding(horizontal = 10.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Icon(Icons.Rounded.Call, contentDescription = null, tint = palette.mint, modifier = Modifier.size(16.dp))
+                                Column {
+                                    Text(log.peerName, style = MaterialTheme.typography.labelLarge, color = palette.text)
+                                    Text(
+                                        "${if (log.type == CallType.VIDEO) "فيديو" else "صوت"} · ${log.status.name}",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = palette.muted,
+                                    )
+                                }
+                            }
+                            Text(
+                                SirajCallEngine.formatCallDuration(log.durationSec),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = palette.primary,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
         Text(
-            text = "سراج الإصدار 5.1.0 · Kotlin Multi-Module + Room + Keystore + Devices + Live Sync · (MIT)",
+            text = "سراج الإصدار 5.5.0 · Kotlin Multi-Module + Tink E2EE + Media + AEAD Offline + Groups + Social + WebRTC + AI · (MIT)",
             style = MaterialTheme.typography.bodySmall,
             color = palette.muted,
             modifier = Modifier.padding(horizontal = 6.dp),

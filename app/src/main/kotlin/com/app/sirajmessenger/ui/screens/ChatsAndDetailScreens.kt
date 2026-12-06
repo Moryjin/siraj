@@ -45,6 +45,7 @@ import androidx.compose.material.icons.automirrored.rounded.Reply
 import androidx.compose.material.icons.rounded.AttachFile
 import androidx.compose.material.icons.rounded.Bookmark
 import androidx.compose.material.icons.rounded.BookmarkBorder
+import androidx.compose.material.icons.rounded.Call
 import androidx.compose.material.icons.rounded.CloudDone
 import androidx.compose.material.icons.rounded.CloudUpload
 import androidx.compose.material.icons.rounded.ContentCopy
@@ -65,6 +66,7 @@ import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.Verified
 import androidx.compose.material.icons.rounded.VerifiedUser
+import androidx.compose.material.icons.rounded.Videocam
 import androidx.compose.material.icons.rounded.WifiTethering
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -101,6 +103,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.app.sirajmessenger.SirajViewModel
+import com.app.sirajmessenger.data.model.CallType
 import com.app.sirajmessenger.data.model.ChatMessage
 import com.app.sirajmessenger.data.model.ChatThread
 import com.app.sirajmessenger.data.model.MediaAttachment
@@ -621,6 +624,7 @@ fun ChatDetailScreen(
     vm: SirajViewModel,
     chatId: String,
     onBack: () -> Unit,
+    onStartCall: () -> Unit = {},
 ) {
     val palette = LocalSirajPalette.current
     val strings = LocalSirajStrings.current
@@ -659,6 +663,16 @@ fun ChatDetailScreen(
     val micPermissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted) {
             vm.mediaEngine.startVoiceRecording()
+        }
+    }
+    var pendingCallType by remember { mutableStateOf<CallType?>(null) }
+    val callPermLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { results ->
+        val audioOk = results[Manifest.permission.RECORD_AUDIO] == true
+        val ct = pendingCallType
+        pendingCallType = null
+        if (audioOk && ct != null) {
+            vm.startCall(chatId, ct)
+            onStartCall()
         }
     }
     var searchQuery by remember { mutableStateOf("") }
@@ -755,6 +769,40 @@ fun ChatDetailScreen(
                         }
                     }
                 }
+                SirajIconTile(
+                    icon = Icons.Rounded.Call,
+                    contentDescription = "مكالمة صوتية",
+                    tint = palette.mint,
+                    onClick = {
+                        val hasAudio = ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) ==
+                            PackageManager.PERMISSION_GRANTED
+                        if (hasAudio) {
+                            vm.startCall(chatId, CallType.AUDIO)
+                            onStartCall()
+                        } else {
+                            pendingCallType = CallType.AUDIO
+                            callPermLauncher.launch(arrayOf(Manifest.permission.RECORD_AUDIO))
+                        }
+                    },
+                )
+                SirajIconTile(
+                    icon = Icons.Rounded.Videocam,
+                    contentDescription = "مكالمة فيديو",
+                    tint = palette.primary,
+                    onClick = {
+                        val hasAudio = ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) ==
+                            PackageManager.PERMISSION_GRANTED
+                        val hasCam = ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) ==
+                            PackageManager.PERMISSION_GRANTED
+                        if (hasAudio && hasCam) {
+                            vm.startCall(chatId, CallType.VIDEO)
+                            onStartCall()
+                        } else {
+                            pendingCallType = CallType.VIDEO
+                            callPermLauncher.launch(arrayOf(Manifest.permission.RECORD_AUDIO, Manifest.permission.CAMERA))
+                        }
+                    },
+                )
                 SirajIconTile(
                     icon = Icons.Rounded.Search,
                     contentDescription = strings.searchInChatPlaceholder,

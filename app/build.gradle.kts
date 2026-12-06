@@ -13,10 +13,13 @@ android {
         applicationId = "com.app.sirajmessenger"
         minSdk = 24
         targetSdk = 35
-        versionCode = 50100
-        versionName = "5.1.0"
+        versionCode = 50500
+        versionName = "5.5.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        ndk {
+            abiFilters += listOf("arm64-v8a", "armeabi-v7a")
+        }
     }
 
     signingConfigs {
@@ -88,6 +91,7 @@ dependencies {
 
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.okhttp)
+    implementation(libs.stream.webrtc)
 
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
