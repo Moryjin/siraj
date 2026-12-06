@@ -1,15 +1,19 @@
 package com.app.sirajmessenger
 
+import android.Manifest
+import android.app.Activity
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.graphics.Color
+import android.os.Build
 import android.os.Bundle
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -21,9 +25,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.ViewModelProvider
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -31,8 +40,10 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.app.sirajmessenger.data.calls.IncomingCallOffer
 import com.app.sirajmessenger.data.model.AppLanguage
 import com.app.sirajmessenger.data.model.AppThemeMode
+import com.app.sirajmessenger.data.model.CallType
 import com.app.sirajmessenger.data.qr.ParsedSirajInvite
 import com.app.sirajmessenger.ui.components.SirajBottomTab
 import com.app.sirajmessenger.ui.components.SirajFloatingBottomBar
@@ -46,9 +57,11 @@ import com.app.sirajmessenger.ui.screens.ChatsScreen
 import com.app.sirajmessenger.ui.screens.CommunityScreen
 import com.app.sirajmessenger.ui.screens.DataBackupScreen
 import com.app.sirajmessenger.ui.screens.GlobalSearchScreen
+import com.app.sirajmessenger.ui.screens.IncomingCallOverlay
 import com.app.sirajmessenger.ui.screens.LanRoomScreen
 import com.app.sirajmessenger.ui.screens.PrivacyScreen
 import com.app.sirajmessenger.ui.screens.ProfileScreen
+import com.app.sirajmessenger.ui.screens.ScreenshotRoastDialog
 import com.app.sirajmessenger.ui.screens.SettingsScreen
 import com.app.sirajmessenger.ui.screens.VaultScreen
 import com.app.sirajmessenger.ui.screens.WelcomeScreen
@@ -57,6 +70,36 @@ import com.app.sirajmessenger.ui.theme.SirajTheme
 
 class MainActivity : ComponentActivity() {
     private lateinit var vm: SirajViewModel
+    private var screenCaptureCallback: Any? = null
+
+    override fun onStart() {
+        super.onStart()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            val cb = Activity.ScreenCaptureCallback {
+                vm.recordScreenshotAttempt()
+            }
+            screenCaptureCallback = cb
+            runCatching { registerScreenCaptureCallback(mainExecutor, cb) }
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (::vm.isInitialized) {
+            vm.onAppResumed()
+        }
+    }
+
+    override fun onStop() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            val cb = screenCaptureCallback as? Activity.ScreenCaptureCallback
+            if (cb != null) {
+                runCatching { unregisterScreenCaptureCallback(cb) }
+            }
+            screenCaptureCallback = null
+        }
+        super.onStop()
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -119,10 +162,25 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun SirajAppRoot(vm: SirajViewModel) {
     val palette = LocalSirajPalette.current
+    val context = LocalContext.current
     val state by vm.state.collectAsState()
     val hydrated by vm.hydrated.collectAsState()
     val pendingInvite by vm.pendingDeepLink.collectAsState()
+    val incomingCall by vm.incomingCallState.collectAsState()
+    val screenshotRoast by vm.activeScreenshotRoast.collectAsState()
     val navController = rememberNavController()
+    var pendingAcceptOffer by remember { mutableStateOf<IncomingCallOffer?>(null) }
+
+    val incomingCallPermLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions(),
+    ) { results ->
+        val offer = pendingAcceptOffer
+        pendingAcceptOffer = null
+        if (offer != null && results[Manifest.permission.RECORD_AUDIO] == true) {
+            vm.acceptIncomingCall(offer)
+            navController.navigate("call")
+        }
+    }
 
     if (!hydrated) {
         SirajSplashScreen()
@@ -361,5 +419,39 @@ private fun SirajAppRoot(vm: SirajViewModel) {
                 }
             }
         }
+    }
+
+    // Global Incoming Call Ringing Overlay (appears on any screen when a peer calls)
+    incomingCall?.let { offer ->
+        IncomingCallOverlay(
+            offer = offer,
+            onAccept = {
+                val hasAudio = ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) ==
+                    PackageManager.PERMISSION_GRANTED
+                val hasCam = offer.callType != CallType.VIDEO ||
+                    ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
+                if (hasAudio && hasCam) {
+                    vm.acceptIncomingCall(offer)
+                    navController.navigate("call")
+                } else {
+                    pendingAcceptOffer = offer
+                    val perms = if (offer.callType == CallType.VIDEO) {
+                        arrayOf(Manifest.permission.RECORD_AUDIO, Manifest.permission.CAMERA)
+                    } else {
+                        arrayOf(Manifest.permission.RECORD_AUDIO)
+                    }
+                    incomingCallPermLauncher.launch(perms)
+                }
+            },
+            onDecline = { vm.declineIncomingCall(offer) },
+        )
+    }
+
+    // Sarcastic Arabic popup triggered after >3 screenshot attempts
+    screenshotRoast?.let { event ->
+        ScreenshotRoastDialog(
+            event = event,
+            onDismiss = { vm.dismissScreenshotRoast() },
+        )
     }
 }
