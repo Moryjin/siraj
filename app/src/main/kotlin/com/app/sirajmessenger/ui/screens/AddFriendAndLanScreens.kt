@@ -174,7 +174,7 @@ fun AddFriendScreen(
                                 busy = false
                             }
                         }
-                        null -> error = "اكتب معرّفاً صحيحاً مثل @sara أو رابط siraj://add/..."
+                        ParsedSirajInvite.Invalid -> error = "اكتب معرّفاً صحيحاً مثل @sara أو رابط siraj://add/..."
                     }
                 },
                 shape = RoundedCornerShape(16.dp),

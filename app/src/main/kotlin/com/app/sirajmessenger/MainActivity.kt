@@ -133,7 +133,7 @@ private fun SirajAppRoot(vm: SirajViewModel) {
                     hostIp = invite.host,
                     port = invite.port,
                     roomCode = invite.code,
-                    senderName = state.profile.name.ifBlank { "ضيف سراج" },
+                    guestName = state.profile.name.ifBlank { "ضيف سراج" },
                 )
                 navController.navigate(SirajBottomTab.LAN.route)
             }

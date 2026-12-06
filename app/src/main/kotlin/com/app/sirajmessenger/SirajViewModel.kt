@@ -666,7 +666,10 @@ class SirajViewModel(application: Application) : AndroidViewModel(application) {
     private fun pruneExpiredMessages(state: SirajState, now: Long = System.currentTimeMillis()): SirajState {
         return state.copy(
             chats = state.chats.map { chat ->
-                val remaining = chat.messages.filter { it.expiresAtMs == null || it.expiresAtMs > now }
+                val remaining = chat.messages.filter { msg ->
+                    val exp = msg.expiresAtMs
+                    exp == null || exp > now
+                }
                 if (remaining.size == chat.messages.size) chat
                 else chat.copy(
                     messages = remaining,
