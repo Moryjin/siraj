@@ -1,13 +1,18 @@
 package com.app.sirajmessenger.ui.screens
 
+import android.Manifest
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import android.content.pm.PackageManager
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
+import androidx.core.content.ContextCompat
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -37,6 +42,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.Forward
 import androidx.compose.material.icons.automirrored.rounded.Reply
+import androidx.compose.material.icons.rounded.AttachFile
 import androidx.compose.material.icons.rounded.Bookmark
 import androidx.compose.material.icons.rounded.BookmarkBorder
 import androidx.compose.material.icons.rounded.CloudDone
@@ -45,7 +51,9 @@ import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Forum
+import androidx.compose.material.icons.rounded.Image
 import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.NotificationsOff
 import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.PersonAdd
@@ -94,6 +102,8 @@ import androidx.compose.ui.unit.sp
 import com.app.sirajmessenger.SirajViewModel
 import com.app.sirajmessenger.data.model.ChatMessage
 import com.app.sirajmessenger.data.model.ChatThread
+import com.app.sirajmessenger.data.model.MediaAttachment
+import com.app.sirajmessenger.data.model.MediaAttachmentType
 import com.app.sirajmessenger.data.model.ReplyReference
 import com.app.sirajmessenger.data.model.SafetyNumberInfo
 import com.app.sirajmessenger.ui.components.AvatarBadge
@@ -601,6 +611,8 @@ fun ChatDetailScreen(
     val context = LocalContext.current
     val state by vm.state.collectAsState()
     val peerTypingChatId by vm.peerTypingChatId.collectAsState()
+    val voiceRecording by vm.voiceRecordingState.collectAsState()
+    val voicePlayback by vm.voicePlaybackState.collectAsState()
     val isPeerTyping = peerTypingChatId == chatId
     val chat = state.chats.find { it.id == chatId }
 
@@ -609,12 +621,29 @@ fun ChatDetailScreen(
     var editTarget by remember { mutableStateOf<ChatMessage?>(null) }
     var selectedMsg by remember { mutableStateOf<ChatMessage?>(null) }
     var forwardMsg by remember { mutableStateOf<ChatMessage?>(null) }
+    var viewerImage by remember { mutableStateOf<MediaAttachment?>(null) }
     var showTools by remember { mutableStateOf(false) }
     var showSafetySheet by remember { mutableStateOf(false) }
     var safetyLoading by remember { mutableStateOf(false) }
     var safetyInfo by remember { mutableStateOf<SafetyNumberInfo?>(null) }
     var showInChatSearch by remember { mutableStateOf(false) }
     val coroutineScope = rememberCoroutineScope()
+
+    val imagePicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        if (uri != null) {
+            vm.sendUriAttachment(chatId, uri, MediaAttachmentType.IMAGE)
+        }
+    }
+    val filePicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        if (uri != null) {
+            vm.sendUriAttachment(chatId, uri)
+        }
+    }
+    val micPermissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) {
+            vm.mediaEngine.startVoiceRecording()
+        }
+    }
     var searchQuery by remember { mutableStateOf("") }
     var pinnedCycleIndex by remember { mutableIntStateOf(0) }
 
@@ -783,6 +812,17 @@ fun ChatDetailScreen(
                             label = formatDateHeader(msg.createdAtMs, strings.today, strings.yesterday),
                         )
                     }
+                    val msgAttachment = msg.attachment
+                    if (msgAttachment != null) {
+                        MessageAttachmentCard(
+                            messageId = msg.id,
+                            attachment = msgAttachment,
+                            fromMe = msg.fromMe,
+                            playbackState = voicePlayback,
+                            onToggleVoice = { id, src -> vm.mediaEngine.toggleVoicePlayback(id, src) },
+                            onOpenImage = { viewerImage = it },
+                        )
+                    }
                     SirajMessageBubble(
                         message = msg,
                         groupedWithPrev = shouldGroupMessages(prev, msg),
@@ -794,6 +834,78 @@ fun ChatDetailScreen(
                         },
                         onReactionTap = { emoji -> vm.toggleReaction(chatId, msg.id, emoji) },
                     )
+                }
+            }
+        }
+
+        // Milestone 7: Quick Media / Voice Action Strip + Live Voice Recorder
+        if (voiceRecording.isRecording) {
+            VoiceRecordingLiveBar(
+                recording = voiceRecording,
+                onCancel = { vm.mediaEngine.cancelVoiceRecording() },
+                onSendVoice = {
+                    val voice = vm.mediaEngine.stopAndFinishVoiceRecording()
+                    if (voice != null) vm.sendPreparedAttachment(chatId, voice)
+                },
+            )
+        } else {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(palette.surface)
+                    .padding(horizontal = 14.dp, vertical = 4.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Surface(
+                    onClick = { imagePicker.launch("image/*") },
+                    shape = RoundedCornerShape(12.dp),
+                    color = palette.elevated,
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(5.dp),
+                    ) {
+                        Icon(Icons.Rounded.Image, contentDescription = "إرفاق صورة", tint = palette.primary, modifier = Modifier.size(16.dp))
+                        Text("صورة", style = MaterialTheme.typography.labelSmall, color = palette.text)
+                    }
+                }
+                Surface(
+                    onClick = { filePicker.launch("*/*") },
+                    shape = RoundedCornerShape(12.dp),
+                    color = palette.elevated,
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(5.dp),
+                    ) {
+                        Icon(Icons.Rounded.AttachFile, contentDescription = "إرفاق ملف", tint = palette.primary, modifier = Modifier.size(16.dp))
+                        Text("ملف", style = MaterialTheme.typography.labelSmall, color = palette.text)
+                    }
+                }
+                Surface(
+                    onClick = {
+                        val hasMic = ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) ==
+                            PackageManager.PERMISSION_GRANTED
+                        if (hasMic) {
+                            vm.mediaEngine.startVoiceRecording()
+                        } else {
+                            micPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+                        }
+                    },
+                    shape = RoundedCornerShape(12.dp),
+                    color = palette.elevated,
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(5.dp),
+                    ) {
+                        Icon(Icons.Rounded.Mic, contentDescription = "تسجيل صوتي", tint = palette.mint, modifier = Modifier.size(16.dp))
+                        Text("صوتية", style = MaterialTheme.typography.labelSmall, color = palette.text)
+                    }
                 }
             }
         }
@@ -1128,5 +1240,12 @@ fun ChatDetailScreen(
                 }
             }
         }
+    }
+
+    viewerImage?.let { img ->
+        FullScreenImageViewerDialog(
+            attachment = img,
+            onDismiss = { viewerImage = null },
+        )
     }
 }

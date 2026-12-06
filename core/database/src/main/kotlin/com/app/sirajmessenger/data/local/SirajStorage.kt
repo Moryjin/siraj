@@ -25,6 +25,7 @@ import com.app.sirajmessenger.data.model.ChatMessage
 import com.app.sirajmessenger.data.model.ChatThread
 import com.app.sirajmessenger.data.model.CommunityPost
 import com.app.sirajmessenger.data.model.E2eePrivateIdentity
+import com.app.sirajmessenger.data.model.MediaAttachment
 import com.app.sirajmessenger.data.model.MessageDeliveryStatus
 import com.app.sirajmessenger.data.model.ReplyReference
 import com.app.sirajmessenger.data.model.SIRAJ_SCHEMA_VERSION
@@ -463,6 +464,7 @@ private fun ChatMessage.toEntity(conversationId: String): MessageEntity = Messag
     deliveryStatus = deliveryStatus.name,
     editedAtMs = editedAtMs,
     clientMsgId = clientMsgId,
+    attachmentJson = attachment?.let { LocalBackupEngine.json.encodeToString(it) },
 )
 
 private fun MessageEntity.toDomain(): ChatMessage = ChatMessage(
@@ -485,6 +487,9 @@ private fun MessageEntity.toDomain(): ChatMessage = ChatMessage(
     }.getOrDefault(MessageDeliveryStatus.SENT),
     editedAtMs = editedAtMs,
     clientMsgId = clientMsgId,
+    attachment = attachmentJson?.let { raw ->
+        runCatching { LocalBackupEngine.json.decodeFromString<MediaAttachment>(raw) }.getOrNull()
+    },
 )
 
 private fun CommunityPost.toEntity(): CommunityPostEntity = CommunityPostEntity(

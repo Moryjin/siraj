@@ -485,6 +485,51 @@ class SirajCloudClient(private val storage: SirajStorage) {
         }
     }
 
+    /**
+     * Milestone 7: Uploads a compressed image, voice note, or file to Supabase Storage (`siraj-media`)
+     * and requests a time-limited signed URL for authenticated recipients.
+     */
+    suspend fun uploadMediaAttachment(
+        conversationId: String,
+        localFile: java.io.File,
+        mimeType: String,
+    ): String? = withContext(Dispatchers.IO) {
+        val bytes = runCatching { localFile.readBytes() }.getOrNull() ?: return@withContext null
+        withValidAuth { session ->
+            val (baseUrl, apiKey) = activeEndpoint()
+            val safeName = localFile.name.replace(Regex("[^a-zA-Z0-9._-]"), "_")
+            val objectPath = "${session.userId}/$conversationId/$safeName"
+            val req = Request.Builder()
+                .url("$baseUrl/storage/v1/object/siraj-media/$objectPath")
+                .addHeader("apikey", apiKey)
+                .addHeader("Authorization", "Bearer ${session.accessToken}")
+                .addHeader("Content-Type", mimeType)
+                .addHeader("x-upsert", "true")
+                .post(bytes.toRequestBody(mimeType.toMediaType()))
+                .build()
+            val uploadCode = runCatching {
+                http.newCall(req).execute().use { it.code }
+            }.getOrDefault(0)
+            if (uploadCode !in 200..299) {
+                return@withValidAuth uploadCode to null
+            }
+            // Request a 7-day signed download URL
+            val signBody = buildJsonObject { put("expiresIn", 604800) }
+            val (signCode, signResp) = postJson(
+                "/storage/v1/object/sign/siraj-media/$objectPath",
+                signBody,
+                bearer = session.accessToken,
+            )
+            val signedUrl = if (signCode in 200..299) {
+                runCatching {
+                    val rel = json.parseToJsonElement(signResp).jsonObject["signedURL"]?.jsonPrimitive?.contentOrNull
+                    if (!rel.isNullOrBlank()) "$baseUrl/storage/v1$rel" else null
+                }.getOrNull()
+            } else null
+            uploadCode to (signedUrl ?: "$baseUrl/storage/v1/object/authenticated/siraj-media/$objectPath")
+        }
+    }
+
     @Synchronized
     private fun refreshTokenBlocking(): SirajStorage.CloudSessionTokens? {
         val current = storage.loadCloudSession() ?: return null

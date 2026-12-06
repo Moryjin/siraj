@@ -28,4 +28,28 @@ class SirajModelValidatorsTest {
         assertTrue(state.chats.isEmpty())
         assertTrue(state.posts.isEmpty())
     }
+
+    @Test
+    fun mediaWireCodecRoundTripsAndStripsLocalPath() {
+        val original = MediaAttachment(
+            type = MediaAttachmentType.AUDIO,
+            fileName = "voice_01.m4a",
+            mimeType = "audio/mp4",
+            sizeBytes = 24_576L,
+            localPath = "/data/user/0/private/voice_01.m4a",
+            remoteUrl = "https://example.supabase.co/storage/v1/object/sign/siraj-media/voice_01.m4a",
+            durationSec = 14,
+            waveform = listOf(15, 45, 80, 60),
+        )
+        val wire = SirajMediaWireCodec.encode(original, caption = "ملاحظة سريعة")
+        assertTrue(wire.startsWith(SirajMediaWireCodec.PREFIX))
+        assertFalse(wire.contains("/data/user/0/private"))
+
+        val (caption, decoded) = SirajMediaWireCodec.decode(wire)
+        assertEquals("ملاحظة سريعة", caption)
+        assertEquals(MediaAttachmentType.AUDIO, decoded?.type)
+        assertEquals(14, decoded?.durationSec)
+        assertEquals(null, decoded?.localPath)
+        assertEquals("24 KB", SirajMediaWireCodec.formatBytes(24_576L))
+    }
 }
