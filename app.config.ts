@@ -35,6 +35,7 @@ const env = {
 };
 
 const config: ExpoConfig = {
+  owner: "mori12ui",
   name: env.appName,
   slug: env.appSlug,
   version: "1.2.0",
@@ -43,6 +44,9 @@ const config: ExpoConfig = {
   scheme: env.scheme,
   extra: {
     apiBaseUrl: process.env.EXPO_PUBLIC_API_BASE_URL ?? "",
+    eas: {
+      projectId: "23dd9b18-c1a4-43db-bc98-fced5bc3abe2",
+    },
   },
   userInterfaceStyle: "automatic",
   newArchEnabled: true,
