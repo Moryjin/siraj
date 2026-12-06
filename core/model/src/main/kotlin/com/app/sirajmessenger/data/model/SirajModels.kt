@@ -54,6 +54,26 @@ data class ReplyReference(
 )
 
 @Serializable
+enum class MediaAttachmentType {
+    IMAGE,
+    AUDIO,
+    FILE,
+    VIDEO,
+}
+
+@Serializable
+data class MediaAttachment(
+    val type: MediaAttachmentType,
+    val fileName: String,
+    val mimeType: String,
+    val sizeBytes: Long = 0L,
+    val localPath: String? = null,
+    val remoteUrl: String? = null,
+    val durationSec: Int = 0,
+    val waveform: List<Int> = emptyList(),
+)
+
+@Serializable
 data class ChatMessage(
     val id: String,
     val fromMe: Boolean,
@@ -68,6 +88,7 @@ data class ChatMessage(
     val deliveryStatus: MessageDeliveryStatus = MessageDeliveryStatus.SENT,
     val editedAtMs: Long? = null,
     val clientMsgId: String? = null,
+    val attachment: MediaAttachment? = null,
 )
 
 @Serializable
@@ -247,3 +268,42 @@ fun isValidSirajId(raw: String): Boolean {
 fun isUuid(value: String): Boolean =
     Regex("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$")
         .matches(value)
+
+object SirajMediaWireCodec {
+    const val PREFIX = "siraj-media:v1:"
+    private val json = kotlinx.serialization.json.Json { ignoreUnknownKeys = true; encodeDefaults = true }
+
+    @Serializable
+    data class WirePayload(
+        val attachment: MediaAttachment,
+        val caption: String = "",
+    )
+
+    fun encode(attachment: MediaAttachment, caption: String = ""): String {
+        val cleanAttachment = attachment.copy(localPath = null)
+        return PREFIX + json.encodeToString(WirePayload.serializer(), WirePayload(cleanAttachment, caption))
+    }
+
+    fun decode(rawBody: String): Pair<String, MediaAttachment?> {
+        if (!rawBody.startsWith(PREFIX)) return rawBody to null
+        return runCatching {
+            val payload = json.decodeFromString(WirePayload.serializer(), rawBody.removePrefix(PREFIX))
+            val fallbackLabel = when (payload.attachment.type) {
+                MediaAttachmentType.IMAGE -> "📷 صورة: ${payload.attachment.fileName}"
+                MediaAttachmentType.AUDIO -> "🎙️ رسالة صوتية (${payload.attachment.durationSec}ث)"
+                MediaAttachmentType.VIDEO -> "🎬 فيديو: ${payload.attachment.fileName}"
+                MediaAttachmentType.FILE -> "📎 ملف: ${payload.attachment.fileName}"
+            }
+            payload.caption.ifBlank { fallbackLabel } to payload.attachment
+        }.getOrElse { rawBody to null }
+    }
+
+    fun formatBytes(bytes: Long): String {
+        if (bytes <= 0L) return "0 B"
+        return when {
+            bytes < 1024 -> "$bytes B"
+            bytes < 1024 * 1024 -> "${bytes / 1024} KB"
+            else -> String.format(java.util.Locale.US, "%.1f MB", bytes / (1024.0 * 1024.0))
+        }
+    }
+}

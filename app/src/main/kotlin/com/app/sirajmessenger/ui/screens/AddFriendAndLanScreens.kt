@@ -1,5 +1,9 @@
 package com.app.sirajmessenger.ui.screens
 
+import android.Manifest
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -26,10 +30,12 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Send
 import androidx.compose.material.icons.rounded.AlternateEmail
+import androidx.compose.material.icons.rounded.Bluetooth
 import androidx.compose.material.icons.rounded.PersonAdd
 import androidx.compose.material.icons.rounded.QrCode2
 import androidx.compose.material.icons.rounded.Radar
 import androidx.compose.material.icons.rounded.Router
+import androidx.compose.material.icons.rounded.Wifi
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -56,6 +62,7 @@ import androidx.compose.ui.unit.dp
 import com.app.sirajmessenger.SirajViewModel
 import com.app.sirajmessenger.data.lan.LanRoomMode
 import com.app.sirajmessenger.data.lan.SIRAJ_LAN_PORT
+import com.app.sirajmessenger.data.offline.OfflineTransportKind
 import com.app.sirajmessenger.data.qr.ParsedSirajInvite
 import com.app.sirajmessenger.data.qr.QrCodeUtils
 import com.app.sirajmessenger.ui.components.SirajQrShareCard
@@ -244,17 +251,28 @@ fun LanRoomScreen(
     val palette = LocalSirajPalette.current
     val appState by vm.state.collectAsState()
     val room by vm.lanState.collectAsState()
+    val btRoom by vm.bluetoothState.collectAsState()
 
+    var selectedTransport by remember { mutableStateOf(OfflineTransportKind.WIFI_LAN_AEAD) }
     var hostInput by remember { mutableStateOf("") }
     var codeInput by remember { mutableStateOf("") }
+    var btCodeInput by remember { mutableStateOf("") }
     var msgText by remember { mutableStateOf("") }
+    var btMsgText by remember { mutableStateOf("") }
     var showQr by remember { mutableStateOf(false) }
+
+    val btPermLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions(),
+    ) {
+        vm.bluetoothEngine.refreshBondedPeers()
+    }
 
     val senderName = appState.profile.name.ifBlank { "مستخدم سراج" }
     val active = room.mode != LanRoomMode.IDLE
 
     DisposableEffect(Unit) {
         vm.lanEngine.startDiscovery()
+        vm.bluetoothEngine.refreshBondedPeers()
         onDispose { vm.lanEngine.stopDiscovery() }
     }
 
@@ -265,7 +283,7 @@ fun LanRoomScreen(
             .statusBarsPadding()
             .imePadding(),
     ) {
-        SirajTopBar(title = "الغرفة المحلية (LAN)", onBack = onBack)
+        SirajTopBar(title = "التواصل المحلي (بدون إنترنت)", onBack = onBack)
 
         Column(
             modifier = Modifier
@@ -273,6 +291,259 @@ fun LanRoomScreen(
                 .padding(horizontal = 18.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            // Milestone 8: Modular Offline Transport Selector (Wi-Fi LAN AEAD vs Bluetooth Classic RFCOMM AEAD)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Surface(
+                    onClick = { selectedTransport = OfflineTransportKind.WIFI_LAN_AEAD },
+                    shape = RoundedCornerShape(14.dp),
+                    color = if (selectedTransport == OfflineTransportKind.WIFI_LAN_AEAD) palette.primary else palette.surface,
+                    border = BorderStroke(1.dp, palette.border),
+                    modifier = Modifier.weight(1f),
+                ) {
+                    Row(
+                        modifier = Modifier.padding(vertical = 10.dp, horizontal = 10.dp),
+                        horizontalArrangement = Arrangement.Center,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(
+                            Icons.Rounded.Wifi,
+                            contentDescription = null,
+                            tint = if (selectedTransport == OfflineTransportKind.WIFI_LAN_AEAD) palette.primaryInk else palette.text,
+                            modifier = Modifier.size(17.dp),
+                        )
+                        Spacer(Modifier.width(6.dp))
+                        Text(
+                            "Wi-Fi LAN (AEAD)",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = if (selectedTransport == OfflineTransportKind.WIFI_LAN_AEAD) palette.primaryInk else palette.text,
+                        )
+                    }
+                }
+                Surface(
+                    onClick = {
+                        selectedTransport = OfflineTransportKind.BLUETOOTH_RFCOMM
+                        vm.bluetoothEngine.refreshBondedPeers()
+                    },
+                    shape = RoundedCornerShape(14.dp),
+                    color = if (selectedTransport == OfflineTransportKind.BLUETOOTH_RFCOMM) palette.primary else palette.surface,
+                    border = BorderStroke(1.dp, palette.border),
+                    modifier = Modifier.weight(1f),
+                ) {
+                    Row(
+                        modifier = Modifier.padding(vertical = 10.dp, horizontal = 10.dp),
+                        horizontalArrangement = Arrangement.Center,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(
+                            Icons.Rounded.Bluetooth,
+                            contentDescription = null,
+                            tint = if (selectedTransport == OfflineTransportKind.BLUETOOTH_RFCOMM) palette.primaryInk else palette.text,
+                            modifier = Modifier.size(17.dp),
+                        )
+                        Spacer(Modifier.width(6.dp))
+                        Text(
+                            "Bluetooth RFCOMM",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = if (selectedTransport == OfflineTransportKind.BLUETOOTH_RFCOMM) palette.primaryInk else palette.text,
+                        )
+                    }
+                }
+            }
+
+            if (selectedTransport == OfflineTransportKind.BLUETOOTH_RFCOMM) {
+                Surface(
+                    shape = RoundedCornerShape(20.dp),
+                    color = palette.nightCard,
+                    border = BorderStroke(1.dp, palette.border),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        StatusChip(text = "بلوتوث RFCOMM · مشفّر AES-256-GCM", mint = btRoom.mode != LanRoomMode.IDLE)
+                        Text(
+                            when (btRoom.mode) {
+                                LanRoomMode.HOSTING -> "مضيف بلوتوث · الرمز: ${btRoom.roomCode}"
+                                LanRoomMode.JOINED -> "متصل مع ${btRoom.connectedPeerName} · ${btRoom.roomCode}"
+                                LanRoomMode.IDLE -> "مراسلة بلوتوث مباشرة دون Wi-Fi أو إنترنت"
+                            },
+                            style = MaterialTheme.typography.titleMedium,
+                            color = palette.nightText,
+                        )
+                        if (btRoom.queuedPendingCount > 0) {
+                            Text(
+                                "في قائمة التخزين والإرسال (Store-and-Forward): ${btRoom.queuedPendingCount} رسالة",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = palette.primary,
+                            )
+                        }
+                    }
+                }
+                btRoom.error?.let { err ->
+                    Surface(shape = RoundedCornerShape(14.dp), color = palette.dangerSoft, modifier = Modifier.fillMaxWidth()) {
+                        Text(err, color = palette.danger, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(12.dp))
+                    }
+                }
+                if (btRoom.mode == LanRoomMode.IDLE) {
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .verticalScroll(rememberScrollState()),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        if (!btRoom.hasPermission && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                            Button(
+                                onClick = {
+                                    btPermLauncher.launch(
+                                        arrayOf(
+                                            Manifest.permission.BLUETOOTH_CONNECT,
+                                            Manifest.permission.BLUETOOTH_SCAN,
+                                        ),
+                                    )
+                                },
+                                shape = RoundedCornerShape(14.dp),
+                                colors = ButtonDefaults.buttonColors(containerColor = palette.primary, contentColor = palette.primaryInk),
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                Text("منح أذونات البلوتوث (Android 12+)")
+                            }
+                        }
+                        Button(
+                            onClick = { vm.bluetoothEngine.startHost(senderName) },
+                            shape = RoundedCornerShape(16.dp),
+                            colors = ButtonDefaults.buttonColors(containerColor = palette.primary, contentColor = palette.primaryInk),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(52.dp),
+                        ) {
+                            Text("استضافة غرفة بلوتوث مشفّرة (AEAD)")
+                        }
+                        OutlinedTextField(
+                            value = btCodeInput,
+                            onValueChange = { btCodeInput = it.uppercase() },
+                            label = { Text("رمز غرفة المضيف (مثل SIRAJ-AB12)") },
+                            singleLine = true,
+                            shape = RoundedCornerShape(13.dp),
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                        Surface(
+                            shape = RoundedCornerShape(18.dp),
+                            color = palette.surface,
+                            border = BorderStroke(1.dp, palette.border),
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Text("الأجهزة المقترنة (${btRoom.bondedPeers.size})", style = MaterialTheme.typography.titleMedium, color = palette.text)
+                                if (btRoom.bondedPeers.isEmpty()) {
+                                    Text(
+                                        "اقترن بالجهاز الآخر أولاً من إعدادات بلوتوث الهاتف، ثم اضغط تحديث.",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = palette.muted,
+                                    )
+                                } else {
+                                    btRoom.bondedPeers.forEach { peer ->
+                                        Surface(shape = RoundedCornerShape(12.dp), color = palette.elevated, modifier = Modifier.fillMaxWidth()) {
+                                            Row(
+                                                modifier = Modifier.padding(12.dp),
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.SpaceBetween,
+                                            ) {
+                                                Column(modifier = Modifier.weight(1f)) {
+                                                    Text(peer.name, style = MaterialTheme.typography.labelLarge, color = palette.text)
+                                                    Text(peer.address, style = MaterialTheme.typography.labelSmall, color = palette.muted)
+                                                }
+                                                Button(
+                                                    onClick = { vm.bluetoothEngine.connectToPeer(peer.address, btCodeInput, senderName) },
+                                                    shape = RoundedCornerShape(10.dp),
+                                                    colors = ButtonDefaults.buttonColors(containerColor = palette.mint, contentColor = palette.primaryInk),
+                                                ) {
+                                                    Text("اتصال")
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        Spacer(Modifier.height(90.dp))
+                    }
+                } else {
+                    TextButton(onClick = { vm.bluetoothEngine.stop() }, modifier = Modifier.align(Alignment.End)) {
+                        Text("إنهاء جلسة البلوتوث", color = palette.danger)
+                    }
+                    LazyColumn(
+                        contentPadding = PaddingValues(vertical = 8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        items(btRoom.messages, key = { it.id }) { m ->
+                            val align = when {
+                                m.system -> Alignment.CenterHorizontally
+                                m.mine -> Alignment.End
+                                else -> Alignment.Start
+                            }
+                            Column(modifier = Modifier.fillMaxWidth(), horizontalAlignment = align) {
+                                Surface(
+                                    shape = RoundedCornerShape(16.dp),
+                                    color = when {
+                                        m.system -> palette.elevated
+                                        m.mine -> palette.myBubble
+                                        else -> palette.theirBubble
+                                    },
+                                    modifier = Modifier.widthIn(max = 290.dp),
+                                ) {
+                                    Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
+                                        Text(
+                                            text = if (m.system) m.text else "${m.sender}: ${m.text}",
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            color = if (m.mine) palette.myBubbleText else palette.text,
+                                        )
+                                        Text(
+                                            text = m.timeLabel,
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = if (m.mine) palette.myBubbleText.copy(alpha = 0.7f) else palette.muted,
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(bottom = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        OutlinedTextField(
+                            value = btMsgText,
+                            onValueChange = { btMsgText = it },
+                            placeholder = { Text("رسالة مشفّرة عبر بلوتوث…") },
+                            singleLine = true,
+                            shape = RoundedCornerShape(16.dp),
+                            modifier = Modifier.weight(1f),
+                        )
+                        Surface(
+                            onClick = {
+                                if (btMsgText.isNotBlank()) {
+                                    vm.bluetoothEngine.sendMessage(btMsgText)
+                                    btMsgText = ""
+                                }
+                            },
+                            shape = RoundedCornerShape(15.dp),
+                            color = palette.primary,
+                            modifier = Modifier.size(48.dp),
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(Icons.AutoMirrored.Rounded.Send, contentDescription = "إرسال", tint = palette.primaryInk)
+                            }
+                        }
+                    }
+                }
+                return@Column
+            }
+
             Surface(
                 shape = RoundedCornerShape(20.dp),
                 color = palette.nightCard,
@@ -288,8 +559,8 @@ fun LanRoomScreen(
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = when (room.mode) {
-                                LanRoomMode.HOSTING -> "أنت مضيف الغرفة المحلية"
-                                LanRoomMode.JOINED -> "متصل بالغرفة المحلية"
+                                LanRoomMode.HOSTING -> "أنت مضيف الغرفة المحلية (AEAD)"
+                                LanRoomMode.JOINED -> "متصل بالغرفة المحلية (AEAD)"
                                 LanRoomMode.IDLE -> "مراسلة فورية على نفس Wi-Fi بدون إنترنت"
                             },
                             style = MaterialTheme.typography.titleMedium,
@@ -297,9 +568,10 @@ fun LanRoomScreen(
                         )
                         Text(
                             text = when (room.mode) {
-                                LanRoomMode.HOSTING -> "${room.guestCount} متصل · ${room.hostIp}:${room.port} · ${room.roomCode}"
-                                LanRoomMode.JOINED -> "المضيف: ${room.hostIp} · الرمز: ${room.roomCode}"
-                                LanRoomMode.IDLE -> "مع اكتشاف تلقائي (NSD/mDNS) لغرف سراج القريبة على نفس الشبكة."
+                                LanRoomMode.HOSTING -> "${room.guestCount} متصل · ${room.hostIp}:${room.port} · ${room.roomCode}" +
+                                    if (room.queuedPendingCount > 0) " · ${room.queuedPendingCount} معلّقة" else ""
+                                LanRoomMode.JOINED -> "المضيف: ${room.hostIp} · الرمز: ${room.roomCode} · مشفّرة AES-256-GCM"
+                                LanRoomMode.IDLE -> "مشفّرة AES-256-GCM AEAD + اكتشاف تلقائي (NSD/mDNS) + تخزين وإرسال."
                             },
                             style = MaterialTheme.typography.bodySmall,
                             color = palette.nightMuted,

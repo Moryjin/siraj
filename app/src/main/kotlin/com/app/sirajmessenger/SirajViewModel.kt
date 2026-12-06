@@ -1,6 +1,7 @@
 package com.app.sirajmessenger
 
 import android.app.Application
+import android.net.Uri
 import android.os.Build
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
@@ -18,12 +19,17 @@ import com.app.sirajmessenger.data.local.LocalBackupEngine
 import com.app.sirajmessenger.data.local.SirajStorage
 import com.app.sirajmessenger.data.local.VaultCrypto
 import com.app.sirajmessenger.data.local.VaultPinLockout
+import com.app.sirajmessenger.data.media.SirajMediaEngine
+import com.app.sirajmessenger.data.media.VoicePlaybackState
+import com.app.sirajmessenger.data.media.VoiceRecordingState
 import com.app.sirajmessenger.data.model.AppLanguage
 import com.app.sirajmessenger.data.model.AppThemeMode
 import com.app.sirajmessenger.data.model.ChatMessage
 import com.app.sirajmessenger.data.model.ChatThread
 import com.app.sirajmessenger.data.model.CommunityPost
 import com.app.sirajmessenger.data.model.E2eePublicKeyBundle
+import com.app.sirajmessenger.data.model.MediaAttachment
+import com.app.sirajmessenger.data.model.MediaAttachmentType
 import com.app.sirajmessenger.data.model.MessageDeliveryStatus
 import com.app.sirajmessenger.data.model.RegisteredDevice
 import com.app.sirajmessenger.data.model.ReplyReference
@@ -31,7 +37,10 @@ import com.app.sirajmessenger.data.model.SELF_NOTES_CHAT_ID
 import com.app.sirajmessenger.data.model.SafetyNumberInfo
 import com.app.sirajmessenger.data.model.SafetyReport
 import com.app.sirajmessenger.data.model.SirajAccentPreset
+import com.app.sirajmessenger.data.model.SirajMediaWireCodec
 import com.app.sirajmessenger.data.model.SirajState
+import com.app.sirajmessenger.data.offline.BluetoothRoomEngine
+import com.app.sirajmessenger.data.offline.BluetoothRoomUiState
 import com.app.sirajmessenger.data.model.isUuid
 import com.app.sirajmessenger.data.model.normalizeSirajHandle
 import com.app.sirajmessenger.data.qr.ParsedSirajInvite
@@ -52,6 +61,8 @@ class SirajViewModel(application: Application) : AndroidViewModel(application) {
     val storage = SirajStorage(application)
     val cloud = SirajCloudClient(storage)
     val lanEngine = LanRoomEngine(application)
+    val bluetoothEngine = BluetoothRoomEngine(application)
+    val mediaEngine = SirajMediaEngine(application)
     val vaultLockout = VaultPinLockout().apply {
         restore(storage.loadLockoutSnapshot())
     }
@@ -90,6 +101,9 @@ class SirajViewModel(application: Application) : AndroidViewModel(application) {
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0)
 
     val lanState: StateFlow<LanRoomUiState> = lanEngine.state
+    val bluetoothState: StateFlow<BluetoothRoomUiState> = bluetoothEngine.state
+    val voiceRecordingState: StateFlow<VoiceRecordingState> = mediaEngine.recordingState
+    val voicePlaybackState: StateFlow<VoicePlaybackState> = mediaEngine.playbackState
 
     private var activeRealtimeJob: Job? = null
     private var typingClearJob: Job? = null
@@ -268,29 +282,149 @@ class SirajViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     private fun decryptIncomingIfE2ee(chatId: String, msg: ChatMessage): ChatMessage {
-        if (!SirajE2eeProtocol.isE2eeWirePayload(msg.text)) return msg
-        if (msg.fromMe) {
-            // Preserve local plaintext for our own outgoing E2EE messages
+        val afterDecrypt = if (!SirajE2eeProtocol.isE2eeWirePayload(msg.text)) {
+            msg
+        } else if (msg.fromMe) {
             val existingLocal = _state.value.chats.find { it.id == chatId }
                 ?.messages?.find { it.id == msg.id }
-            return if (existingLocal != null && !SirajE2eeProtocol.isE2eeWirePayload(existingLocal.text)) {
-                msg.copy(text = existingLocal.text)
+            if (existingLocal != null && !SirajE2eeProtocol.isE2eeWirePayload(existingLocal.text)) {
+                msg.copy(text = existingLocal.text, attachment = existingLocal.attachment)
             } else {
                 msg.copy(text = "🔐 رسالة مشفرة مرسلة من جهازك")
             }
+        } else {
+            val localIdentity = storage.getOrCreateE2eeIdentity()
+            val plaintext = runCatching {
+                SirajE2eeProtocol.decryptMessage(
+                    wirePayload = msg.text,
+                    recipientIdentity = localIdentity,
+                    conversationId = chatId,
+                    replayGuard = e2eeReplayTracker,
+                )
+            }.getOrElse {
+                "🔒 رسالة مشفرة (تعذر فك التشفير على هذا الجهاز)"
+            }
+            msg.copy(text = plaintext)
         }
-        val localIdentity = storage.getOrCreateE2eeIdentity()
-        val plaintext = runCatching {
-            SirajE2eeProtocol.decryptMessage(
-                wirePayload = msg.text,
-                recipientIdentity = localIdentity,
-                conversationId = chatId,
-                replayGuard = e2eeReplayTracker,
+        val (displayText, decodedAttachment) = SirajMediaWireCodec.decode(afterDecrypt.text)
+        return if (decodedAttachment != null) {
+            afterDecrypt.copy(text = displayText, attachment = afterDecrypt.attachment ?: decodedAttachment)
+        } else {
+            afterDecrypt
+        }
+    }
+
+    fun sendUriAttachment(
+        chatId: String,
+        uri: Uri,
+        forcedType: MediaAttachmentType? = null,
+        caption: String = "",
+    ) {
+        viewModelScope.launch {
+            val attachment = mediaEngine.importUriAttachment(uri, forcedType).getOrNull() ?: return@launch
+            sendPreparedAttachment(chatId, attachment, caption)
+        }
+    }
+
+    fun sendPreparedAttachment(
+        chatId: String,
+        attachment: MediaAttachment,
+        caption: String = "",
+    ) {
+        val now = System.currentTimeMillis()
+        val timeLabel = SimpleDateFormat("HH:mm", Locale.US).format(Date(now))
+        val targetChat = _state.value.chats.find { it.id == chatId }
+        val expiresAt = targetChat?.disappearingSeconds?.let { now + it * 1000L }
+        val displayLabel = caption.trim().ifBlank {
+            when (attachment.type) {
+                MediaAttachmentType.IMAGE -> "📷 ${attachment.fileName}"
+                MediaAttachmentType.AUDIO -> "🎙️ رسالة صوتية (${attachment.durationSec}ث)"
+                MediaAttachmentType.VIDEO -> "🎬 ${attachment.fileName}"
+                MediaAttachmentType.FILE -> "📎 ${attachment.fileName}"
+            }
+        }
+        val localId = "media-$now-${(1000..9999).random()}"
+        val optimistic = ChatMessage(
+            id = localId,
+            fromMe = true,
+            text = displayLabel,
+            createdAtLabel = timeLabel,
+            createdAtMs = now,
+            expiresAtMs = expiresAt,
+            deliveryStatus = if (isUuid(chatId) && _cloudSignedIn.value) MessageDeliveryStatus.PENDING else MessageDeliveryStatus.SENT,
+            attachment = attachment,
+        )
+        updateAndPersist { current ->
+            current.copy(
+                chats = current.chats.map { c ->
+                    if (c.id != chatId) c
+                    else c.copy(
+                        messages = c.messages + optimistic,
+                        lastMessage = displayLabel,
+                        updatedAtLabel = timeLabel,
+                        unreadCount = 0,
+                    )
+                },
             )
-        }.getOrElse {
-            "🔒 رسالة مشفرة (تعذر فك التشفير على هذا الجهاز)"
         }
-        return msg.copy(text = plaintext)
+
+        if (isUuid(chatId) && _cloudSignedIn.value) {
+            viewModelScope.launch {
+                val localFile = attachment.localPath?.let { java.io.File(it) }
+                val uploadedUrl = if (localFile != null && localFile.exists()) {
+                    runCatching {
+                        cloud.uploadMediaAttachment(chatId, localFile, attachment.mimeType)
+                    }.getOrNull()
+                } else null
+                val finalAttachment = attachment.copy(remoteUrl = uploadedUrl)
+                val rawMediaWire = SirajMediaWireCodec.encode(finalAttachment, caption.trim())
+
+                val peerHandle = targetChat?.handle?.let { normalizeSirajHandle(it) }.orEmpty()
+                val wireBody = if (peerHandle.isNotBlank()) {
+                    val peerBundle = peerBundleCache[peerHandle]
+                        ?: runCatching { cloud.claimPeerE2eeBundle(peerHandle) }.getOrNull()
+                            ?.also { peerBundleCache[peerHandle] = it }
+                    if (peerBundle != null) {
+                        val chainIdx = storage.nextE2eeChainIndex(chatId)
+                        runCatching {
+                            SirajE2eeProtocol.encryptMessage(
+                                plaintext = rawMediaWire,
+                                senderIdentity = storage.getOrCreateE2eeIdentity(),
+                                recipientBundle = peerBundle,
+                                conversationId = chatId,
+                                chainIndex = chainIdx,
+                            )
+                        }.getOrDefault(rawMediaWire)
+                    } else rawMediaWire
+                } else rawMediaWire
+
+                val remoteMsg = cloud.sendMessage(chatId, wireBody).getOrNull()
+                if (remoteMsg != null) {
+                    updateAndPersist { current ->
+                        current.copy(
+                            chats = current.chats.map { c ->
+                                if (c.id != chatId) c
+                                else c.copy(
+                                    messages = c.messages.map { m ->
+                                        if (m.id == localId) {
+                                            remoteMsg.copy(
+                                                text = displayLabel,
+                                                deliveryStatus = MessageDeliveryStatus.SENT,
+                                                clientMsgId = localId,
+                                                attachment = finalAttachment,
+                                            )
+                                        } else m
+                                    }.distinctBy { it.id },
+                                )
+                            },
+                        )
+                    }
+                } else {
+                    storage.enqueueOutbox(localId, chatId, wireBody, null)
+                    SirajOutboxWorker.schedule(getApplication())
+                }
+            }
+        }
     }
 
     fun registerAndRefreshDevices() {
@@ -1060,5 +1194,7 @@ class SirajViewModel(application: Application) : AndroidViewModel(application) {
         activeRealtimeJob?.cancel()
         lanEngine.stopRoom()
         lanEngine.stopDiscovery()
+        bluetoothEngine.stop()
+        mediaEngine.release()
     }
 }

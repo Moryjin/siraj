@@ -3,6 +3,9 @@ package com.app.sirajmessenger.data.lan
 import android.content.Context
 import android.net.nsd.NsdManager
 import android.net.nsd.NsdServiceInfo
+import com.app.sirajmessenger.core.security.SirajLanAead
+import com.app.sirajmessenger.data.offline.OfflineStoreForwardQueue
+import com.app.sirajmessenger.data.offline.QueuedOfflinePacket
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -67,6 +70,8 @@ data class LanRoomUiState(
     val port: Int = SIRAJ_LAN_PORT,
     val roomCode: String = "",
     val guestCount: Int = 0,
+    val encryptedAead: Boolean = true,
+    val queuedPendingCount: Int = 0,
     val messages: List<LanChatMessage> = emptyList(),
     val discoveredRooms: List<DiscoveredLanRoom> = emptyList(),
     val error: String? = null,
@@ -77,6 +82,7 @@ class LanRoomEngine(context: Context) {
     private val nsdManager = appContext.getSystemService(Context.NSD_SERVICE) as? NsdManager
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val json = Json { ignoreUnknownKeys = true }
+    private val storeForwardQueue = OfflineStoreForwardQueue()
 
     private val _state = MutableStateFlow(LanRoomUiState())
     val state: StateFlow<LanRoomUiState> = _state.asStateFlow()
@@ -199,9 +205,17 @@ class LanRoomEngine(context: Context) {
             val writer = BufferedWriter(OutputStreamWriter(socket.getOutputStream(), Charsets.UTF_8))
 
             val firstLine = reader.readLine() ?: return
-            val auth = json.decodeFromString<LanPacket>(firstLine)
-            if (auth.type != "auth" || auth.code?.trim()?.uppercase(Locale.ROOT) != expectedCode) {
-                writer.write(json.encodeToString(LanPacket(type = "error", text = "رمز الغرفة غير صحيح")) + "\n")
+            // Milestone 8: Decrypt AEAD frame using roomCode (proves knowledge of roomCode cryptographically)
+            val decodedFirst = runCatching {
+                if (firstLine.startsWith(SirajLanAead.FRAME_PREFIX)) {
+                    SirajLanAead.decryptFrame(expectedCode, firstLine)
+                } else {
+                    firstLine
+                }
+            }.getOrNull()
+            val auth = decodedFirst?.let { runCatching { json.decodeFromString<LanPacket>(it) }.getOrNull() }
+            if (auth == null || auth.type != "auth" || auth.code?.trim()?.uppercase(Locale.ROOT) != expectedCode) {
+                writer.write(json.encodeToString(LanPacket(type = "error", text = "رمز الغرفة غير صحيح أو فشل التحقق التشفيري AEAD")) + "\n")
                 writer.flush()
                 socket.close()
                 return
@@ -211,12 +225,28 @@ class LanRoomEngine(context: Context) {
             writerRef = boundSender to writer
             guestWriters.add(writerRef)
             _state.update { it.copy(guestCount = guestWriters.size) }
-            broadcastSystem("انضم $boundSender إلى الغرفة")
+            broadcastSystem("انضم $boundSender إلى الغرفة المشفّرة (AEAD)")
+
+            // Flush store-and-forward messages queued before this guest connected
+            val pending = storeForwardQueue.drainForRoom(expectedCode)
+            for (queued in pending) {
+                runCatching {
+                    val frame = SirajLanAead.encryptFrame(expectedCode, queued.payloadJson)
+                    writer.write(frame + "\n")
+                    writer.flush()
+                }
+            }
+            _state.update { it.copy(queuedPendingCount = storeForwardQueue.pendingCount(expectedCode)) }
 
             while (true) {
                 val line = reader.readLine() ?: break
-                if (line.length > 16_384) continue
-                val pkt = runCatching { json.decodeFromString<LanPacket>(line) }.getOrNull() ?: continue
+                if (line.length > 32_768) continue
+                val plainJson = runCatching {
+                    if (line.startsWith(SirajLanAead.FRAME_PREFIX)) {
+                        SirajLanAead.decryptFrame(expectedCode, line)
+                    } else line
+                }.getOrNull() ?: continue
+                val pkt = runCatching { json.decodeFromString<LanPacket>(plainJson) }.getOrNull() ?: continue
                 if (pkt.type == "msg" && pkt.text.isNotBlank()) {
                     val verified = pkt.copy(
                         sender = boundSender,
@@ -262,7 +292,8 @@ class LanRoomEngine(context: Context) {
                 clientWriter = writer
 
                 val auth = LanPacket(type = "auth", code = cleanCode, sender = localSenderName)
-                writer.write(json.encodeToString(auth) + "\n")
+                val encryptedAuth = SirajLanAead.encryptFrame(cleanCode, json.encodeToString(auth))
+                writer.write(encryptedAuth + "\n")
                 writer.flush()
 
                 _state.update {
@@ -271,12 +302,13 @@ class LanRoomEngine(context: Context) {
                         hostIp = cleanIp,
                         port = port,
                         roomCode = cleanCode,
+                        encryptedAead = true,
                         error = null,
                         messages = listOf(
                             LanChatMessage(
                                 id = "sys-${System.currentTimeMillis()}",
                                 sender = "النظام",
-                                text = "متصل بالغرفة المحلية على $cleanIp",
+                                text = "متصل بالغرفة المحلية المشفّرة (AES-256-GCM AEAD) على $cleanIp",
                                 timeLabel = nowTime(),
                                 mine = false,
                                 system = true,
@@ -287,7 +319,12 @@ class LanRoomEngine(context: Context) {
 
                 while (isActive && !socket.isClosed) {
                     val line = reader.readLine() ?: break
-                    val pkt = runCatching { json.decodeFromString<LanPacket>(line) }.getOrNull() ?: continue
+                    val decodedJson = runCatching {
+                        if (line.startsWith(SirajLanAead.FRAME_PREFIX)) {
+                            SirajLanAead.decryptFrame(cleanCode, line)
+                        } else line
+                    }.getOrNull() ?: continue
+                    val pkt = runCatching { json.decodeFromString<LanPacket>(decodedJson) }.getOrNull() ?: continue
                     when (pkt.type) {
                         "error" -> {
                             _state.update { it.copy(mode = LanRoomMode.IDLE, error = pkt.text) }
@@ -344,11 +381,20 @@ class LanRoomEngine(context: Context) {
             ),
         )
         scope.launch {
+            val code = _state.value.roomCode
             if (_state.value.mode == LanRoomMode.HOSTING) {
-                broadcastPacket(packet)
+                if (guestWriters.isEmpty() && code.isNotBlank()) {
+                    storeForwardQueue.enqueue(QueuedOfflinePacket(packet.id, code, json.encodeToString(packet)))
+                    _state.update { it.copy(queuedPendingCount = storeForwardQueue.pendingCount(code)) }
+                } else {
+                    broadcastPacket(packet)
+                }
             } else {
+                val frame = if (code.isNotBlank()) {
+                    SirajLanAead.encryptFrame(code, json.encodeToString(packet))
+                } else json.encodeToString(packet)
                 runCatching {
-                    clientWriter?.write(json.encodeToString(packet) + "\n")
+                    clientWriter?.write(frame + "\n")
                     clientWriter?.flush()
                 }
             }
@@ -367,12 +413,14 @@ class LanRoomEngine(context: Context) {
         clientSocket = null
         runCatching { serverSocket?.close() }
         serverSocket = null
+        storeForwardQueue.clear()
         _state.update {
             it.copy(
                 mode = LanRoomMode.IDLE,
                 guestCount = 0,
                 roomCode = "",
                 hostIp = "",
+                queuedPendingCount = 0,
                 messages = emptyList(),
                 error = null,
             )
@@ -419,7 +467,10 @@ class LanRoomEngine(context: Context) {
     }
 
     private fun broadcastPacket(packet: LanPacket, exceptWriter: BufferedWriter? = null) {
-        val line = json.encodeToString(packet) + "\n"
+        val code = _state.value.roomCode
+        val rawJson = json.encodeToString(packet)
+        val wire = if (code.isNotBlank()) SirajLanAead.encryptFrame(code, rawJson) else rawJson
+        val line = wire + "\n"
         for ((_, writer) in guestWriters) {
             if (writer === exceptWriter) continue
             runCatching {

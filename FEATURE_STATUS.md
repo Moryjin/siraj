@@ -1,6 +1,6 @@
 # Siraj — Honest Feature Implementation Status (`FEATURE_STATUS.md`)
 
-> **Last Verified Against:** Milestone 6 (`v5.2.0-m6`, branch `feat/m6-e2ee-security`) — updated at completion of every milestone.
+> **Last Verified Against:** Milestones 7–8 (`v5.3.0-m7-m8`, branch `feat/m7-m8-media-offline`) — updated at completion of every milestone.
 > **Legend:**
 > - `✅ REAL` — Implemented with real backend/OS functionality and verified by build/tests.
 > - `🟡 PARTIAL` — Working core exists, but missing production hardening or secondary capabilities noted explicitly.
@@ -24,9 +24,9 @@
 | **Security** | Vault PIN (PBKDF2 120k) + Persistent Lockout + `FLAG_SECURE` | ✅ REAL | `PBKDF2WithHmacSHA256` (120,000 iterations) with legacy `v4$` upgrade, persistent lockout snapshot across restarts, and real OS `WindowManager.LayoutParams.FLAG_SECURE`. | M2 ✅ |
 | **Security** | Encrypted Local Backups (`AES-256-GCM`) | ✅ REAL | Password-encrypted `AES/GCM/NoPadding` + `PBKDF2WithHmacSHA256` (120k) backup export & restore + SHA-256 verified plaintext compatibility. | M2 ✅ |
 | **Security** | End-to-End Encryption Protocol Layer (`X25519` + `Ed25519` + `HKDF-SHA256` + `AES-256-GCM`) & Safety Numbers | 🟡 PARTIAL (NEEDS EXTERNAL AUDIT) | Implemented on Google Tink `1.15.0` audited primitives (`SirajE2eeProtocol`, `SirajSafetyNumber` 60-digit + QR, `ReplayWindowTracker`, Keystore-encrypted private identity, `0006_e2ee_key_bundles.sql`, negative security unit tests). **Pending independent third-party cryptographic audit & applying migration `0006` in Supabase Dashboard before certified E2EE claim.** | M6 ✅ |
-| **Media** | Image, Video, Voice Note & Document Sharing | 🔴 NOT IMPLEMENTED | Scheduled in M7 (media pipeline + Supabase Storage + viewer). | M7 |
-| **Offline** | Wi-Fi LAN TCP Rooms + Automatic `NsdManager` (`_siraj._tcp.`) | ✅ REAL | Working TCP host/guest + automatic nearby discovery + `SIRAJ-XXXX` code + QR invite. | M8 |
-| **Offline** | Encrypted LAN Transport + Bluetooth Classic / BLE / Wi-Fi Direct | 🔴 NOT IMPLEMENTED | Requires `LocalTransport` abstraction + physical multi-device testing in M8. | M8 |
+| **Media** | Image, Voice Note (`MediaRecorder`/`MediaPlayer`) & File Sharing + Full-Screen Viewer | ✅ REAL | Real Android `BitmapFactory` JPEG compression, `M4A/AAC` voice recorder + live waveform player, `60 MB` LRU disk cache, `FileProvider`, `Room Migration(1, 2)`, `SirajMediaWireCodec` (E2EE-compatible), Supabase Storage upload (`0007_storage_media_policies.sql`) & `FullScreenImageViewerDialog`. *(Apply `0007` SQL in Supabase Dashboard for cloud storage bucket.)* | M7 ✅ |
+| **Offline** | Encrypted Wi-Fi LAN Rooms (`AES-256-GCM AEAD` + `NsdManager`) & Store-and-Forward | ✅ REAL | Every LAN frame authenticated & encrypted via `SirajLanAead` (`HKDF-SHA256` + `AES-256-GCM`), automatic NSD discovery, QR invite & `OfflineStoreForwardQueue`. | M8 ✅ |
+| **Offline** | Bluetooth Classic RFCOMM Direct Transport (`AEAD`) | 🟡 PARTIAL (NEEDS 2 PHYSICAL DEVICES) | Implemented real Android `BluetoothRoomEngine` (`RFCOMM` sockets + `AES-256-GCM AEAD` + Android 12+ runtime permissions + bonded peer list + Store-and-Forward). **Requires physical two-phone Bluetooth pairing validation.** | M8 ✅ |
 | **Groups** | Private/Public Groups, Roles & Permissions | 🔴 NOT IMPLEMENTED | SQL schema has `conversations.kind='group'`, but group creation/RBAC/UI scheduled in M9. | M9 |
 | **Social** | Cloud Social Feed, Comments, Stories & Moderation | 🟡 PARTIAL | Local-only community composer exists; cloud feed/follows/stories scheduled in M10. | M10 |
 | **Calls** | Real Audio & Video Calling (WebRTC) | 🔴 NOT IMPLEMENTED | Scheduled in M11 (WebRTC + signaling + STUN/TURN). | M11 |

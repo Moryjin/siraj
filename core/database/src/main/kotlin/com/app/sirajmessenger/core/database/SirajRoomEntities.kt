@@ -54,6 +54,7 @@ data class MessageEntity(
     val deliveryStatus: String,
     val editedAtMs: Long?,
     val clientMsgId: String?,
+    val attachmentJson: String? = null,
 )
 
 @Entity(
