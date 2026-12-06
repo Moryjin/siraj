@@ -1,7 +1,9 @@
 package com.app.sirajmessenger.data.cloud
 
+import com.app.sirajmessenger.core.security.SirajE2eeProtocol
 import com.app.sirajmessenger.data.local.SirajStorage
 import com.app.sirajmessenger.data.model.ChatMessage
+import com.app.sirajmessenger.data.model.E2eePublicKeyBundle
 import com.app.sirajmessenger.data.model.RegisteredDevice
 import com.app.sirajmessenger.data.model.isUuid
 import java.net.URLEncoder
@@ -442,6 +444,44 @@ class SirajCloudClient(private val storage: SirajStorage) {
             } ?: false
             signOut()
             if (!ok) error("تم تسجيل الخروج محلياً؛ تأكد من تطبيق مهاجرة 0005 على الخادم.")
+        }
+    }
+
+    suspend fun publishE2eeBundle(bundle: E2eePublicKeyBundle): Boolean = withContext(Dispatchers.IO) {
+        val opksArray = JsonArray(
+            bundle.oneTimePreKeys.map { opk ->
+                buildJsonObject {
+                    put("id", opk.id)
+                    put("publicKeyB64", opk.publicKeyB64)
+                }
+            },
+        )
+        val payload = buildJsonObject {
+            put("p_device_id", bundle.deviceId)
+            put("p_identity_dh_pub", bundle.identityDhPubB64)
+            put("p_identity_sign_pub", bundle.identitySignPubB64)
+            put("p_signed_prekey_id", bundle.signedPreKeyId)
+            put("p_signed_prekey_pub", bundle.signedPreKeyPubB64)
+            put("p_signed_prekey_sig", bundle.signedPreKeySigB64)
+            put("p_one_time_prekeys", opksArray)
+        }
+        withValidAuth { session ->
+            val (code, _) = postJson("/rest/v1/rpc/publish_e2ee_bundle", payload, bearer = session.accessToken)
+            code to (code in 200..299)
+        } ?: false
+    }
+
+    suspend fun claimPeerE2eeBundle(peerHandle: String): E2eePublicKeyBundle? = withContext(Dispatchers.IO) {
+        val payload = buildJsonObject { put("p_peer_handle", peerHandle) }
+        withValidAuth { session ->
+            val (code, body) = postJson("/rest/v1/rpc/claim_peer_e2ee_bundle", payload, bearer = session.accessToken)
+            val parsed = if (code in 200..299 && body.isNotBlank() && body != "null") {
+                runCatching {
+                    val bundle = json.decodeFromString<E2eePublicKeyBundle>(body)
+                    if (SirajE2eeProtocol.verifyPeerBundleSignature(bundle)) bundle else null
+                }.getOrNull()
+            } else null
+            code to parsed
         }
     }
 

@@ -18,11 +18,13 @@ import com.app.sirajmessenger.core.database.OutboxMessageEntity
 import com.app.sirajmessenger.core.database.SafetyReportEntity
 import com.app.sirajmessenger.core.database.SirajDatabase
 import com.app.sirajmessenger.core.security.AndroidKeystoreVault
+import com.app.sirajmessenger.core.security.SirajE2eeProtocol
 import com.app.sirajmessenger.data.model.AppLanguage
 import com.app.sirajmessenger.data.model.AppThemeMode
 import com.app.sirajmessenger.data.model.ChatMessage
 import com.app.sirajmessenger.data.model.ChatThread
 import com.app.sirajmessenger.data.model.CommunityPost
+import com.app.sirajmessenger.data.model.E2eePrivateIdentity
 import com.app.sirajmessenger.data.model.MessageDeliveryStatus
 import com.app.sirajmessenger.data.model.ReplyReference
 import com.app.sirajmessenger.data.model.SIRAJ_SCHEMA_VERSION
@@ -214,6 +216,52 @@ class SirajStorage(context: Context) {
         return generated
     }
 
+    // ---- End-to-End Encryption (E2EE) Private Identity & Safety Numbers ----
+
+    @Synchronized
+    fun getOrCreateE2eeIdentity(): E2eePrivateIdentity {
+        val raw = securePrefs.getString(KEY_E2EE_IDENTITY, null)
+        if (!raw.isNullOrBlank()) {
+            val decrypted = if (raw.startsWith("ks5:")) {
+                AndroidKeystoreVault.decryptSecret(raw)
+            } else raw
+            if (!decrypted.isNullOrBlank()) {
+                val parsed = runCatching {
+                    LocalBackupEngine.json.decodeFromString<E2eePrivateIdentity>(decrypted)
+                }.getOrNull()
+                if (parsed != null) return parsed
+            }
+        }
+        val created = SirajE2eeProtocol.generateIdentity(deviceId = getOrCreateDeviceId())
+        saveE2eeIdentity(created)
+        return created
+    }
+
+    @Synchronized
+    fun saveE2eeIdentity(identity: E2eePrivateIdentity) {
+        val serialized = LocalBackupEngine.json.encodeToString(identity)
+        val encrypted = runCatching { AndroidKeystoreVault.encryptSecret(serialized) }.getOrDefault(serialized)
+        securePrefs.edit().putString(KEY_E2EE_IDENTITY, encrypted).apply()
+    }
+
+    fun getVerifiedSafetyNumber(peerHandle: String): String? {
+        val clean = peerHandle.trim().lowercase()
+        return securePrefs.getString("${KEY_SAFETY_PREFIX}$clean", null)
+    }
+
+    fun saveVerifiedSafetyNumber(peerHandle: String, formatted60Digits: String) {
+        val clean = peerHandle.trim().lowercase()
+        securePrefs.edit().putString("${KEY_SAFETY_PREFIX}$clean", formatted60Digits).apply()
+    }
+
+    @Synchronized
+    fun nextE2eeChainIndex(conversationId: String): Int {
+        val key = "${KEY_CHAIN_IDX_PREFIX}$conversationId"
+        val current = securePrefs.getInt(key, 0)
+        securePrefs.edit().putInt(key, current + 1).apply()
+        return current
+    }
+
     // ---- Vault PIN (PBKDF2-HMAC-SHA256) + Persistent Lockout ----
 
     fun saveVaultPin(pin: String) {
@@ -348,6 +396,9 @@ class SirajStorage(context: Context) {
         private val PREF_NOTIFICATIONS = booleanPreferencesKey("notifications_enabled")
 
         private const val KEY_DEVICE_ID = "siraj_device_id"
+        private const val KEY_E2EE_IDENTITY = "siraj_e2ee_identity_v1"
+        private const val KEY_SAFETY_PREFIX = "siraj_verified_sn_"
+        private const val KEY_CHAIN_IDX_PREFIX = "siraj_e2ee_chain_"
         private const val KEY_VAULT_PIN = "vault_pin_hash"
         private const val KEY_LOCKOUT_ATTEMPTS = "vault_lockout_attempts"
         private const val KEY_LOCKOUT_UNTIL = "vault_lockout_until_ms"

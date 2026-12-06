@@ -167,6 +167,73 @@ data class SirajEncryptedBackupEnvelope(
     val ciphertextBase64: String,
 )
 
+// ---- Milestone 6: End-to-End Encryption (E2EE) Protocol Models ----
+
+@Serializable
+data class E2eeOneTimePreKeyPub(
+    val id: Int,
+    val publicKeyB64: String,
+)
+
+@Serializable
+data class E2eePublicKeyBundle(
+    val deviceId: String,
+    val identityDhPubB64: String,
+    val identitySignPubB64: String,
+    val signedPreKeyId: Int,
+    val signedPreKeyPubB64: String,
+    val signedPreKeySigB64: String,
+    val oneTimePreKeys: List<E2eeOneTimePreKeyPub> = emptyList(),
+)
+
+@Serializable
+data class E2eePrivateIdentity(
+    val deviceId: String,
+    val identityDhPrivB64: String,
+    val identityDhPubB64: String,
+    val identitySignPrivB64: String,
+    val identitySignPubB64: String,
+    val signedPreKeyId: Int,
+    val signedPreKeyPrivB64: String,
+    val signedPreKeyPubB64: String,
+    val signedPreKeySigB64: String,
+    val oneTimePreKeyPrivs: Map<Int, String> = emptyMap(),
+    val oneTimePreKeyPubs: Map<Int, String> = emptyMap(),
+) {
+    fun toPublicBundle(): E2eePublicKeyBundle = E2eePublicKeyBundle(
+        deviceId = deviceId,
+        identityDhPubB64 = identityDhPubB64,
+        identitySignPubB64 = identitySignPubB64,
+        signedPreKeyId = signedPreKeyId,
+        signedPreKeyPubB64 = signedPreKeyPubB64,
+        signedPreKeySigB64 = signedPreKeySigB64,
+        oneTimePreKeys = oneTimePreKeyPubs.entries
+            .sortedBy { it.key }
+            .map { E2eeOneTimePreKeyPub(id = it.key, publicKeyB64 = it.value) },
+    )
+}
+
+@Serializable
+data class E2eeWireEnvelope(
+    val v: Int = 1,
+    val senderDeviceId: String,
+    val senderIdentityDhPubB64: String,
+    val ephemeralDhPubB64: String,
+    val recipientSignedPreKeyId: Int,
+    val recipientOneTimePreKeyId: Int? = null,
+    val chainIndex: Int,
+    val ciphertextB64: String,
+)
+
+data class SafetyNumberInfo(
+    val peerHandle: String,
+    val formatted60Digits: String,
+    val groups: List<String>,
+    val qrPayload: String,
+    val peerVerified: Boolean,
+    val keyChangedWarning: Boolean = false,
+)
+
 fun normalizeSirajHandle(raw: String): String {
     val cleaned = raw.trim().trimStart('@').lowercase().replace(Regex("[^a-z0-9._-]"), "")
     return if (cleaned.length >= 2) "@$cleaned" else ""

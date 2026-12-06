@@ -1,6 +1,6 @@
 # Siraj — Honest Feature Implementation Status (`FEATURE_STATUS.md`)
 
-> **Last Verified Against:** Milestone 3 (`v5.0.0-m3`, branch `feat/v5-milestone-3-ui-redesign`) — updated at completion of every milestone.
+> **Last Verified Against:** Milestone 6 (`v5.2.0-m6`, branch `feat/m6-e2ee-security`) — updated at completion of every milestone.
 > **Legend:**
 > - `✅ REAL` — Implemented with real backend/OS functionality and verified by build/tests.
 > - `🟡 PARTIAL` — Working core exists, but missing production hardening or secondary capabilities noted explicitly.
@@ -23,7 +23,7 @@
 | **Messaging** | Replies, Edits, Delete, Forward, Drafts, Reactions, Read Receipts, Blocks/Reports, Search | ✅ REAL | Swipe-to-reply, cloud+local edit (`PATCH`), cloud+local delete (`DELETE`), cloud+local reactions, cloud read receipts (`mark_conversation_read`), cloud blocks/reports, forwarding, persistent drafts, sticky pinned banner, global + in-chat search. | M5 ✅ |
 | **Security** | Vault PIN (PBKDF2 120k) + Persistent Lockout + `FLAG_SECURE` | ✅ REAL | `PBKDF2WithHmacSHA256` (120,000 iterations) with legacy `v4$` upgrade, persistent lockout snapshot across restarts, and real OS `WindowManager.LayoutParams.FLAG_SECURE`. | M2 ✅ |
 | **Security** | Encrypted Local Backups (`AES-256-GCM`) | ✅ REAL | Password-encrypted `AES/GCM/NoPadding` + `PBKDF2WithHmacSHA256` (120k) backup export & restore + SHA-256 verified plaintext compatibility. | M2 ✅ |
-| **Security** | True End-to-End Encryption (X3DH + Double Ratchet) | 🔴 NOT IMPLEMENTED | **NOT CLAIMED.** Requires audited cryptographic library + protocol test vectors + security review in M6. | M6 |
+| **Security** | End-to-End Encryption Protocol Layer (`X25519` + `Ed25519` + `HKDF-SHA256` + `AES-256-GCM`) & Safety Numbers | 🟡 PARTIAL (NEEDS EXTERNAL AUDIT) | Implemented on Google Tink `1.15.0` audited primitives (`SirajE2eeProtocol`, `SirajSafetyNumber` 60-digit + QR, `ReplayWindowTracker`, Keystore-encrypted private identity, `0006_e2ee_key_bundles.sql`, negative security unit tests). **Pending independent third-party cryptographic audit & applying migration `0006` in Supabase Dashboard before certified E2EE claim.** | M6 ✅ |
 | **Media** | Image, Video, Voice Note & Document Sharing | 🔴 NOT IMPLEMENTED | Scheduled in M7 (media pipeline + Supabase Storage + viewer). | M7 |
 | **Offline** | Wi-Fi LAN TCP Rooms + Automatic `NsdManager` (`_siraj._tcp.`) | ✅ REAL | Working TCP host/guest + automatic nearby discovery + `SIRAJ-XXXX` code + QR invite. | M8 |
 | **Offline** | Encrypted LAN Transport + Bluetooth Classic / BLE / Wi-Fi Direct | 🔴 NOT IMPLEMENTED | Requires `LocalTransport` abstraction + physical multi-device testing in M8. | M8 |

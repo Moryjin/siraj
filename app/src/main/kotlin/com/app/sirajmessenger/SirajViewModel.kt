@@ -4,6 +4,9 @@ import android.app.Application
 import android.os.Build
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.app.sirajmessenger.core.security.ReplayWindowTracker
+import com.app.sirajmessenger.core.security.SirajE2eeProtocol
+import com.app.sirajmessenger.core.security.SirajSafetyNumber
 import com.app.sirajmessenger.data.cloud.CloudAuthResult
 import com.app.sirajmessenger.data.cloud.RealtimeConversationEvent
 import com.app.sirajmessenger.data.cloud.SirajCloudClient
@@ -20,10 +23,12 @@ import com.app.sirajmessenger.data.model.AppThemeMode
 import com.app.sirajmessenger.data.model.ChatMessage
 import com.app.sirajmessenger.data.model.ChatThread
 import com.app.sirajmessenger.data.model.CommunityPost
+import com.app.sirajmessenger.data.model.E2eePublicKeyBundle
 import com.app.sirajmessenger.data.model.MessageDeliveryStatus
 import com.app.sirajmessenger.data.model.RegisteredDevice
 import com.app.sirajmessenger.data.model.ReplyReference
 import com.app.sirajmessenger.data.model.SELF_NOTES_CHAT_ID
+import com.app.sirajmessenger.data.model.SafetyNumberInfo
 import com.app.sirajmessenger.data.model.SafetyReport
 import com.app.sirajmessenger.data.model.SirajAccentPreset
 import com.app.sirajmessenger.data.model.SirajState
@@ -75,6 +80,12 @@ class SirajViewModel(application: Application) : AndroidViewModel(application) {
     private val _registeredDevices = MutableStateFlow<List<RegisteredDevice>>(emptyList())
     val registeredDevices: StateFlow<List<RegisteredDevice>> = _registeredDevices.asStateFlow()
 
+    private val _e2eePublished = MutableStateFlow(false)
+    val e2eePublished: StateFlow<Boolean> = _e2eePublished.asStateFlow()
+
+    private val peerBundleCache = java.util.concurrent.ConcurrentHashMap<String, E2eePublicKeyBundle>()
+    private val e2eeReplayTracker = ReplayWindowTracker()
+
     val pendingOutboxCount: StateFlow<Int> = storage.pendingOutboxCount
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0)
 
@@ -88,8 +99,10 @@ class SirajViewModel(application: Application) : AndroidViewModel(application) {
             val loaded = storage.loadState()
             _state.value = pruneExpiredMessages(loaded)
             _hydrated.value = true
+            runCatching { storage.getOrCreateE2eeIdentity() }
             if (_cloudSignedIn.value) {
                 syncCloudInbox()
+                publishLocalE2eeBundle()
             }
         }
     }
@@ -202,6 +215,82 @@ class SirajViewModel(application: Application) : AndroidViewModel(application) {
         }
         syncCloudInbox()
         registerAndRefreshDevices()
+        publishLocalE2eeBundle()
+    }
+
+    fun publishLocalE2eeBundle() {
+        if (!_cloudSignedIn.value) return
+        viewModelScope.launch {
+            val bundle = runCatching { storage.getOrCreateE2eeIdentity().toPublicBundle() }.getOrNull() ?: return@launch
+            _e2eePublished.value = runCatching { cloud.publishE2eeBundle(bundle) }.getOrDefault(false)
+        }
+    }
+
+    fun localIdentityShortFingerprint(): String {
+        val id = storage.getOrCreateE2eeIdentity()
+        val info = SirajSafetyNumber.compute(
+            localHandle = _state.value.profile.sirajId.ifBlank { id.deviceId },
+            localIdentityPubB64 = id.identityDhPubB64,
+            peerHandle = _state.value.profile.sirajId.ifBlank { id.deviceId },
+            peerIdentityPubB64 = id.identityDhPubB64,
+        )
+        return info.groups.take(4).joinToString(" ")
+    }
+
+    suspend fun loadSafetyNumberForChat(chatId: String): SafetyNumberInfo? {
+        val chat = _state.value.chats.find { it.id == chatId } ?: return null
+        val localId = storage.getOrCreateE2eeIdentity()
+        val normPeer = normalizeSirajHandle(chat.handle).ifBlank { chat.handle }
+        val peerBundle = peerBundleCache[normPeer]
+            ?: (if (_cloudSignedIn.value) runCatching { cloud.claimPeerE2eeBundle(normPeer) }.getOrNull() else null)
+                ?.also { peerBundleCache[normPeer] = it }
+        val peerPub = peerBundle?.identityDhPubB64 ?: return null
+        val prevVerified = storage.getVerifiedSafetyNumber(normPeer)
+        return SirajSafetyNumber.compute(
+            localHandle = _state.value.profile.sirajId.ifBlank { localId.deviceId },
+            localIdentityPubB64 = localId.identityDhPubB64,
+            peerHandle = normPeer,
+            peerIdentityPubB64 = peerPub,
+            previouslyVerifiedFormatted = prevVerified,
+        )
+    }
+
+    fun markPeerSafetyNumberVerified(peerHandle: String, formatted60Digits: String) {
+        val norm = normalizeSirajHandle(peerHandle).ifBlank { peerHandle }
+        storage.saveVerifiedSafetyNumber(norm, formatted60Digits)
+        updateAndPersist { current ->
+            current.copy(
+                chats = current.chats.map { c ->
+                    if (normalizeSirajHandle(c.handle) == norm) c.copy(verified = true) else c
+                },
+            )
+        }
+    }
+
+    private fun decryptIncomingIfE2ee(chatId: String, msg: ChatMessage): ChatMessage {
+        if (!SirajE2eeProtocol.isE2eeWirePayload(msg.text)) return msg
+        if (msg.fromMe) {
+            // Preserve local plaintext for our own outgoing E2EE messages
+            val existingLocal = _state.value.chats.find { it.id == chatId }
+                ?.messages?.find { it.id == msg.id }
+            return if (existingLocal != null && !SirajE2eeProtocol.isE2eeWirePayload(existingLocal.text)) {
+                msg.copy(text = existingLocal.text)
+            } else {
+                msg.copy(text = "🔐 رسالة مشفرة مرسلة من جهازك")
+            }
+        }
+        val localIdentity = storage.getOrCreateE2eeIdentity()
+        val plaintext = runCatching {
+            SirajE2eeProtocol.decryptMessage(
+                wirePayload = msg.text,
+                recipientIdentity = localIdentity,
+                conversationId = chatId,
+                replayGuard = e2eeReplayTracker,
+            )
+        }.getOrElse {
+            "🔒 رسالة مشفرة (تعذر فك التشفير على هذا الجهاز)"
+        }
+        return msg.copy(text = plaintext)
     }
 
     fun registerAndRefreshDevices() {
@@ -487,12 +576,13 @@ class SirajViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     private fun mergeIncomingMessages(chatId: String, incoming: List<ChatMessage>) {
+        val decoded = incoming.map { decryptIncomingIfE2ee(chatId, it) }
         updateAndPersist { current ->
             val updated = current.chats.map { chat ->
                 if (chat.id != chatId) return@map chat
                 val existingIds = chat.messages.mapTo(HashSet()) { it.id }
                 val merged = chat.messages.toMutableList()
-                for (msg in incoming) {
+                for (msg in decoded) {
                     if (msg.id !in existingIds) {
                         merged.add(msg)
                         existingIds.add(msg.id)
@@ -557,7 +647,26 @@ class SirajViewModel(application: Application) : AndroidViewModel(application) {
 
         if (isUuid(chatId) && _cloudSignedIn.value) {
             viewModelScope.launch {
-                val res = cloud.sendMessage(chatId, text)
+                val peerHandle = targetChat?.handle?.let { normalizeSirajHandle(it) }.orEmpty()
+                val wireBody = if (peerHandle.isNotBlank()) {
+                    val peerBundle = peerBundleCache[peerHandle]
+                        ?: runCatching { cloud.claimPeerE2eeBundle(peerHandle) }.getOrNull()
+                            ?.also { peerBundleCache[peerHandle] = it }
+                    if (peerBundle != null) {
+                        val chainIdx = storage.nextE2eeChainIndex(chatId)
+                        runCatching {
+                            SirajE2eeProtocol.encryptMessage(
+                                plaintext = text,
+                                senderIdentity = storage.getOrCreateE2eeIdentity(),
+                                recipientBundle = peerBundle,
+                                conversationId = chatId,
+                                chainIndex = chainIdx,
+                            )
+                        }.getOrDefault(text)
+                    } else text
+                } else text
+
+                val res = cloud.sendMessage(chatId, wireBody)
                 val remoteMsg = res.getOrNull()
                 if (remoteMsg != null) {
                     storage.removeOutbox(localId)
@@ -570,6 +679,7 @@ class SirajViewModel(application: Application) : AndroidViewModel(application) {
                                     val reconciled = chat.messages.map { m ->
                                         if (m.id == localId) {
                                             remoteMsg.copy(
+                                                text = text,
                                                 replyTo = replyTo,
                                                 deliveryStatus = MessageDeliveryStatus.SENT,
                                                 clientMsgId = localId,
@@ -586,7 +696,7 @@ class SirajViewModel(application: Application) : AndroidViewModel(application) {
                     storage.enqueueOutbox(
                         clientMsgId = localId,
                         conversationId = chatId,
-                        body = text,
+                        body = wireBody,
                         replyToId = replyTo?.id,
                     )
                     SirajOutboxWorker.schedule(getApplication())
