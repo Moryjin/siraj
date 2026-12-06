@@ -926,7 +926,7 @@ fun SettingsScreen(
         }
 
         Text(
-            text = "سراج الإصدار 5.5.0 · Kotlin Multi-Module + Tink E2EE + Media + AEAD Offline + Groups + Social + WebRTC + AI · (MIT)",
+            text = "سراج الإصدار 6.0.0 · جميع المراحل الـ 16 · Kotlin Multi-Module + Tink E2EE + Media + AEAD Offline + Groups + Social + WebRTC + AI · (MIT)",
             style = MaterialTheme.typography.bodySmall,
             color = palette.muted,
             modifier = Modifier.padding(horizontal = 6.dp),
