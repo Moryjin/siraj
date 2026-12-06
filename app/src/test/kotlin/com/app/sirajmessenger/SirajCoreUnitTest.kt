@@ -15,6 +15,9 @@ import com.app.sirajmessenger.data.model.isValidSirajId
 import com.app.sirajmessenger.data.model.normalizeSirajHandle
 import com.app.sirajmessenger.data.qr.ParsedSirajInvite
 import com.app.sirajmessenger.data.qr.QrCodeUtils
+import com.app.sirajmessenger.ui.screens.formatDateHeader
+import com.app.sirajmessenger.ui.screens.searchConversationsAndMessages
+import com.app.sirajmessenger.ui.screens.shouldGroupMessages
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -109,5 +112,34 @@ class SirajCoreUnitTest {
         assertFalse(isUuid("siraj-self-notes"))
         assertTrue(LanRoomEngine.generateRoomCode().matches(Regex("^SIRAJ-[A-Z0-9]{4}$")))
         assertTrue(CloudErrorTranslator.translate("Invalid login credentials").contains("غير صحيحة"))
+    }
+
+    @Test
+    fun messageGroupingDateHeadersAndGlobalSearchRespectVaultPrivacy() {
+        val base = 1_733_500_000_000L
+        val m1 = ChatMessage(id = "m1", fromMe = true, text = "أهلاً سراج", createdAtLabel = "20:00", createdAtMs = base)
+        val m2 = ChatMessage(id = "m2", fromMe = true, text = "هل وصلت الرسالة؟", createdAtLabel = "20:01", createdAtMs = base + 60_000L)
+        val m3 = ChatMessage(id = "m3", fromMe = false, text = "نعم وصلت فوراً", createdAtLabel = "20:02", createdAtMs = base + 120_000L)
+        val m4 = ChatMessage(id = "m4", fromMe = false, text = "رسالة لاحقة", createdAtLabel = "20:10", createdAtMs = base + 10 * 60_000L)
+
+        assertTrue(shouldGroupMessages(m1, m2))
+        assertFalse(shouldGroupMessages(m2, m3))
+        assertFalse(shouldGroupMessages(m3, m4))
+
+        assertEquals("اليوم", formatDateHeader(base, "اليوم", "أمس", nowMs = base + 1000L))
+        assertEquals("أمس", formatDateHeader(base - 24 * 60 * 60_000L, "اليوم", "أمس", nowMs = base))
+
+        val visibleChat = ChatThread(id = "c1", name = "أحمد", handle = "@ahmed", messages = listOf(m1, m2, m3))
+        val hiddenVaultChat = ChatThread(
+            id = "c2",
+            name = "سري",
+            handle = "@secret",
+            hidden = true,
+            messages = listOf(ChatMessage(id = "ms", fromMe = true, text = "أهلاً سراج في الخزينة", createdAtLabel = "20:03")),
+        )
+        val (chatsFound, msgsFound) = searchConversationsAndMessages(listOf(visibleChat, hiddenVaultChat), "سراج")
+        assertTrue(chatsFound.isEmpty())
+        assertEquals(1, msgsFound.size)
+        assertEquals("c1", msgsFound.first().chat.id)
     }
 }

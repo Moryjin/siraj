@@ -13,8 +13,8 @@ android {
         applicationId = "com.app.sirajmessenger"
         minSdk = 24
         targetSdk = 35
-        versionCode = 50000
-        versionName = "5.0.0-m2"
+        versionCode = 50001
+        versionName = "5.0.0-m3"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }

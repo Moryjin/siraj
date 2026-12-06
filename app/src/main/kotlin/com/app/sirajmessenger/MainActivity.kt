@@ -30,12 +30,14 @@ import com.app.sirajmessenger.data.model.AppThemeMode
 import com.app.sirajmessenger.data.qr.ParsedSirajInvite
 import com.app.sirajmessenger.ui.components.SirajBottomTab
 import com.app.sirajmessenger.ui.components.SirajFloatingBottomBar
+import com.app.sirajmessenger.ui.components.SirajSplashScreen
 import com.app.sirajmessenger.ui.screens.AccountScreen
 import com.app.sirajmessenger.ui.screens.AddFriendScreen
 import com.app.sirajmessenger.ui.screens.ChatDetailScreen
 import com.app.sirajmessenger.ui.screens.ChatsScreen
 import com.app.sirajmessenger.ui.screens.CommunityScreen
 import com.app.sirajmessenger.ui.screens.DataBackupScreen
+import com.app.sirajmessenger.ui.screens.GlobalSearchScreen
 import com.app.sirajmessenger.ui.screens.LanRoomScreen
 import com.app.sirajmessenger.ui.screens.PrivacyScreen
 import com.app.sirajmessenger.ui.screens.ProfileScreen
@@ -115,7 +117,7 @@ private fun SirajAppRoot(vm: SirajViewModel) {
     val navController = rememberNavController()
 
     if (!hydrated) {
-        Box(modifier = Modifier.fillMaxSize().background(palette.background))
+        SirajSplashScreen()
         return
     }
 
@@ -213,6 +215,19 @@ private fun SirajAppRoot(vm: SirajViewModel) {
                     onOpenVault = { navController.navigate("vault") },
                     onOpenProfile = { navController.navigate("profile") },
                     onOpenAccount = { navController.navigate("account") },
+                    onOpenSearch = { navController.navigate("search") },
+                )
+            }
+
+            composable("search") {
+                GlobalSearchScreen(
+                    vm = vm,
+                    onBack = { navController.popBackStack() },
+                    onOpenChat = { id ->
+                        navController.navigate("chat/$id") {
+                            popUpTo("search") { inclusive = true }
+                        }
+                    },
                 )
             }
 

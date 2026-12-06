@@ -67,6 +67,7 @@ import androidx.compose.ui.unit.sp
 import com.app.sirajmessenger.core.ui.R
 import com.app.sirajmessenger.data.qr.QrCodeUtils
 import com.app.sirajmessenger.ui.theme.LocalSirajPalette
+import com.app.sirajmessenger.ui.theme.LocalSirajStrings
 import com.app.sirajmessenger.ui.theme.ReadexProFamily
 
 @Composable
@@ -404,6 +405,13 @@ fun SirajFloatingBottomBar(
     onSelect: (SirajBottomTab) -> Unit,
 ) {
     val palette = LocalSirajPalette.current
+    val strings = LocalSirajStrings.current
+    fun tabLabel(tab: SirajBottomTab): String = when (tab) {
+        SirajBottomTab.CHATS -> strings.tabChats
+        SirajBottomTab.LAN -> strings.tabLan
+        SirajBottomTab.COMMUNITY -> strings.tabCommunity
+        SirajBottomTab.SETTINGS -> strings.tabSettings
+    }
     Box(
         modifier = Modifier
             .fillMaxWidth()
@@ -448,7 +456,7 @@ fun SirajFloatingBottomBar(
                             Box(contentAlignment = Alignment.TopEnd) {
                                 Icon(
                                     imageVector = tab.icon,
-                                    contentDescription = tab.label,
+                                    contentDescription = tabLabel(tab),
                                     tint = fg,
                                     modifier = Modifier
                                         .padding(horizontal = 8.dp, vertical = 2.dp)
@@ -471,7 +479,7 @@ fun SirajFloatingBottomBar(
                                 }
                             }
                             Text(
-                                text = tab.label,
+                                text = tabLabel(tab),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = fg,
                                 maxLines = 1,
