@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { createSirajIdSuggestions, isLocalSirajIdAvailable, normalizeSirajId, validateSirajId } from "../lib/siraj-id";
+import {
+  createSirajIdSuggestions,
+  isLocalSirajIdAvailable,
+  normalizeSirajId,
+  validateSirajId,
+} from "../lib/siraj-id";
 
 describe("معرّف سراج الإنجليزي", () => {
   it("ينظف الإدخال ويُبقي المعرّف إنجليزياً صالحاً", () => {

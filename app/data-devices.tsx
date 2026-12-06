@@ -1,5 +1,12 @@
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
-import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import {
+  Alert,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
 import { useRouter } from "expo-router";
 
 import { AppScreen, IconTap } from "@/components/siraj";
@@ -21,7 +28,10 @@ export default function DataDevicesScreen() {
           style: "destructive",
           onPress: () => {
             void wipeLocalData().then(() => {
-              Alert.alert("تم المسح", "تمت إزالة بيانات سراج المحلية من هذا الجهاز.");
+              Alert.alert(
+                "تم المسح",
+                "تمت إزالة بيانات سراج المحلية من هذا الجهاز.",
+              );
               router.replace("/welcome" as never);
             });
           },
@@ -32,23 +42,34 @@ export default function DataDevicesScreen() {
 
   return (
     <AppScreen>
-      <View style={[styles.top, { flexDirection: isRTL ? "row-reverse" : "row" }]}>
+      <View
+        style={[styles.top, { flexDirection: isRTL ? "row-reverse" : "row" }]}
+      >
         <IconTap
           icon={isRTL ? "arrow-forward" : "arrow-back"}
           label="رجوع"
           onPress={() => router.back()}
         />
-        <Text style={[styles.title, { color: colors.text }]}>الأجهزة والبيانات</Text>
+        <Text style={[styles.title, { color: colors.text }]}>
+          الأجهزة والبيانات
+        </Text>
         <View style={{ width: 42 }} />
       </View>
       <ScrollView contentContainerStyle={styles.content}>
         <View
           style={[
             styles.status,
-            { backgroundColor: colors.elevated, flexDirection: isRTL ? "row-reverse" : "row" },
+            {
+              backgroundColor: colors.elevated,
+              flexDirection: isRTL ? "row-reverse" : "row",
+            },
           ]}
         >
-          <MaterialIcons name="phonelink-lock" size={23} color={colors.primary} />
+          <MaterialIcons
+            name="phonelink-lock"
+            size={23}
+            color={colors.primary}
+          />
           <View style={{ flex: 1 }}>
             <Text
               style={[
@@ -69,13 +90,19 @@ export default function DataDevicesScreen() {
           </View>
         </View>
         <Text
-          style={[styles.label, { color: colors.muted, textAlign: isRTL ? "right" : "left" }]}
+          style={[
+            styles.label,
+            { color: colors.muted, textAlign: isRTL ? "right" : "left" },
+          ]}
         >
           إدارة البيانات
         </Text>
         <Pressable
           onPress={() =>
-            Alert.alert("النسخ المحلي", "سيضاف تصدير محلي مشفر عند تفعيل المزامنة الخادمية.")
+            Alert.alert(
+              "النسخ المحلي",
+              "سيضاف تصدير محلي مشفر عند تفعيل المزامنة الخادمية.",
+            )
           }
           style={[
             styles.row,
@@ -97,7 +124,10 @@ export default function DataDevicesScreen() {
               نسخ بياناتي محلياً
             </Text>
             <Text
-              style={[styles.rowSub, { color: colors.muted, textAlign: isRTL ? "right" : "left" }]}
+              style={[
+                styles.rowSub,
+                { color: colors.muted, textAlign: isRTL ? "right" : "left" },
+              ]}
             >
               جهز نسخة قابلة للنقل عند توفر التخزين الخادمي.
             </Text>
@@ -117,12 +147,18 @@ export default function DataDevicesScreen() {
           <MaterialIcons name="delete-outline" size={21} color="#D85757" />
           <View style={{ flex: 1 }}>
             <Text
-              style={[styles.rowTitle, { color: "#D85757", textAlign: isRTL ? "right" : "left" }]}
+              style={[
+                styles.rowTitle,
+                { color: "#D85757", textAlign: isRTL ? "right" : "left" },
+              ]}
             >
               حذف البيانات المحلية
             </Text>
             <Text
-              style={[styles.rowSub, { color: colors.muted, textAlign: isRTL ? "right" : "left" }]}
+              style={[
+                styles.rowSub,
+                { color: colors.muted, textAlign: isRTL ? "right" : "left" },
+              ]}
             >
               يمسح المحادثات والرموز وملفات الغرفة المحلية بعد تأكيدك.
             </Text>
@@ -134,7 +170,11 @@ export default function DataDevicesScreen() {
 }
 
 const styles = StyleSheet.create({
-  top: { alignItems: "center", justifyContent: "space-between", paddingTop: 10 },
+  top: {
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingTop: 10,
+  },
   title: { fontSize: 18, fontWeight: "900" },
   content: { paddingTop: 20, paddingBottom: 35 },
   status: { padding: 15, borderRadius: 19, alignItems: "center", gap: 11 },

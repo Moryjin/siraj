@@ -41,11 +41,20 @@ async function startServer() {
   app.use((req, res, next) => {
     const origin = req.headers.origin;
     res.header("Vary", "Origin");
-    if (origin && isOriginAllowed(origin, { allowedOrigins, isProduction: ENV.isProduction })) {
+    if (
+      origin &&
+      isOriginAllowed(origin, {
+        allowedOrigins,
+        isProduction: ENV.isProduction,
+      })
+    ) {
       res.header("Access-Control-Allow-Origin", origin);
       res.header("Access-Control-Allow-Credentials", "true");
     }
-    res.header("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS");
+    res.header(
+      "Access-Control-Allow-Methods",
+      "GET, POST, PUT, DELETE, OPTIONS",
+    );
     res.header(
       "Access-Control-Allow-Headers",
       "Origin, X-Requested-With, Content-Type, Accept, Authorization",
@@ -92,7 +101,9 @@ async function startServer() {
 
   const exportedAppDirectory = path.resolve(
     process.cwd(),
-    process.env.NODE_ENV === "production" ? "dist/app" : "/tmp/siraj-web-export-test",
+    process.env.NODE_ENV === "production"
+      ? "dist/app"
+      : "/tmp/siraj-web-export-test",
   );
   const exportedAppIndex = path.join(exportedAppDirectory, "index.html");
 
@@ -102,14 +113,24 @@ async function startServer() {
       res.sendFile(exportedAppIndex);
     });
     app.get("/app/*", (req, res, next) => {
-      const requestedPath = (req.params as Record<string, string>)["0"]?.replace(/^\/+|\/+$/g, "") ?? "";
+      const requestedPath =
+        (req.params as Record<string, string>)["0"]?.replace(
+          /^\/+|\/+$/g,
+          "",
+        ) ?? "";
       if (!requestedPath || requestedPath.startsWith("_expo/")) {
         next();
         return;
       }
 
-      const requestedPage = path.resolve(exportedAppDirectory, `${requestedPath}.html`);
-      if (!requestedPage.startsWith(`${exportedAppDirectory}${path.sep}`) || !existsSync(requestedPage)) {
+      const requestedPage = path.resolve(
+        exportedAppDirectory,
+        `${requestedPath}.html`,
+      );
+      if (
+        !requestedPage.startsWith(`${exportedAppDirectory}${path.sep}`) ||
+        !existsSync(requestedPage)
+      ) {
         next();
         return;
       }

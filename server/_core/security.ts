@@ -1,4 +1,5 @@
-const LOCALHOST_ORIGIN_PATTERN = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d{1,5})?$/i;
+const LOCALHOST_ORIGIN_PATTERN =
+  /^https?:\/\/(localhost|127\.0\.0\.1)(:\d{1,5})?$/i;
 
 export function parseAllowedOrigins(raw: string | undefined): string[] {
   if (!raw) return [];
@@ -50,7 +51,10 @@ export function createRateLimiter(options: RateLimitOptions) {
       const current = buckets.get(key);
       if (!current || current.resetAtMs <= now) {
         buckets.set(key, { count: 1, resetAtMs: now + options.windowMs });
-        return { allowed: true, remaining: Math.max(0, options.maxRequests - 1) };
+        return {
+          allowed: true,
+          remaining: Math.max(0, options.maxRequests - 1),
+        };
       }
 
       if (current.count >= options.maxRequests) {
@@ -62,7 +66,10 @@ export function createRateLimiter(options: RateLimitOptions) {
       }
 
       current.count += 1;
-      return { allowed: true, remaining: Math.max(0, options.maxRequests - current.count) };
+      return {
+        allowed: true,
+        remaining: Math.max(0, options.maxRequests - current.count),
+      };
     },
   };
 }
@@ -91,11 +98,14 @@ export function sanitizeStorageKey(rawKey: string | undefined): string | null {
   }
 
   const trimmed = decoded.trim();
-  if (!trimmed || trimmed.startsWith("/") || trimmed.includes("\\")) return null;
+  if (!trimmed || trimmed.startsWith("/") || trimmed.includes("\\"))
+    return null;
   if (/[\0-\x1f\x7f]/.test(trimmed)) return null;
 
   const segments = trimmed.split("/");
-  if (segments.some((segment) => !segment || segment === "." || segment === "..")) {
+  if (
+    segments.some((segment) => !segment || segment === "." || segment === "..")
+  ) {
     return null;
   }
 

@@ -1,17 +1,27 @@
 import { PermissionsAndroid, Platform } from "react-native";
 
+import {
+  BLUETOOTH_MAX_MESSAGE_CHARS,
+  BLUETOOTH_MAX_MESSAGES,
+  createBluetoothMessageId,
+  encodeBluetoothPacket,
+  parseBluetoothPacket,
+} from "./bluetooth-protocol";
+
 export type BluetoothPeer = {
   id: string;
   name: string;
   address: string;
   bonded?: boolean;
 };
+
 export type BluetoothChatMessage = {
   id: string;
   text: string;
   mine: boolean;
   createdAt: string;
 };
+
 export type BluetoothRoomState = {
   phase: "idle" | "scanning" | "waiting" | "connecting" | "connected" | "error";
   peers: BluetoothPeer[];
@@ -21,27 +31,34 @@ export type BluetoothRoomState = {
 };
 
 type Listener = (state: BluetoothRoomState) => void;
+
 const initialState: BluetoothRoomState = {
   phase: "idle",
   peers: [],
   messages: [],
 };
+
 let state = initialState;
 let device: any;
 let nativeSubscription: { remove: () => void } | undefined;
+let disconnectSubscription: { remove: () => void } | undefined;
 const listeners = new Set<Listener>();
 
 function emit(update: Partial<BluetoothRoomState>) {
   state = { ...state, ...update };
   listeners.forEach((listener) => listener(state));
 }
+
 function bluetooth() {
-  if (Platform.OS !== "android")
+  if (Platform.OS !== "android") {
     throw new Error(
       "مراسلة البلوتوث متاحة حالياً على Android داخل بناء سراج المخصص.",
     );
+  }
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
   return require("react-native-bluetooth-classic").default as any;
 }
+
 async function ensureBluetoothPermissions() {
   if (Platform.OS !== "android" || Number(Platform.Version) < 31) return;
   const result = await PermissionsAndroid.requestMultiple([
@@ -53,11 +70,13 @@ async function ensureBluetoothPermissions() {
     Object.values(result).some(
       (status) => status !== PermissionsAndroid.RESULTS.GRANTED,
     )
-  )
+  ) {
     throw new Error(
       "اسمح لسراج بالوصول إلى الأجهزة القريبة لاستخدام مراسلة البلوتوث.",
     );
+  }
 }
+
 function deviceInfo(raw: any): BluetoothPeer {
   return {
     id: raw.id || raw.address,
@@ -66,34 +85,42 @@ function deviceInfo(raw: any): BluetoothPeer {
     bonded: Boolean(raw.bonded),
   };
 }
-function addIncoming(raw: string) {
-  try {
-    const packet = JSON.parse(raw) as {
-      type?: string;
-      id?: string;
-      text?: string;
-    };
-    if (packet.type === "siraj-message" && packet.text)
-      emit({
-        messages: [
-          ...state.messages,
-          {
-            id: packet.id || `bt-${Date.now()}`,
-            text: packet.text,
-            mine: false,
-            createdAt: "الآن",
-          },
-        ],
-      });
-  } catch {
-    /* تجاهل البيانات التي لا تتبع بروتوكول سراج */
-  }
+
+function appendMessage(nextMessage: BluetoothChatMessage) {
+  if (state.messages.some((existing) => existing.id === nextMessage.id)) return;
+  const nextList = [...state.messages, nextMessage].slice(
+    -BLUETOOTH_MAX_MESSAGES,
+  );
+  emit({ messages: nextList });
 }
-function bind(active: any) {
+
+function addIncoming(raw: string) {
+  const packet = parseBluetoothPacket(raw);
+  if (!packet) return;
+  appendMessage({
+    id: packet.id,
+    text: packet.text,
+    mine: false,
+    createdAt: "الآن",
+  });
+}
+
+function bind(active: any, module?: any) {
   nativeSubscription?.remove();
+  disconnectSubscription?.remove();
   nativeSubscription = active.onDataReceived((event: { data: string }) =>
     addIncoming(event.data),
   );
+  if (typeof module?.onDeviceDisconnected === "function") {
+    disconnectSubscription = module.onDeviceDisconnected(() => {
+      device = undefined;
+      emit({
+        phase: "idle",
+        activePeer: undefined,
+        error: "انقطع اتصال البلوتوث مع الجهاز الآخر.",
+      });
+    });
+  }
 }
 
 export function subscribeBluetoothRoom(listener: Listener) {
@@ -103,6 +130,7 @@ export function subscribeBluetoothRoom(listener: Listener) {
     listeners.delete(listener);
   };
 }
+
 export async function scanBluetoothPeers() {
   try {
     emit({ phase: "scanning", error: undefined });
@@ -133,6 +161,7 @@ export async function scanBluetoothPeers() {
     });
   }
 }
+
 export async function waitForBluetoothPeer() {
   try {
     emit({ phase: "waiting", error: undefined });
@@ -141,11 +170,12 @@ export async function waitForBluetoothPeer() {
     if (
       !(await module.isBluetoothEnabled()) &&
       !(await module.requestBluetoothEnabled())
-    )
+    ) {
       throw new Error("فعّل البلوتوث لاستقبال اتصال محلي.");
+    }
     device = await module.accept({ delimiter: "\n", charset: "utf-8" });
     const peer = deviceInfo(device);
-    bind(device);
+    bind(device, module);
     emit({
       phase: "connected",
       activePeer: peer,
@@ -161,6 +191,7 @@ export async function waitForBluetoothPeer() {
     });
   }
 }
+
 export async function connectBluetoothPeer(peer: BluetoothPeer) {
   try {
     emit({ phase: "connecting", activePeer: peer, error: undefined });
@@ -170,7 +201,7 @@ export async function connectBluetoothPeer(peer: BluetoothPeer) {
       delimiter: "\n",
       charset: "utf-8",
     });
-    bind(device);
+    bind(device, module);
     emit({ phase: "connected", activePeer: peer });
   } catch (error) {
     emit({
@@ -180,22 +211,21 @@ export async function connectBluetoothPeer(peer: BluetoothPeer) {
     });
   }
 }
+
 export async function sendBluetoothMessage(text: string) {
   const clean = text.trim();
   if (!clean || !device) return false;
-  try {
-    const packet = {
-      type: "siraj-message",
-      id: `bt-${Date.now()}`,
-      text: clean,
-    };
-    await device.write(`${JSON.stringify(packet)}\n`, "utf-8");
+  if (clean.length > BLUETOOTH_MAX_MESSAGE_CHARS) {
     emit({
-      messages: [
-        ...state.messages,
-        { id: packet.id, text: clean, mine: true, createdAt: "الآن" },
-      ],
+      phase: "error",
+      error: `الحد الأقصى للرسالة عبر البلوتوث هو ${BLUETOOTH_MAX_MESSAGE_CHARS} حرفاً.`,
     });
+    return false;
+  }
+  try {
+    const id = createBluetoothMessageId();
+    await device.write(encodeBluetoothPacket(clean, id), "utf-8");
+    appendMessage({ id, text: clean, mine: true, createdAt: "الآن" });
     return true;
   } catch (error) {
     emit({
@@ -205,10 +235,13 @@ export async function sendBluetoothMessage(text: string) {
     return false;
   }
 }
+
 export async function closeBluetoothRoom() {
   try {
     nativeSubscription?.remove();
     nativeSubscription = undefined;
+    disconnectSubscription?.remove();
+    disconnectSubscription = undefined;
     if (device) await device.disconnect();
   } catch {
     /* لا يمنع الإغلاق */

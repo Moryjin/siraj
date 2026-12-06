@@ -9,18 +9,37 @@ export const SIRAJ_CORE_PROTOCOL_VERSION = "0.1.0" as const;
 
 export type CoreId = string;
 
-export type TransportKind = "local" | "lan" | "bluetooth" | "relay" | "internet";
+export type TransportKind =
+  | "local"
+  | "lan"
+  | "bluetooth"
+  | "relay"
+  | "internet";
 
 export type DeliveryState = "local-only" | "queued" | "accepted" | "failed";
 
 export type ConversationKind = "direct" | "group" | "community" | "emergency";
 
-export type ContentKind = "text" | "image" | "video" | "audio" | "file" | "event";
+export type ContentKind =
+  | "text"
+  | "image"
+  | "video"
+  | "audio"
+  | "file"
+  | "event";
 
 /** Evidence replaces a blanket claim that an identity, device, or server is trusted. */
-export type VerificationState = "unknown" | "verified" | "identity-changed" | "revoked";
+export type VerificationState =
+  | "unknown"
+  | "verified"
+  | "identity-changed"
+  | "revoked";
 
-export type EvidenceKind = "manual-comparison" | "device-qr" | "signed-proof" | "authenticated-server";
+export type EvidenceKind =
+  | "manual-comparison"
+  | "device-qr"
+  | "signed-proof"
+  | "authenticated-server";
 
 export type VerificationEvidence = {
   kind: EvidenceKind;
@@ -103,7 +122,12 @@ export interface TransportAdapter {
   enqueue(envelope: MessageEnvelope): Promise<TransportReceipt>;
 }
 
-export type AuditCategory = "identity" | "message" | "transport" | "permission" | "recovery";
+export type AuditCategory =
+  | "identity"
+  | "message"
+  | "transport"
+  | "permission"
+  | "recovery";
 
 export type AuditEvent = {
   eventId: CoreId;
@@ -145,7 +169,12 @@ export type PrivacyBudget = {
   expiresAtMs?: number;
 };
 
-export type PanicAction = "lock-app" | "hide-notification-content" | "pause-sync" | "revoke-local-device" | "erase-local-secrets";
+export type PanicAction =
+  | "lock-app"
+  | "hide-notification-content"
+  | "pause-sync"
+  | "revoke-local-device"
+  | "erase-local-secrets";
 
 export type PanicModePolicy = {
   enabled: boolean;

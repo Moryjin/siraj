@@ -23,7 +23,10 @@ export async function showSirajTestNotification() {
     });
   }
   const current = await Notifications.getPermissionsAsync();
-  const permission = current.status === "granted" ? current : await Notifications.requestPermissionsAsync();
+  const permission =
+    current.status === "granted"
+      ? current
+      : await Notifications.requestPermissionsAsync();
   if (permission.status !== "granted") return false;
   await Notifications.scheduleNotificationAsync({
     content: {

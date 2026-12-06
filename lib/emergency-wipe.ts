@@ -12,8 +12,12 @@ const SIRAJ_STATE_KEY = "siraj.local.state.v1";
 function getSirajFileDirectories(): string[] {
   return [
     FileSystem.cacheDirectory ? `${FileSystem.cacheDirectory}siraj/` : null,
-    FileSystem.cacheDirectory ? `${FileSystem.cacheDirectory}${LOCAL_ROOM_CACHE_SUBDIR}` : null,
-    FileSystem.documentDirectory ? `${FileSystem.documentDirectory}siraj/` : null,
+    FileSystem.cacheDirectory
+      ? `${FileSystem.cacheDirectory}${LOCAL_ROOM_CACHE_SUBDIR}`
+      : null,
+    FileSystem.documentDirectory
+      ? `${FileSystem.documentDirectory}siraj/`
+      : null,
   ].filter((value): value is string => Boolean(value));
 }
 
@@ -22,7 +26,9 @@ function getSirajFileDirectories(): string[] {
  * لا يستطيع التطبيق حذف نفسه ولا حذف ملفات حفظها المستخدم خارج الصندوق أو بيانات خادم مستقبلي.
  */
 export async function wipeSirajLocalArtifacts() {
-  const removals: Promise<unknown>[] = [AsyncStorage.removeItem(SIRAJ_STATE_KEY)];
+  const removals: Promise<unknown>[] = [
+    AsyncStorage.removeItem(SIRAJ_STATE_KEY),
+  ];
 
   if (Platform.OS === "web") {
     if (typeof window !== "undefined") {

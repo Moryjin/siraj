@@ -30,12 +30,15 @@ export const appRouter = router({
     ask: publicProcedure
       .input(z.object({ prompt: z.string().trim().min(1).max(4000) }))
       .mutation(({ ctx, input }) => {
-        const key = ctx.user?.openId ? `user:${ctx.user.openId}` : `ip:${extractClientIp(ctx.req)}`;
+        const key = ctx.user?.openId
+          ? `user:${ctx.user.openId}`
+          : `ip:${extractClientIp(ctx.req)}`;
         const rateLimit = assistantRateLimiter.consume(key);
         if (!rateLimit.allowed) {
           throw new TRPCError({
             code: "TOO_MANY_REQUESTS",
-            message: "تم تجاوز الحد المؤقت لطلبات المساعد. حاول مجدداً بعد قليل.",
+            message:
+              "تم تجاوز الحد المؤقت لطلبات المساعد. حاول مجدداً بعد قليل.",
           });
         }
         return askGemini(input.prompt);

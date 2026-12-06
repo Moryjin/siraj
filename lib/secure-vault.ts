@@ -97,5 +97,8 @@ export async function hasEmailCredential() {
 
 export async function clearVaultSecrets() {
   vaultPinLockout.recordSuccess();
-  await Promise.allSettled([deleteSecret(VAULT_PIN_KEY), deleteSecret(EMAIL_CREDENTIAL_KEY)]);
+  await Promise.allSettled([
+    deleteSecret(VAULT_PIN_KEY),
+    deleteSecret(EMAIL_CREDENTIAL_KEY),
+  ]);
 }

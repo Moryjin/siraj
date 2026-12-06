@@ -13,9 +13,13 @@ function NativeConversationPrivacyShield() {
   useEffect(() => {
     if (Platform.OS !== "ios") return;
 
-    void ScreenCapture.enableAppSwitcherProtectionAsync(0.86).catch(() => undefined);
+    void ScreenCapture.enableAppSwitcherProtectionAsync(0.86).catch(
+      () => undefined,
+    );
     return () => {
-      void ScreenCapture.disableAppSwitcherProtectionAsync().catch(() => undefined);
+      void ScreenCapture.disableAppSwitcherProtectionAsync().catch(
+        () => undefined,
+      );
     };
   }, []);
 

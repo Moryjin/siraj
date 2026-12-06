@@ -16,9 +16,22 @@ export default function LaunchScreen() {
   useEffect(() => {
     if (!hydrated) return;
     Animated.parallel([
-      Animated.timing(opacity, { toValue: 1, duration: 360, useNativeDriver: true }),
-      Animated.spring(scale, { toValue: 1, friction: 7, tension: 70, useNativeDriver: true }),
-      Animated.timing(lift, { toValue: 0, duration: 460, useNativeDriver: true }),
+      Animated.timing(opacity, {
+        toValue: 1,
+        duration: 360,
+        useNativeDriver: true,
+      }),
+      Animated.spring(scale, {
+        toValue: 1,
+        friction: 7,
+        tension: 70,
+        useNativeDriver: true,
+      }),
+      Animated.timing(lift, {
+        toValue: 0,
+        duration: 460,
+        useNativeDriver: true,
+      }),
     ]).start();
     const timer = setTimeout(() => {
       if (state.profile.created) {
@@ -33,7 +46,13 @@ export default function LaunchScreen() {
   return (
     <View style={styles.container}>
       <StatusBar style="light" />
-      <Animated.View style={{ opacity, transform: [{ scale }, { translateY: lift }], alignItems: "center" }}>
+      <Animated.View
+        style={{
+          opacity,
+          transform: [{ scale }, { translateY: lift }],
+          alignItems: "center",
+        }}
+      >
         <BrandMark size={90} />
         <Text style={styles.name}>سراج</Text>
         <Text style={styles.tagline}>مراسلة خاصة، على طريقتك</Text>
@@ -44,8 +63,26 @@ export default function LaunchScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#171A49", alignItems: "center", justifyContent: "center" },
-  name: { color: "#FFFFFF", fontSize: 34, fontWeight: "900", marginTop: 18, letterSpacing: 0.4 },
+  container: {
+    flex: 1,
+    backgroundColor: "#171A49",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  name: {
+    color: "#FFFFFF",
+    fontSize: 34,
+    fontWeight: "900",
+    marginTop: 18,
+    letterSpacing: 0.4,
+  },
   tagline: { color: "#B8C3FF", fontSize: 14, fontWeight: "600", marginTop: 7 },
-  footer: { position: "absolute", bottom: 42, color: "#7F8BD5", fontSize: 10, fontWeight: "800", letterSpacing: 1.8 },
+  footer: {
+    position: "absolute",
+    bottom: 42,
+    color: "#7F8BD5",
+    fontSize: 10,
+    fontWeight: "800",
+    letterSpacing: 1.8,
+  },
 });

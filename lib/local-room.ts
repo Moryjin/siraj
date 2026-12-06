@@ -55,7 +55,14 @@ type FileMeta = {
 };
 
 type WireMessage = {
-  type: "join" | "message" | "system" | "file-start" | "file-chunk" | "file-end" | "delete";
+  type:
+    | "join"
+    | "message"
+    | "system"
+    | "file-start"
+    | "file-chunk"
+    | "file-end"
+    | "delete";
   id?: string;
   targetId?: string;
   roomCode?: string;
@@ -83,12 +90,17 @@ let state: LocalRoomState = { mode: "idle", guestCount: 0, messages: [] };
 
 function nativeTcp() {
   if (Platform.OS === "web") return null;
-  const loaded = require("react-native-tcp-socket") as typeof import("react-native-tcp-socket");
+  const loaded =
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    require("react-native-tcp-socket") as typeof import("react-native-tcp-socket");
   return loaded.default ?? loaded;
 }
 
 function now() {
-  return new Date().toLocaleTimeString("ar-SA", { hour: "2-digit", minute: "2-digit" });
+  return new Date().toLocaleTimeString("ar-SA", {
+    hour: "2-digit",
+    minute: "2-digit",
+  });
 }
 
 function emit(next: Partial<LocalRoomState>) {
@@ -97,7 +109,12 @@ function emit(next: Partial<LocalRoomState>) {
 }
 
 function addMessage(message: LocalRoomMessage) {
-  emit({ messages: [...state.messages.filter((item) => item.id !== message.id), message] });
+  emit({
+    messages: [
+      ...state.messages.filter((item) => item.id !== message.id),
+      message,
+    ],
+  });
 }
 
 function updateMessage(id: string, patch: Partial<LocalRoomMessage>) {
@@ -215,13 +232,18 @@ function receiveFilePacket(message: WireMessage) {
     const transfer = incomingTransfers.get(fileId);
     if (!transfer) return;
     const index = message.index ?? transfer.chunks.length;
-    if (!Number.isInteger(index) || index < 0 || index >= transfer.meta.chunks) return;
+    if (!Number.isInteger(index) || index < 0 || index >= transfer.meta.chunks)
+      return;
     transfer.chunks[index] = message.chunk;
     const progress = Math.min(
       99,
-      Math.round((transfer.chunks.filter(Boolean).length / transfer.meta.chunks) * 100),
+      Math.round(
+        (transfer.chunks.filter(Boolean).length / transfer.meta.chunks) * 100,
+      ),
     );
-    updateMessage(fileId, { attachment: attachment(transfer.meta, progress, "receiving") });
+    updateMessage(fileId, {
+      attachment: attachment(transfer.meta, progress, "receiving"),
+    });
     return;
   }
 
@@ -237,13 +259,17 @@ function receiveFilePacket(message: WireMessage) {
   void (async () => {
     try {
       await FileSystem.makeDirectoryAsync(dir, { intermediates: true });
-      await FileSystem.writeAsStringAsync(uri, base64, { encoding: FileSystem.EncodingType.Base64 });
+      await FileSystem.writeAsStringAsync(uri, base64, {
+        encoding: FileSystem.EncodingType.Base64,
+      });
       updateMessage(transfer.meta.id, {
         text: `شارك ملفاً: ${transfer.meta.name}`,
         attachment: attachment(transfer.meta, 100, "received", uri),
       });
     } catch {
-      updateMessage(transfer.meta.id, { attachment: attachment(transfer.meta, 0, "failed") });
+      updateMessage(transfer.meta.id, {
+        attachment: attachment(transfer.meta, 0, "failed"),
+      });
     }
   })();
 }
@@ -266,13 +292,25 @@ function handleRoomWire(
     return;
   }
 
-  if (message.type === "file-start" || message.type === "file-chunk" || message.type === "file-end") {
-    if (message.type === "file-start" && message.file && !validateIncomingFileMeta(message.file)) {
+  if (
+    message.type === "file-start" ||
+    message.type === "file-chunk" ||
+    message.type === "file-end"
+  ) {
+    if (
+      message.type === "file-start" &&
+      message.file &&
+      !validateIncomingFileMeta(message.file)
+    ) {
       return;
     }
     const safeFile =
-      message.file && boundSender ? { ...message.file, sender: boundSender } : message.file;
-    const safePacket: WireMessage = safeFile ? { ...message, file: safeFile } : message;
+      message.file && boundSender
+        ? { ...message.file, sender: boundSender }
+        : message.file;
+    const safePacket: WireMessage = safeFile
+      ? { ...message, file: safeFile }
+      : message;
     receiveFilePacket(safePacket);
     relay?.(safePacket);
     return;
@@ -326,7 +364,11 @@ function addHostSocket(socket: Socket) {
           );
           if (!auth.ok) {
             socket.write(
-              wire({ type: "system", id: randomTransferId(), text: "رمز الغرفة غير صحيح" }),
+              wire({
+                type: "system",
+                id: randomTransferId(),
+                text: "رمز الغرفة غير صحيح",
+              }),
               "utf8",
             );
             socket.destroy();
@@ -353,7 +395,11 @@ function addHostSocket(socket: Socket) {
         const boundSender = hostSessions.getSender(socket);
         if (!boundSender) {
           socket.write(
-            wire({ type: "system", id: randomTransferId(), text: "يلزم التحقق من رمز الغرفة أولاً" }),
+            wire({
+              type: "system",
+              id: randomTransferId(),
+              text: "يلزم التحقق من رمز الغرفة أولاً",
+            }),
             "utf8",
           );
           socket.destroy();
@@ -361,8 +407,13 @@ function addHostSocket(socket: Socket) {
         }
 
         if (message.type === "delete" && message.targetId) {
-          const target = state.messages.find((item) => item.id === message.targetId);
-          if (!target || !hostSessions.canDeleteMessage(socket, target.sender)) {
+          const target = state.messages.find(
+            (item) => item.id === message.targetId,
+          );
+          if (
+            !target ||
+            !hostSessions.canDeleteMessage(socket, target.sender)
+          ) {
             return;
           }
         }
@@ -392,7 +443,8 @@ export async function startLocalHost(hostName: string) {
   if (!tcp) {
     emit({
       mode: "error",
-      error: "الغرفة المحلية تعمل في بناء Android أو iOS مخصص، وليست متاحة على الويب.",
+      error:
+        "الغرفة المحلية تعمل في بناء Android أو iOS مخصص، وليست متاحة على الويب.",
     });
     return;
   }
@@ -434,12 +486,17 @@ export async function startLocalHost(hostName: string) {
   return hostName;
 }
 
-export async function joinLocalHost(host: string, roomCode: string, name: string) {
+export async function joinLocalHost(
+  host: string,
+  roomCode: string,
+  name: string,
+) {
   const tcp = nativeTcp();
   if (!tcp) {
     emit({
       mode: "error",
-      error: "الغرفة المحلية تعمل في بناء Android أو iOS مخصص، وليست متاحة على الويب.",
+      error:
+        "الغرفة المحلية تعمل في بناء Android أو iOS مخصص، وليست متاحة على الويب.",
     });
     return;
   }
@@ -449,7 +506,12 @@ export async function joinLocalHost(host: string, roomCode: string, name: string
   const normalizedCode = roomCode.trim().toUpperCase();
 
   client = tcp.createConnection(
-    { host: normalizedHost, port: PORT, interface: "wifi", connectTimeout: 6000 },
+    {
+      host: normalizedHost,
+      port: PORT,
+      interface: "wifi",
+      connectTimeout: 6000,
+    },
     () => {
       client?.setEncoding("utf8");
       client?.setNoDelay(true);
@@ -484,14 +546,18 @@ export async function joinLocalHost(host: string, roomCode: string, name: string
       (message) => handleRoomWire(message),
       () => {
         client?.destroy();
-        emit({ mode: "error", error: "تم قطع الاتصال بسبب حزمة بيانات غير صالحة." });
+        emit({
+          mode: "error",
+          error: "تم قطع الاتصال بسبب حزمة بيانات غير صالحة.",
+        });
       },
     ),
   );
   client.on("error", () =>
     emit({
       mode: "error",
-      error: "تعذر الاتصال. تحقق من العنوان والرمز وأن المضيف ما زال في الغرفة.",
+      error:
+        "تعذر الاتصال. تحقق من العنوان والرمز وأن المضيف ما زال في الغرفة.",
     }),
   );
   client.on("close", () => {
@@ -519,7 +585,13 @@ export function sendLocalRoomMessage(sender: string, text: string) {
     text: clean,
     time: now(),
   };
-  addMessage({ id: message.id!, sender, text: clean, time: message.time!, mine: true });
+  addMessage({
+    id: message.id!,
+    sender,
+    text: clean,
+    time: message.time!,
+    mine: true,
+  });
   sendWireMessage(message);
 }
 

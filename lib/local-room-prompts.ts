@@ -1,4 +1,10 @@
-export function getLocalRoomExitConfirmation({ hosting, guestCount }: { hosting: boolean; guestCount: number }) {
+export function getLocalRoomExitConfirmation({
+  hosting,
+  guestCount,
+}: {
+  hosting: boolean;
+  guestCount: number;
+}) {
   return hosting
     ? {
         title: "إنهاء الغرفة المحلية؟",
@@ -7,7 +13,8 @@ export function getLocalRoomExitConfirmation({ hosting, guestCount }: { hosting:
       }
     : {
         title: "مغادرة الغرفة المحلية؟",
-        message: "ستنقطع من الغرفة وقد تتوقف عمليات نقل الملفات الجارية على هذا الجهاز.",
+        message:
+          "ستنقطع من الغرفة وقد تتوقف عمليات نقل الملفات الجارية على هذا الجهاز.",
         destructiveLabel: "مغادرة",
       };
 }
