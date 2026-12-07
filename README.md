@@ -1,43 +1,44 @@
 <div align="center">
-  <img src="website/assets/icon.png" alt="شعار سراج — Lantern & Proof" width="104" height="104" />
+  <img src="website/assets/icon.png" alt="شعار سراج — Siraj" width="112" height="112" />
 
-  <h1>سراج · Siraj Messenger v6.2.0</h1>
+  <h1>سراج · Siraj Messenger</h1>
 
   <p>
-    <strong>تطبيق مراسلة عربي (Arabic-First RTL + English LTR) مبني بلغة <code>Kotlin 2.1.20</code> و<code>Jetpack Compose Material 3</code> عبر 6 وحدات <code>Gradle</code></strong><br />
-    انتقالات شاشة سلسة تدعم RTL · واجهة مستخدم صافية · تشفير طرفي محصّن بـ <code>Google Tink</code> (مع <code>SirajMediaCipher</code> للمرفقات وحذف فوري لـ <code>OPK</code>) · غرف قريبة بدون إنترنت (<code>Wi-Fi</code> و<code>Bluetooth</code>) · مكالمات صوتية موقّعة · ومساعد ذكي اختياري معزول
+    <strong>تطبيق مراسلة عربي أصيل بواجهة صافية وانتقالات سلسة تدعم RTL — مبني بـ <code>Kotlin 2.1.20</code> و<code>Jetpack Compose Material 3</code></strong><br />
+    تشفير محصّن بـ <code>Google Tink</code> (مع <code>SirajMediaCipher</code> للمرفقات وحذف فوري لـ <code>OPK</code>) · غرف قريبة بدون إنترنت (<code>Wi-Fi</code> و<code>Bluetooth</code>) · مكالمات صوتية موقّعة · ومساعد ذكي اختياري معزول
   </p>
 
   <p>
-    <a href="https://github.com/Moryjin/siraj/actions/workflows/ci.yml">
-      <img src="https://github.com/Moryjin/siraj/actions/workflows/ci.yml/badge.svg" alt="Android Kotlin Multi-Module CI" />
-    </a>
     <a href="https://github.com/Moryjin/siraj/releases/latest">
-      <img src="https://img.shields.io/github/v/release/Moryjin/siraj?color=f59e0b&label=Release&style=flat" alt="Latest Release" />
+      <img src="https://img.shields.io/badge/Download_APK-v6.2.1-D97706?style=for-the-badge&logo=android&logoColor=white" alt="Download APK v6.2.1" />
     </a>
-    <img src="https://img.shields.io/badge/Version-v6.2.0-f59e0b?style=flat" alt="Version v6.2.0" />
-    <img src="https://img.shields.io/badge/Modules-6%20Kotlin%20Gradle-7f52ff?logo=kotlin&logoColor=white&style=flat" alt="6 Kotlin Modules" />
-    <img src="https://img.shields.io/badge/Crypto-Tink%20Primitives%20(In%20Hardening)-d97706?style=flat" alt="Tink Primitives In Hardening" />
-    <img src="https://img.shields.io/badge/Calls-WebRTC%20Audio%20(Beta)-3b82f6?style=flat" alt="WebRTC Audio Beta" />
+    <a href="https://moryjin.github.io/siraj/">
+      <img src="https://img.shields.io/badge/Website-Live_Showcase-0B1021?style=for-the-badge&logo=githubpages&logoColor=F59E0B" alt="Live Showcase" />
+    </a>
+    <a href="https://github.com/Moryjin/siraj/actions/workflows/ci.yml">
+      <img src="https://img.shields.io/github/actions/workflow/status/Moryjin/siraj/ci.yml?branch=main&style=for-the-badge&label=Kotlin%20CI&color=10B981" alt="Android Kotlin CI" />
+    </a>
+    <img src="https://img.shields.io/badge/Kotlin-2.1.20-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white" alt="Kotlin 2.1.20" />
+    <img src="https://img.shields.io/badge/Modules-6_Gradle-1E293B?style=for-the-badge" alt="6 Gradle Modules" />
     <a href="LICENSE">
-      <img src="https://img.shields.io/badge/License-MIT-0f766e?style=flat" alt="MIT License" />
+      <img src="https://img.shields.io/badge/License-MIT-0F766E?style=for-the-badge" alt="MIT License" />
     </a>
   </p>
 
   <p>
-    <a href="https://github.com/Moryjin/siraj/releases/latest"><strong>⬇️ صفحة الإصدارات (v6.2.0 APK + AAB)</strong></a>
+    <a href="https://github.com/Moryjin/siraj/releases/latest"><strong>تحميل الإصدار v6.2.1 (APK + AAB)</strong></a>
     &nbsp;·&nbsp;
-    <a href="https://moryjin.github.io/siraj/"><strong>🌐 الموقع التعريفي (معاينة واجهة ثابتة)</strong></a>
+    <a href="https://moryjin.github.io/siraj/"><strong>الموقع التعريفي</strong></a>
     &nbsp;·&nbsp;
-    <a href="README_EN.md"><strong>🇬🇧 English README</strong></a>
+    <a href="README_EN.md"><strong>English README</strong></a>
     &nbsp;·&nbsp;
-    <a href="FEATURE_STATUS.md"><strong>📊 مصفوفة الحالة</strong></a>
+    <a href="SECURITY_PLAN.md"><strong>خطة الأمان</strong></a>
     &nbsp;·&nbsp;
-    <a href="docs/SELF_HOSTING_DEPLOYMENT.md"><strong>🐳 دليل الاستضافة الذاتية</strong></a>
+    <a href="docs/SELF_HOSTING_DEPLOYMENT.md"><strong>الاستضافة الذاتية</strong></a>
   </p>
 
   <br />
-  <img src="docs/images/siraj-v5-hero-banner.png" alt="سراج v6.2.0 — بانر تطبيق المراسلة العربي الأصلي بلغة Kotlin" width="100%" />
+  <img src="docs/images/siraj-v5-hero-banner.png" alt="سراج v6.2.1 — بانر تطبيق المراسلة العربي الأصلي" width="100%" />
 </div>
 
 <br />

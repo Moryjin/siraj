@@ -1,53 +1,58 @@
 <div align="center">
-  <img src="website/assets/icon.png" alt="Siraj Logo — Lantern & Proof" width="104" height="104" />
+  <img src="website/assets/icon.png" alt="Siraj App Icon" width="112" height="112" />
 
-  <h1>Siraj Messenger v6.2.0 · سراج</h1>
+  <h1>Siraj Messenger · سراج</h1>
 
   <p>
-    <strong>Arabic-first (RTL + English LTR) native Android messaging &amp; social app built with <code>Kotlin 2.1.20</code> &amp; <code>Jetpack Compose Material 3</code> across 6 modular Gradle subprojects</strong>
+    <strong>Arabic-first (RTL + English LTR) native Android messenger built with <code>Kotlin 2.1.20</code> &amp; <code>Jetpack Compose Material 3</code></strong><br />
+    Fluid RTL-aware navigation motion · Consumer-clean UI · Hardened <code>Google Tink</code> encryption (<code>OPK</code> deletion, fail-closed send/edit, <code>SirajMediaCipher</code>) · Offline Wi-Fi &amp; Bluetooth rooms · Signed voice calls · Optional isolated AI assistant
   </p>
 
   <p>
-    <a href="https://github.com/Moryjin/siraj/actions/workflows/ci.yml">
-      <img src="https://github.com/Moryjin/siraj/actions/workflows/ci.yml/badge.svg" alt="Android Kotlin Multi-Module CI" />
-    </a>
     <a href="https://github.com/Moryjin/siraj/releases/latest">
-      <img src="https://img.shields.io/github/v/release/Moryjin/siraj?color=f59e0b&label=Release&style=flat" alt="Latest Release" />
+      <img src="https://img.shields.io/badge/Download_APK-v6.2.1-D97706?style=for-the-badge&logo=android&logoColor=white" alt="Download APK v6.2.1" />
     </a>
-    <img src="https://img.shields.io/badge/Version-v6.2.0-f59e0b?style=flat" alt="Version v6.2.0" />
-    <img src="https://img.shields.io/badge/Crypto-Tink%20Primitives%20(In%20Hardening)-d97706?style=flat" alt="Tink Primitives In Hardening" />
-    <img src="https://img.shields.io/badge/Calls-WebRTC%20Audio%20(Beta)-3b82f6?style=flat" alt="WebRTC Audio Beta" />
+    <a href="https://moryjin.github.io/siraj/">
+      <img src="https://img.shields.io/badge/Website-Live_Showcase-0B1021?style=for-the-badge&logo=githubpages&logoColor=F59E0B" alt="Live Showcase" />
+    </a>
+    <a href="https://github.com/Moryjin/siraj/actions/workflows/ci.yml">
+      <img src="https://img.shields.io/github/actions/workflow/status/Moryjin/siraj/ci.yml?branch=main&style=for-the-badge&label=Kotlin%20CI&color=10B981" alt="Android Kotlin CI" />
+    </a>
+    <img src="https://img.shields.io/badge/Kotlin-2.1.20-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white" alt="Kotlin 2.1.20" />
     <a href="LICENSE">
-      <img src="https://img.shields.io/badge/License-MIT-0f766e?style=flat" alt="MIT License" />
+      <img src="https://img.shields.io/badge/License-MIT-0F766E?style=for-the-badge" alt="MIT License" />
     </a>
   </p>
 
   <p>
-    <a href="https://github.com/Moryjin/siraj/releases/latest"><strong>⬇️ Releases (v6.2.0 APK + AAB)</strong></a>
+    <a href="https://github.com/Moryjin/siraj/releases/latest"><strong>Releases (v6.2.1 APK + AAB)</strong></a>
     &nbsp;·&nbsp;
-    <a href="https://moryjin.github.io/siraj/"><strong>🌐 Static Showcase Website</strong></a>
+    <a href="https://moryjin.github.io/siraj/"><strong>Showcase Website</strong></a>
     &nbsp;·&nbsp;
     <a href="README.md"><strong>العربية</strong></a>
     &nbsp;·&nbsp;
-    <a href="FEATURE_STATUS.md"><strong>📊 Feature Status</strong></a>
+    <a href="SECURITY_PLAN.md"><strong>Security Plan</strong></a>
     &nbsp;·&nbsp;
-    <a href="docs/SELF_HOSTING_DEPLOYMENT.md"><strong>🐳 Self-Hosting Notes</strong></a>
+    <a href="docs/SELF_HOSTING_DEPLOYMENT.md"><strong>Self-Hosting</strong></a>
   </p>
 
   <br />
-  <img src="docs/images/siraj-v5-hero-banner.png" alt="Siraj v6.2.0 Hero Banner" width="100%" />
+  <img src="docs/images/siraj-v5-hero-banner.png" alt="Siraj v6.2.1 Hero Banner" width="100%" />
 </div>
 
-## Security & Scope Transparency (`v6.2.0` — Under Hardening)
+---
 
-This project does **not** claim certified end-to-end encryption or production readiness until the following code-verified limitations are resolved:
+## Security & Scope Transparency (`v6.2.1`)
 
-- **1:1 Message Encryption (`SirajE2eeProtocol`)**: Built on `Google Tink 1.15.0` primitives (`X25519`, `Ed25519`, `HKDF-SHA256`, `AES-256-GCM`) using a one-shot X3DH-style handshake and symmetric `HKDF` step when a peer bundle is available, **but currently** has **no `Double Ratchet`** and **does not delete consumed `OPK` private keys after decryption (`C-04`)** — meaning it does **not** provide true Forward Secrecy or Post-Compromise Security. It also silently falls back to plaintext on bundle fetch failure, sends edited messages (`editMessage`) in plaintext, keeps `ReplayWindowTracker` in memory only, and leaves local `Room` SQLite unencrypted (`SQLCipher` is not integrated). See [`SECURITY_PLAN.md`](SECURITY_PLAN.md).
-- **Groups, Media, Stories & Posts**: Not end-to-end encrypted (`TLS` transport only). Attachment bytes in `siraj-media` are currently uploaded unencrypted; additive migration [`0011_security_rls_hardening.sql`](supabase/migrations/0011_security_rls_hardening.sql) (byte-for-byte identical across `siraj` and `siraj-reborn`, with rollback script, [`supabase/migrations/README.md`](supabase/migrations/README.md), and [`docs/RLS_TEST_MATRIX_0011.md`](docs/RLS_TEST_MATRIX_0011.md)) restricts Storage and database RLS policies prior to client-side media encryption.
-- **Calls (`WebRTC`)**: Audio-only via `stream-webrtc-android` (`PeerConnectionFactory`, `SDP/ICE` over Supabase Realtime Broadcast). **No `VideoTrack` is implemented yet**, no default `TURN` server, no background/killed-app ringing (`Foreground Service` / `Telecom` / Push), no `ICE restart`/`glare` handling, and signaling DTLS fingerprints are not yet signed.
-- **Self-Hosting (`deploy/docker-compose.yml`)**: Starter stack (`PostgreSQL 15`, `GoTrue`, `PostgREST`, `Coturn`) — **not sufficient on its own** to run all app features because `supabase/realtime`, `supabase/storage-api`, and a unified API gateway (`Kong`/`Nginx`) are not included yet. `scripts/apply_migrations.sh` applies strictly numbered `[0-9][0-9][0-9][0-9]_*.sql` migrations atomically (`psql -1`) with `DRY_RUN=1`, `BASELINE_UPTO`, and an RLS-locked `siraj_schema_migrations` table (see [`supabase/migrations/README.md`](supabase/migrations/README.md)).
-- **Isolated AI Assistant (`SirajAiEngine`)**: Disabled by default (`enabled = false`), isolated from chats and Vault, sending only explicitly typed prompts (Gemini API key is currently passed in query string; planned to move to HTTP header).
-- **Privacy & F-Droid Alignment**: Zero ad SDKs, zero analytics/crash trackers, and zero `Google Play Services` / `Firebase` dependencies in `gradle/libs.versions.toml`.
+`v6.2.0` and `v6.2.1` close the core security and craft items from our audit: fail-closed `Android Keystore` secret storage, monotonic exponential vault lockout, immediate `OPK` private-key deletion after decryption, fail-closed `E2EE` send/edit, persistent `Room` replay guard, `SirajMediaCipher` AES-256-GCM attachment encryption, `Ed25519`-signed DTLS call signaling with `ForegroundService`, `AudioFocus`, glare resolution, and `ICE restart`, plus `x-goog-api-key` header auth for Gemini.
+
+Verified remaining boundaries:
+
+- **1:1 Encryption (`SirajE2eeProtocol`)**: Uses one-shot X3DH-style handshake with symmetric `HKDF` key derivation — `Double Ratchet` (Post-Compromise Security) and local `SQLCipher` database encryption remain on the roadmap. See [`SECURITY_PLAN.md`](SECURITY_PLAN.md).
+- **Groups, Stories & Posts**: Transported over `TLS` (with RLS hardened by migration [`0011_security_rls_hardening.sql`](supabase/migrations/0011_security_rls_hardening.sql)); not end-to-end encrypted.
+- **Calls**: Audio-only (`VideoTrack` not yet implemented); restricted NAT networks benefit from configuring a relay server in settings.
+- **Self-Hosting (`deploy/docker-compose.yml`)**: Starter stack (`PostgreSQL 15`, `GoTrue`, `PostgREST`, `Coturn`); `supabase/realtime`, `supabase/storage-api`, and an API gateway are not yet bundled.
+- **Privacy**: Zero ad SDKs, zero analytics/crash trackers, and zero `Google Play Services` or `Firebase` dependencies.
 
 ## Build & Test (`JDK 17` + `Android SDK 35`)
 
