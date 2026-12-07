@@ -10,7 +10,7 @@
 
   <p>
     <a href="https://github.com/Moryjin/siraj/releases/latest">
-      <img src="https://img.shields.io/badge/Download_APK-v6.3.0-D97706?style=for-the-badge&logo=android&logoColor=white" alt="Download APK v6.3.0" />
+      <img src="https://img.shields.io/badge/Download_APK-v7.0.0-D97706?style=for-the-badge&logo=android&logoColor=white" alt="Download APK v7.0.0" />
     </a>
     <a href="https://moryjin.github.io/siraj/">
       <img src="https://img.shields.io/badge/Website-Live_Showcase-0B1021?style=for-the-badge&logo=githubpages&logoColor=F59E0B" alt="Live Showcase" />
@@ -25,7 +25,7 @@
   </p>
 
   <p>
-    <a href="https://github.com/Moryjin/siraj/releases/latest"><strong>Releases (v6.3.0 APK + AAB)</strong></a>
+    <a href="https://github.com/Moryjin/siraj/releases/latest"><strong>Releases (v7.0.0 APK + AAB)</strong></a>
     &nbsp;·&nbsp;
     <a href="https://moryjin.github.io/siraj/"><strong>Showcase Website</strong></a>
     &nbsp;·&nbsp;
@@ -37,12 +37,22 @@
   </p>
 
   <br />
-  <img src="docs/images/siraj-v5-hero-banner.png" alt="Siraj v6.3.0 Hero Banner" width="100%" />
+  <img src="docs/images/siraj-v5-hero-banner.png" alt="Siraj v7.0.0 Hero Banner" width="100%" />
 </div>
 
 ---
 
-## Security & Scope Transparency (`v6.3.0`)
+## What's New in `Siraj v7.0.0`
+
+- **60fps Shimmering Particle Spoiler Messages (`||spoiler||`)**: Tap-to-reveal animated particle veil inside chat bubbles + one-tap `||` Spoiler chip in the composer strip.
+- **Smart Chat Folders Strip**: Scrollable folder pills (`All`, `Unread`, `Groups`, `Muted`) with live unread/group counters alongside instant `Saved Messages` access.
+- **Haptic Swipe-to-Reply**: Tactile threshold detent tick on RTL-aware message swipe gestures.
+- **Magnetically-Snapping Draggable Call PiP + Breathing Voice Halo**: Drag self-view video freely; releases spring-snap cleanly to the nearest safe screen corner, with calm concentric call rings.
+- **Live 60fps LAN Sonar Radar**: Tactical radar sweep plotting nearby Wi-Fi LAN discovery peers offline.
+
+---
+
+## Security & Scope Transparency (`v7.0.0`)
 
 `v6.2.0` and `v6.3.0` close the core security and craft items from our audit: fail-closed `Android Keystore` secret storage, monotonic exponential vault lockout, immediate `OPK` private-key deletion after decryption, fail-closed `E2EE` send/edit, persistent `Room` replay guard, `SirajMediaCipher` AES-256-GCM attachment encryption, `Ed25519`-signed DTLS call signaling with `ForegroundService`, `AudioFocus`, glare resolution, and `ICE restart`, plus `x-goog-api-key` header auth for Gemini.
 

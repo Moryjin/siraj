@@ -33,6 +33,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -43,6 +44,7 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.Forward
 import androidx.compose.material.icons.automirrored.rounded.Reply
 import androidx.compose.material.icons.rounded.AttachFile
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Bookmark
 import androidx.compose.material.icons.rounded.BookmarkBorder
 import androidx.compose.material.icons.rounded.Call
@@ -110,6 +112,9 @@ import com.app.sirajmessenger.data.model.MediaAttachment
 import com.app.sirajmessenger.data.model.MediaAttachmentType
 import com.app.sirajmessenger.data.model.ReplyReference
 import com.app.sirajmessenger.data.model.SafetyNumberInfo
+import com.app.sirajmessenger.data.model.SirajChatFolder
+import com.app.sirajmessenger.data.model.SirajChatFolderFilter
+import com.app.sirajmessenger.data.model.SirajSpoilerParser
 import com.app.sirajmessenger.ui.components.AvatarBadge
 import com.app.sirajmessenger.ui.components.LanternEmptyCard
 import com.app.sirajmessenger.ui.components.SirajChatComposer
@@ -185,23 +190,18 @@ fun ChatsScreen(
 
     val blockedSet = remember(state.blockedHandles) { state.blockedHandles.map { it.lowercase() }.toSet() }
     val visibleChats = remember(state.chats, blockedSet, query, filter) {
-        state.chats
-            .filter { !it.hidden && it.handle.lowercase() !in blockedSet }
-            .filter {
-                when (filter) {
-                    "unread" -> it.unreadCount > 0
-                    "muted" -> it.muted
-                    else -> true
-                }
-            }
-            .filter {
-                val q = query.trim().lowercase()
-                q.isEmpty() ||
-                    it.name.lowercase().contains(q) ||
-                    it.handle.lowercase().contains(q) ||
-                    it.lastMessage.lowercase().contains(q) ||
-                    it.draftText.lowercase().contains(q)
-            }
+        SirajChatFolderFilter.filter(
+            chats = state.chats,
+            folderId = filter,
+            blockedHandlesLower = blockedSet,
+            query = query,
+        )
+    }
+    val unreadChatsCount = remember(state.chats, blockedSet) {
+        state.chats.count { !it.hidden && it.handle.lowercase() !in blockedSet && it.unreadCount > 0 }
+    }
+    val groupChatsCount = remember(state.chats, blockedSet) {
+        state.chats.count { !it.hidden && it.handle.lowercase() !in blockedSet && it.isGroup }
     }
 
     Box(
@@ -337,12 +337,14 @@ fun ChatsScreen(
             }
 
             item {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf(
-                        "all" to strings.filterAll,
-                        "unread" to strings.filterUnread,
-                        "muted" to strings.filterMuted,
-                    ).forEach { (id, lbl) ->
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    val folders = listOf(
+                        SirajChatFolder.ALL.id to strings.filterAll,
+                        SirajChatFolder.UNREAD.id to if (unreadChatsCount > 0) "${strings.filterUnread} ($unreadChatsCount)" else strings.filterUnread,
+                        SirajChatFolder.GROUPS.id to if (groupChatsCount > 0) "المجموعات ($groupChatsCount)" else "المجموعات",
+                        SirajChatFolder.MUTED.id to strings.filterMuted,
+                    )
+                    items(folders, key = { it.first }) { (id, lbl) ->
                         val active = filter == id
                         Surface(
                             onClick = { filter = id },
@@ -976,6 +978,20 @@ fun ChatDetailScreen(
                     ) {
                         Icon(Icons.Rounded.Mic, contentDescription = "تسجيل صوتي", tint = palette.mint, modifier = Modifier.size(16.dp))
                         Text("صوتية", style = MaterialTheme.typography.labelSmall, color = palette.text)
+                    }
+                }
+                Surface(
+                    onClick = { draft = SirajSpoilerParser.wrapAsSpoiler(draft) },
+                    shape = RoundedCornerShape(12.dp),
+                    color = palette.elevated,
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(5.dp),
+                    ) {
+                        Icon(Icons.Rounded.AutoAwesome, contentDescription = "نص مخفي", tint = palette.primary, modifier = Modifier.size(16.dp))
+                        Text("مخفي ||", style = MaterialTheme.typography.labelSmall, color = palette.text)
                     }
                 }
             }

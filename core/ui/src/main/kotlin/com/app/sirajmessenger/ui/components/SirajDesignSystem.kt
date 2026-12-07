@@ -58,6 +58,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -67,8 +68,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -77,6 +80,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.app.sirajmessenger.data.model.ChatMessage
 import com.app.sirajmessenger.data.model.MessageDeliveryStatus
+import com.app.sirajmessenger.data.model.SirajSpoilerParser
 import com.app.sirajmessenger.ui.theme.LocalSirajPalette
 import com.app.sirajmessenger.ui.theme.LocalSirajRadii
 import com.app.sirajmessenger.ui.theme.LocalSirajStrings
@@ -362,9 +366,11 @@ fun SirajMessageBubble(
     val palette = LocalSirajPalette.current
     val strings = LocalSirajStrings.current
     val density = LocalDensity.current
+    val haptic = LocalHapticFeedback.current
     val thresholdPx = with(density) { 54.dp.toPx() }
     val maxDragPx = with(density) { 74.dp.toPx() }
     var rawDragPx by remember { mutableFloatStateOf(0f) }
+    var crossedThreshold by remember { mutableStateOf(false) }
     val animatedOffset by animateFloatAsState(
         targetValue = rawDragPx,
         animationSpec = spring(dampingRatio = 0.72f, stiffness = 420f),
@@ -407,10 +413,18 @@ fun SirajMessageBubble(
                             onSwipeReply()
                         }
                         rawDragPx = 0f
+                        crossedThreshold = false
                     },
-                    onDragCancel = { rawDragPx = 0f },
+                    onDragCancel = {
+                        rawDragPx = 0f
+                        crossedThreshold = false
+                    },
                     onHorizontalDrag = { _, dragAmount ->
                         rawDragPx = (rawDragPx + dragAmount * 0.65f).coerceIn(-maxDragPx, maxDragPx)
+                        if (abs(rawDragPx) >= thresholdPx && !crossedThreshold) {
+                            crossedThreshold = true
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        }
                     },
                 )
             },
@@ -485,11 +499,20 @@ fun SirajMessageBubble(
                         }
                     }
 
-                    Text(
-                        text = message.text,
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = bubbleFg,
-                    )
+                    val spoiler = remember(message.text) { SirajSpoilerParser.parse(message.text) }
+                    if (spoiler.isSpoiler) {
+                        SpoilerParticleVeil(
+                            secretText = spoiler.content,
+                            textColor = bubbleFg,
+                            particleColor = if (message.fromMe) palette.myBubbleText else palette.primary,
+                        )
+                    } else {
+                        Text(
+                            text = message.text,
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = bubbleFg,
+                        )
+                    }
 
                     Spacer(Modifier.height(4.dp))
                     Row(

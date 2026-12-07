@@ -10,7 +10,7 @@
 
   <p>
     <a href="https://github.com/Moryjin/siraj/releases/latest">
-      <img src="https://img.shields.io/badge/Download_APK-v6.3.0-D97706?style=for-the-badge&logo=android&logoColor=white" alt="Download APK v6.3.0" />
+      <img src="https://img.shields.io/badge/Download_APK-v7.0.0-D97706?style=for-the-badge&logo=android&logoColor=white" alt="Download APK v7.0.0" />
     </a>
     <a href="https://moryjin.github.io/siraj/">
       <img src="https://img.shields.io/badge/Website-Live_Showcase-0B1021?style=for-the-badge&logo=githubpages&logoColor=F59E0B" alt="Live Showcase" />
@@ -26,7 +26,7 @@
   </p>
 
   <p>
-    <a href="https://github.com/Moryjin/siraj/releases/latest"><strong>تحميل الإصدار v6.3.0 (APK + AAB)</strong></a>
+    <a href="https://github.com/Moryjin/siraj/releases/latest"><strong>تحميل الإصدار v7.0.0 (APK + AAB)</strong></a>
     &nbsp;·&nbsp;
     <a href="https://moryjin.github.io/siraj/"><strong>الموقع التعريفي</strong></a>
     &nbsp;·&nbsp;
@@ -38,7 +38,7 @@
   </p>
 
   <br />
-  <img src="docs/images/siraj-v5-hero-banner.png" alt="سراج v6.3.0 — بانر تطبيق المراسلة العربي الأصلي" width="100%" />
+  <img src="docs/images/siraj-v5-hero-banner.png" alt="سراج v7.0.0 — بانر تطبيق المراسلة العربي الأصلي" width="100%" />
 </div>
 
 <br />
@@ -54,7 +54,17 @@
 
 ---
 
-## الحالة الفعلية للوحدات والمزايا في `Siraj v6.2.0`
+## الجديد في `Siraj v7.0.0` (إصدار الخصوصية الحركي)
+
+- **رسائل النص المخفي (`||Spoiler||`) بغبار النجوم (`60fps`)**: أخفِ أي رسالة تحت حجاب جزيئات متلألئة تنفجر بالكشف عند الضغط مع استجابة لمسية، وزر «مخفي `||`» مباشر في شريط الكتابة.
+- **مجلدات المحادثات الذكية + عدّادات حية**: شريط تصفية سريع (`الكل` · `غير مقروءة` · `المجموعات` · `مكتومة`) مع وصول فوري لـ «الرسائل المحفوظة» (`Saved Messages`).
+- **سحب للرد مع نبضة لمسية دقيقة**: استجابة لمسية فورية لحظة تجاوز عتبة السحب للرد على أي رسالة (`RTL`-aware).
+- **نافذة فيديو `PiP` مغناطيسية قابلة للسحب + هالة صوت للمكالمات**: اسحب نافذة الكاميرا الذاتية لتلتصق تلقائياً بأقرب زاوية آمنة من الشاشة بفيزياء نابضية، مع موجات صوتية هادئة حول المتصل.
+- **رادار السونار الحي لغرف `LAN` (`60fps`)**: رادار مسح محلي يعرض الأجهزة القريبة المكتشفة على شبكة `Wi-Fi` بدون إنترنت.
+
+---
+
+## الحالة الفعلية للوحدات والمزايا في `Siraj v7.0.0`
 
 | المحور | التنفيذ المثبت في الكود | القيود المعروفة حالياً |
 | :--- | :--- | :--- |

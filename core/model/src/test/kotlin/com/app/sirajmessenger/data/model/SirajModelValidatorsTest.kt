@@ -68,4 +68,44 @@ class SirajModelValidatorsTest {
         assertTrue(GroupRbac.canPromoteTo(GroupRole.ADMIN, GroupRole.MODERATOR))
         assertFalse(GroupRbac.canPromoteTo(GroupRole.ADMIN, GroupRole.ADMIN))
     }
+
+    @Test
+    fun spoilerParserHandlesValidAndUnclosedDelimiters() {
+        val valid = SirajSpoilerParser.parse("||مفاجأة سراج السرية||")
+        assertTrue(valid.isSpoiler)
+        assertEquals("مفاجأة سراج السرية", valid.content)
+
+        val unclosed = SirajSpoilerParser.parse("||نص غير مغلق")
+        assertFalse(unclosed.isSpoiler)
+        assertEquals("||نص غير مغلق", unclosed.content)
+
+        val empty = SirajSpoilerParser.parse("||||")
+        assertFalse(empty.isSpoiler)
+
+        assertEquals("||سر||", SirajSpoilerParser.wrapAsSpoiler("سر"))
+        assertEquals("||سر||", SirajSpoilerParser.wrapAsSpoiler("||سر||"))
+    }
+
+    @Test
+    fun chatFolderFilterAndPipSnapMathMaintainBounds() {
+        val chats = listOf(
+            ChatThread(id = "1", name = "مجموعة الأصدقاء", handle = "@group1", isGroup = true, unreadCount = 2),
+            ChatThread(id = "2", name = "عمر", handle = "@omar", isGroup = false, unreadCount = 0, muted = true),
+            ChatThread(id = "3", name = "محظور", handle = "@bad", isGroup = false, unreadCount = 5),
+        )
+        val blocked = setOf("@bad")
+        assertEquals(1, SirajChatFolderFilter.filter(chats, SirajChatFolder.GROUPS.id, blocked, "").size)
+        assertEquals(1, SirajChatFolderFilter.filter(chats, SirajChatFolder.UNREAD.id, blocked, "").size)
+        assertEquals(1, SirajChatFolderFilter.filter(chats, SirajChatFolder.MUTED.id, blocked, "").size)
+        assertEquals(2, SirajChatFolderFilter.filter(chats, SirajChatFolder.ALL.id, blocked, "").size)
+
+        val snapped = SirajPipSnapMath.snapToNearestCorner(
+            x = -200f, y = 2000f,
+            containerWidth = 400f, containerHeight = 800f,
+            pipWidth = 100f, pipHeight = 140f,
+            marginX = 16f, topSafeY = 72f, bottomSafeY = 140f,
+        )
+        assertEquals(16f, snapped.x, 0.01f)
+        assertEquals(520f, snapped.y, 0.01f)
+    }
 }
