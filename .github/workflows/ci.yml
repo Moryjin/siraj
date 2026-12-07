@@ -30,6 +30,9 @@ jobs:
           ./gradlew :core:model:test :core:common:test :core:security:testDebugUnitTest :core:database:testDebugUnitTest :app:testDebugUnitTest --stacktrace
 
       - name: بناء نسخة الأندرويد المضغوطة (Release APK + Play AAB)
+        env:
+          # Explicit opt-in for non-publishable CI verification builds (never Play Store releases)
+          SIRAJ_ALLOW_UNSIGNED_CI_RELEASE: "true"
         run: ./gradlew :app:assembleRelease :app:bundleRelease --stacktrace
 
       - name: التحقق من أحجام حزم الإصدار (APK / AAB / R8 Mapping)
