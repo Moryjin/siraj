@@ -5,6 +5,13 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
@@ -393,7 +400,7 @@ enum class SirajBottomTab(
     val icon: ImageVector,
 ) {
     CHATS("chats", "المحادثات", Icons.Rounded.Forum),
-    LAN("lan", "غرفة LAN", Icons.Rounded.WifiTethering),
+    LAN("lan", "قريب منك", Icons.Rounded.WifiTethering),
     COMMUNITY("community", "المجتمع", Icons.Rounded.Groups),
     SETTINGS("settings", "الإعدادات", Icons.Rounded.Tune),
 }
@@ -435,20 +442,47 @@ fun SirajFloatingBottomBar(
             ) {
                 SirajBottomTab.entries.forEach { tab ->
                     val selected = currentRoute == tab.route
+                    val interactionSource = remember { MutableInteractionSource() }
+                    val pressed by interactionSource.collectIsPressedAsState()
                     val bg by animateColorAsState(
-                        if (selected) palette.primarySoft else Color.Transparent,
+                        targetValue = if (selected) palette.primarySoft else Color.Transparent,
+                        animationSpec = tween(180, easing = SirajMotion.EaseOut),
                         label = "tabBg",
                     )
                     val fg by animateColorAsState(
-                        if (selected) palette.primary else palette.muted,
+                        targetValue = if (selected) palette.primary else palette.muted,
+                        animationSpec = tween(180, easing = SirajMotion.EaseOut),
                         label = "tabFg",
+                    )
+                    val pressScale by animateFloatAsState(
+                        targetValue = if (pressed) 0.94f else 1f,
+                        animationSpec = spring(
+                            dampingRatio = Spring.DampingRatioNoBouncy,
+                            stiffness = Spring.StiffnessMediumLow,
+                        ),
+                        label = "tabPressScale",
+                    )
+                    val iconScale by animateFloatAsState(
+                        targetValue = if (selected) 1.07f else 1f,
+                        animationSpec = spring(
+                            dampingRatio = Spring.DampingRatioNoBouncy,
+                            stiffness = Spring.StiffnessMedium,
+                        ),
+                        label = "tabIconScale",
                     )
                     Box(
                         modifier = Modifier
                             .weight(1f)
+                            .graphicsLayer {
+                                scaleX = pressScale
+                                scaleY = pressScale
+                            }
                             .clip(RoundedCornerShape(18.dp))
                             .background(bg)
-                            .clickable { onSelect(tab) }
+                            .clickable(
+                                interactionSource = interactionSource,
+                                indication = null,
+                            ) { onSelect(tab) }
                             .padding(vertical = 8.dp),
                         contentAlignment = Alignment.Center,
                     ) {
@@ -459,6 +493,10 @@ fun SirajFloatingBottomBar(
                                     contentDescription = tabLabel(tab),
                                     tint = fg,
                                     modifier = Modifier
+                                        .graphicsLayer {
+                                            scaleX = iconScale
+                                            scaleY = iconScale
+                                        }
                                         .padding(horizontal = 8.dp, vertical = 2.dp)
                                         .size(22.dp),
                                 )

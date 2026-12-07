@@ -1172,7 +1172,7 @@ fun ChatDetailScreen(
                 if (chat.isGroup && chat.groupInfo != null) {
                     SheetActionRow(
                         icon = Icons.Rounded.Groups,
-                        title = "إدارة المجموعة والأعضاء والصلاحيات (RBAC)",
+                        title = "إدارة المجموعة والأعضاء",
                         tint = palette.primary,
                     ) {
                         showTools = false
@@ -1181,7 +1181,7 @@ fun ChatDetailScreen(
                 }
                 SheetActionRow(
                     icon = Icons.Rounded.VerifiedUser,
-                    title = "رقم الأمان والتحقق (E2EE)",
+                    title = "رقم الأمان والتحقق",
                     tint = palette.mint,
                 ) {
                     showTools = false
@@ -1240,9 +1240,9 @@ fun ChatDetailScreen(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Text("التحقق من رقم الأمان (E2EE)", style = MaterialTheme.typography.titleLarge, color = palette.text)
+                Text("التحقق من رقم الأمان", style = MaterialTheme.typography.titleLarge, color = palette.text)
                 Text(
-                    "بروتوكول X25519 + Ed25519 + HKDF-SHA256 + AES-256-GCM (Google Tink)",
+                    "قارن هذا الرقم مع صديقك للتأكد من أن محادثتكما مشفّرة بين جهازيكما فقط.",
                     style = MaterialTheme.typography.labelSmall,
                     color = palette.muted,
                     textAlign = TextAlign.Center,
@@ -1253,7 +1253,7 @@ fun ChatDetailScreen(
                     val info = safetyInfo
                     if (info == null) {
                         SirajStatusBanner(
-                            message = "الطرف الآخر (${chat.handle}) لم ينشر حزمة مفاتيح E2EE بعد، أو لم تُطبّق مهاجرة 0006 على الخادم.",
+                            message = "الطرف الآخر (${chat.handle}) لم يفعّل مفاتيح التشفير المتقدم على جهازه بعد.",
                             isError = false,
                         )
                         Text(
