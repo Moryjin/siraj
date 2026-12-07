@@ -10,11 +10,15 @@ import com.app.sirajmessenger.core.security.SirajE2eeProtocol
 import com.app.sirajmessenger.core.security.SirajSafetyNumber
 import com.app.sirajmessenger.data.ai.SirajAiEngine
 import com.app.sirajmessenger.data.calls.ActiveCallUiState
+import com.app.sirajmessenger.data.calls.IncomingCallOffer
 import com.app.sirajmessenger.data.calls.SirajCallEngine
 import com.app.sirajmessenger.data.cloud.CloudAuthResult
+import com.app.sirajmessenger.data.cloud.GlobalRealtimeEvent
 import com.app.sirajmessenger.data.cloud.RealtimeConversationEvent
 import com.app.sirajmessenger.data.cloud.SirajCloudClient
 import com.app.sirajmessenger.data.cloud.SirajOutboxWorker
+import com.app.sirajmessenger.data.security.ScreenshotRoastEvent
+import com.app.sirajmessenger.data.security.SirajScreenshotRoastEngine
 import com.app.sirajmessenger.data.lan.LanRoomEngine
 import com.app.sirajmessenger.data.lan.LanRoomUiState
 import com.app.sirajmessenger.data.local.BackupParseResult
@@ -121,6 +125,11 @@ class SirajViewModel(application: Application) : AndroidViewModel(application) {
     val voiceRecordingState: StateFlow<VoiceRecordingState> = mediaEngine.recordingState
     val voicePlaybackState: StateFlow<VoicePlaybackState> = mediaEngine.playbackState
     val activeCallState: StateFlow<ActiveCallUiState> = callEngine.state
+    val incomingCallState: StateFlow<IncomingCallOffer?> = callEngine.incomingCall
+
+    val screenshotRoastEngine = SirajScreenshotRoastEngine()
+    private val _activeScreenshotRoast = MutableStateFlow<ScreenshotRoastEvent?>(null)
+    val activeScreenshotRoast: StateFlow<ScreenshotRoastEvent?> = _activeScreenshotRoast.asStateFlow()
 
     private val _aiMessages = MutableStateFlow<List<AiChatMessage>>(emptyList())
     val aiMessages: StateFlow<List<AiChatMessage>> = _aiMessages.asStateFlow()
@@ -128,8 +137,11 @@ class SirajViewModel(application: Application) : AndroidViewModel(application) {
     private val _aiBusy = MutableStateFlow(false)
     val aiBusy: StateFlow<Boolean> = _aiBusy.asStateFlow()
 
+    private var activeOpenChatId: String? = null
     private var activeRealtimeJob: Job? = null
     private var typingClearJob: Job? = null
+    private var globalInboxRealtimeJob: Job? = null
+    private var periodicAutoSyncJob: Job? = null
 
     init {
         viewModelScope.launch {
@@ -138,10 +150,106 @@ class SirajViewModel(application: Application) : AndroidViewModel(application) {
             _hydrated.value = true
             runCatching { storage.getOrCreateE2eeIdentity() }
             if (_cloudSignedIn.value) {
-                syncCloudInbox()
+                startGlobalCloudAutoSync()
                 publishLocalE2eeBundle()
             }
         }
+    }
+
+    fun startGlobalCloudAutoSync() {
+        if (!_cloudSignedIn.value || storage.loadCloudSession() == null) return
+        syncCloudInbox(silent = false)
+        syncCloudSocial()
+        refreshIncomingCallWatcher()
+
+        if (globalInboxRealtimeJob?.isActive != true) {
+            globalInboxRealtimeJob = viewModelScope.launch {
+                cloud.subscribeGlobalInboxEvents().collect { event ->
+                    when (event) {
+                        is GlobalRealtimeEvent.NewMessage -> {
+                            val exists = _state.value.chats.any { it.id == event.conversationId }
+                            if (!exists) {
+                                syncCloudInbox(silent = true)
+                            } else {
+                                val decoded = decryptIncomingIfE2ee(event.conversationId, event.message)
+                                val isOpenNow = activeOpenChatId == event.conversationId
+                                updateAndPersist { current ->
+                                    current.copy(
+                                        chats = current.chats.map { chat ->
+                                            if (chat.id != event.conversationId) chat
+                                            else {
+                                                if (chat.messages.any { it.id == decoded.id }) chat
+                                                else {
+                                                    val merged = (chat.messages + decoded).sortedBy { it.createdAtMs }
+                                                    chat.copy(
+                                                        messages = merged,
+                                                        lastMessage = decoded.text,
+                                                        updatedAtLabel = decoded.createdAtLabel,
+                                                        unreadCount = if (!decoded.fromMe && !isOpenNow) chat.unreadCount + 1 else chat.unreadCount,
+                                                    )
+                                                }
+                                            }
+                                        },
+                                    )
+                                }
+                            }
+                        }
+                        GlobalRealtimeEvent.MembershipChanged -> {
+                            syncCloudInbox(silent = true)
+                        }
+                    }
+                }
+            }
+        }
+
+        if (periodicAutoSyncJob?.isActive != true) {
+            periodicAutoSyncJob = viewModelScope.launch {
+                while (true) {
+                    kotlinx.coroutines.delay(15_000L)
+                    if (!_cloudSignedIn.value || storage.loadCloudSession() == null) break
+                    syncCloudInbox(silent = true)
+                    if (pendingOutboxCount.value > 0) {
+                        retryOfflineOutbox()
+                    }
+                    refreshIncomingCallWatcher()
+                }
+            }
+        }
+    }
+
+    fun onAppResumed() {
+        if (_cloudSignedIn.value && storage.loadCloudSession() != null) {
+            startGlobalCloudAutoSync()
+        }
+    }
+
+    private fun stopGlobalCloudAutoSync() {
+        globalInboxRealtimeJob?.cancel()
+        globalInboxRealtimeJob = null
+        periodicAutoSyncJob?.cancel()
+        periodicAutoSyncJob = null
+        callEngine.stopWatchingIncomingCalls()
+    }
+
+    private fun refreshIncomingCallWatcher() {
+        if (!_cloudSignedIn.value) return
+        val cloudIds = _state.value.chats.mapNotNull { c -> c.id.takeIf { isUuid(it) } }.toSet()
+        callEngine.watchIncomingCalls(cloudIds)
+    }
+
+    fun recordScreenshotAttempt() {
+        val roast = screenshotRoastEngine.recordAttempt()
+        if (roast != null) {
+            _activeScreenshotRoast.value = roast
+        }
+    }
+
+    fun previewScreenshotRoast() {
+        _activeScreenshotRoast.value = screenshotRoastEngine.previewRandomRoast()
+    }
+
+    fun dismissScreenshotRoast() {
+        _activeScreenshotRoast.value = null
     }
 
     private fun updateAndPersist(transform: (SirajState) -> SirajState) {
@@ -250,7 +358,7 @@ class SirajViewModel(application: Application) : AndroidViewModel(application) {
                 ),
             )
         }
-        syncCloudInbox()
+        startGlobalCloudAutoSync()
         registerAndRefreshDevices()
         publishLocalE2eeBundle()
     }
@@ -502,15 +610,25 @@ class SirajViewModel(application: Application) : AndroidViewModel(application) {
 
     fun signOutCloud() {
         viewModelScope.launch {
+            stopGlobalCloudAutoSync()
             cloud.signOut()
             _cloudSignedIn.value = false
         }
     }
 
-    fun syncCloudInbox() {
+    private fun formatCloudPreview(rawBody: String?, fallback: String): String {
+        if (rawBody.isNullOrBlank()) return fallback
+        if (SirajE2eeProtocol.isE2eeWirePayload(rawBody)) {
+            return if (fallback.isNotBlank() && !SirajE2eeProtocol.isE2eeWirePayload(fallback)) fallback else "🔐 رسالة مشفّرة"
+        }
+        val (decodedText, _) = SirajMediaWireCodec.decode(rawBody)
+        return decodedText.ifBlank { fallback }
+    }
+
+    fun syncCloudInbox(silent: Boolean = false) {
         if (storage.loadCloudSession() == null) return
         viewModelScope.launch {
-            _syncingInbox.value = true
+            if (!silent) _syncingInbox.value = true
             try {
                 val rows = cloud.listMyConversations()
                 if (rows.isNotEmpty()) {
@@ -530,7 +648,7 @@ class SirajViewModel(application: Application) : AndroidViewModel(application) {
                                             handle = handle,
                                             verified = row.peerVerified,
                                             isCloud = true,
-                                            lastMessage = row.lastMessageBody ?: c.lastMessage,
+                                            lastMessage = formatCloudPreview(row.lastMessageBody, c.lastMessage),
                                             updatedAtLabel = timeLabel,
                                         )
                                     } else c
@@ -542,7 +660,7 @@ class SirajViewModel(application: Application) : AndroidViewModel(application) {
                                         name = displayName,
                                         handle = handle,
                                         avatarColorHex = 0xFF0F766EL,
-                                        lastMessage = row.lastMessageBody ?: "محادثة سحابية جاهزة",
+                                        lastMessage = formatCloudPreview(row.lastMessageBody, "محادثة سحابية جاهزة"),
                                         updatedAtLabel = timeLabel,
                                         verified = row.peerVerified,
                                         isCloud = true,
@@ -552,9 +670,10 @@ class SirajViewModel(application: Application) : AndroidViewModel(application) {
                         }
                         current.copy(chats = chats)
                     }
+                    refreshIncomingCallWatcher()
                 }
             } finally {
-                _syncingInbox.value = false
+                if (!silent) _syncingInbox.value = false
             }
         }
     }
@@ -640,6 +759,7 @@ class SirajViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun openChatSession(chatId: String) {
+        activeOpenChatId = chatId
         markChatRead(chatId)
         activeRealtimeJob?.cancel()
         _peerTypingChatId.value = null
@@ -726,6 +846,7 @@ class SirajViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun closeChatSession() {
+        activeOpenChatId = null
         activeRealtimeJob?.cancel()
         activeRealtimeJob = null
         typingClearJob?.cancel()
@@ -1460,18 +1581,40 @@ class SirajViewModel(application: Application) : AndroidViewModel(application) {
         )
     }
 
-    // ---- Milestone 11: WebRTC Audio/Video Calls & STUN/TURN Settings ----
+    // ---- Milestone 11 + v6.1: WebRTC Two-Way Audio/Video Calls & Incoming Ringing ----
 
     fun startCall(chatId: String, callType: CallType) {
         val chat = _state.value.chats.find { it.id == chatId } ?: return
+        val profile = _state.value.profile
+        val myName = profile.name.ifBlank { "مستخدم سراج" }
+        val myHandle = if (profile.sirajId.isNotBlank()) "@${profile.sirajId}" else "@siraj"
         callEngine.startOutgoingCall(
             conversationId = chatId,
             peerName = chat.name,
             peerHandle = chat.handle,
+            callerName = myName,
+            callerHandle = myHandle,
             callType = callType,
             iceConfig = _state.value.iceServerConfig,
             onFinished = { entry -> appendCallLog(entry) },
         )
+    }
+
+    fun acceptIncomingCall(offer: IncomingCallOffer) {
+        val profile = _state.value.profile
+        val myName = profile.name.ifBlank { "مستخدم سراج" }
+        val myHandle = if (profile.sirajId.isNotBlank()) "@${profile.sirajId}" else "@siraj"
+        callEngine.acceptIncomingCall(
+            offer = offer,
+            myName = myName,
+            myHandle = myHandle,
+            iceConfig = _state.value.iceServerConfig,
+            onFinished = { entry -> appendCallLog(entry) },
+        )
+    }
+
+    fun declineIncomingCall(offer: IncomingCallOffer) {
+        callEngine.declineIncomingCall(offer)
     }
 
     fun endActiveCall() {
@@ -1529,6 +1672,7 @@ class SirajViewModel(application: Application) : AndroidViewModel(application) {
 
     override fun onCleared() {
         super.onCleared()
+        stopGlobalCloudAutoSync()
         activeRealtimeJob?.cancel()
         lanEngine.stopRoom()
         lanEngine.stopDiscovery()

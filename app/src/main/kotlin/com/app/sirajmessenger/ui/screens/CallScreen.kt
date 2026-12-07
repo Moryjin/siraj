@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Call
 import androidx.compose.material.icons.rounded.CallEnd
 import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.MicOff
@@ -40,11 +41,19 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.app.sirajmessenger.SirajViewModel
 import com.app.sirajmessenger.data.calls.CallPhase
+import com.app.sirajmessenger.data.calls.IncomingCallOffer
 import com.app.sirajmessenger.data.calls.SirajCallEngine
 import com.app.sirajmessenger.data.model.CallType
+import com.app.sirajmessenger.data.security.ScreenshotRoastEvent
 import com.app.sirajmessenger.ui.components.AvatarBadge
 import com.app.sirajmessenger.ui.components.StatusChip
 import com.app.sirajmessenger.ui.theme.LocalSirajPalette
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.TextButton
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 
 /**
  * Milestone 11: Native Audio/Video WebRTC Call Screen with real AudioManager & signaling controls.
@@ -203,4 +212,130 @@ private fun CallControlTile(
         }
         Text(label, style = MaterialTheme.typography.labelSmall, color = palette.nightMuted)
     }
+}
+
+/**
+ * Full-screen incoming call ringing overlay shown over any active screen when a peer calls.
+ */
+@Composable
+fun IncomingCallOverlay(
+    offer: IncomingCallOffer,
+    onAccept: () -> Unit,
+    onDecline: () -> Unit,
+) {
+    val palette = LocalSirajPalette.current
+    Dialog(
+        onDismissRequest = {},
+        properties = DialogProperties(
+            dismissOnBackPress = false,
+            dismissOnClickOutside = false,
+            usePlatformDefaultWidth = false,
+        ),
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(palette.nightCard)
+                .statusBarsPadding()
+                .navigationBarsPadding()
+                .padding(28.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                StatusChip(
+                    text = if (offer.callType == CallType.VIDEO) "مكالمة فيديو واردة · WebRTC" else "مكالمة صوتية واردة · WebRTC",
+                    mint = true,
+                )
+                Text("يرنّ الآن…", style = MaterialTheme.typography.bodyMedium, color = palette.nightMuted)
+            }
+
+            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                AvatarBadge(name = offer.callerName, colorHex = 0xFF10B981L, size = 108.dp)
+                Text(offer.callerName, style = MaterialTheme.typography.headlineMedium, color = palette.nightText)
+                if (offer.callerHandle.isNotBlank()) {
+                    Text(offer.callerHandle, style = MaterialTheme.typography.bodyMedium, color = palette.nightMuted)
+                }
+            }
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 16.dp),
+                horizontalArrangement = Arrangement.SpaceEvenly,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Surface(
+                        onClick = onDecline,
+                        shape = CircleShape,
+                        color = palette.danger,
+                        modifier = Modifier.size(68.dp),
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(Icons.Rounded.CallEnd, contentDescription = "رفض", tint = Color.White, modifier = Modifier.size(30.dp))
+                        }
+                    }
+                    Text("رفض", style = MaterialTheme.typography.labelLarge, color = palette.nightText)
+                }
+
+                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Surface(
+                        onClick = onAccept,
+                        shape = CircleShape,
+                        color = palette.mint,
+                        modifier = Modifier.size(68.dp),
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = if (offer.callType == CallType.VIDEO) Icons.Rounded.Videocam else Icons.Rounded.Call,
+                                contentDescription = "رد",
+                                tint = palette.primaryInk,
+                                modifier = Modifier.size(30.dp),
+                            )
+                        }
+                    }
+                    Text("رد الآن", style = MaterialTheme.typography.labelLarge, color = palette.nightText)
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Sarcastic Arabic popup displayed after >3 repeated screenshot attempts.
+ */
+@Composable
+fun ScreenshotRoastDialog(
+    event: ScreenshotRoastEvent,
+    onDismiss: () -> Unit,
+) {
+    val palette = LocalSirajPalette.current
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = palette.surface,
+        title = {
+            Text(
+                "كشفناك! محاولة سكرين شوت #${event.attemptNumber} 😏",
+                style = MaterialTheme.typography.titleLarge,
+                color = palette.primary,
+            )
+        },
+        text = {
+            Text(
+                event.message,
+                style = MaterialTheme.typography.bodyLarge,
+                color = palette.text,
+            )
+        },
+        confirmButton = {
+            Button(
+                onClick = onDismiss,
+                shape = RoundedCornerShape(12.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = palette.primary, contentColor = palette.primaryInk),
+            ) {
+                Text("خلاص بطّلت 😅")
+            }
+        },
+    )
 }

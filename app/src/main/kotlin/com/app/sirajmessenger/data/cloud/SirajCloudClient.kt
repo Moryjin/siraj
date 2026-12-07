@@ -86,6 +86,11 @@ sealed class RealtimeConversationEvent {
     data class PeerTyping(val isTyping: Boolean) : RealtimeConversationEvent()
 }
 
+sealed class GlobalRealtimeEvent {
+    data class NewMessage(val conversationId: String, val message: ChatMessage) : GlobalRealtimeEvent()
+    data object MembershipChanged : GlobalRealtimeEvent()
+}
+
 object CloudErrorTranslator {
     fun translate(raw: String): String {
         val msg = raw.lowercase(Locale.ROOT)
@@ -1109,6 +1114,102 @@ class SirajCloudClient(private val storage: SirajStorage) {
         }
     }
 
+    /**
+     * Global live inbox Realtime listener (auto-syncs incoming messages & new conversations across all chats).
+     */
+    fun subscribeGlobalInboxEvents(): Flow<GlobalRealtimeEvent> = callbackFlow {
+        val topic = "realtime:siraj-global-inbox"
+        var activeSocket: WebSocket? = null
+        var activeHeartbeat: kotlinx.coroutines.Job? = null
+        var closedByCollector = false
+
+        fun connect(attempt: Int) {
+            if (closedByCollector || !isActive) return
+            val session = storage.loadCloudSession() ?: return
+            val (baseUrl, apiKey) = activeEndpoint()
+            val wsUrl = baseUrl.replace("https://", "wss://").replace("http://", "ws://") +
+                "/realtime/v1/websocket?apikey=$apiKey&vsn=1.0.0"
+            val request = Request.Builder().url(wsUrl).build()
+            var refCounter = 1
+
+            val listener = object : WebSocketListener() {
+                override fun onOpen(webSocket: WebSocket, response: Response) {
+                    val joinFrame = buildJsonObject {
+                        put("topic", topic)
+                        put("event", "phx_join")
+                        put("ref", (refCounter++).toString())
+                        put(
+                            "payload",
+                            buildJsonObject {
+                                put(
+                                    "config",
+                                    buildJsonObject {
+                                        put(
+                                            "postgres_changes",
+                                            JsonArray(
+                                                listOf(
+                                                    buildJsonObject {
+                                                        put("event", "INSERT")
+                                                        put("schema", "public")
+                                                        put("table", "messages")
+                                                    },
+                                                    buildJsonObject {
+                                                        put("event", "INSERT")
+                                                        put("schema", "public")
+                                                        put("table", "conversation_members")
+                                                    },
+                                                ),
+                                            ),
+                                        )
+                                    },
+                                )
+                                put("access_token", session.accessToken)
+                            },
+                        )
+                    }
+                    webSocket.send(joinFrame.toString())
+                }
+
+                override fun onMessage(webSocket: WebSocket, text: String) {
+                    parseGlobalInboxFrame(text, session.userId)?.let { trySend(it) }
+                }
+
+                override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
+                    if (closedByCollector || !isActive) return
+                    activeHeartbeat?.cancel()
+                    val backoffMs = (2_000L * (1L shl attempt.coerceAtMost(4))).coerceAtMost(30_000L)
+                    launch(Dispatchers.IO) {
+                        delay(backoffMs)
+                        connect(attempt + 1)
+                    }
+                }
+            }
+
+            activeSocket = http.newWebSocket(request, listener)
+            activeHeartbeat?.cancel()
+            activeHeartbeat = launch(Dispatchers.IO) {
+                while (isActive) {
+                    delay(25_000L)
+                    val hb = buildJsonObject {
+                        put("topic", "phoenix")
+                        put("event", "heartbeat")
+                        put("payload", buildJsonObject {})
+                        put("ref", (refCounter++).toString())
+                    }
+                    activeSocket?.send(hb.toString())
+                }
+            }
+        }
+
+        connect(attempt = 0)
+
+        awaitClose {
+            closedByCollector = true
+            activeHeartbeat?.cancel()
+            activeSocket?.close(1000, "closed")
+        }
+    }
+
     private fun parseMessageList(rawJson: String, myUserId: String): List<ChatMessage> {
         return runCatching {
             val arr = json.parseToJsonElement(rawJson).jsonArray
@@ -1167,6 +1268,25 @@ class SirajCloudClient(private val storage: SirajStorage) {
                         val typing = inner["is_typing"]?.jsonPrimitive?.contentOrNull?.toBooleanStrictOrNull() ?: false
                         RealtimeConversationEvent.PeerTyping(typing)
                     }
+                    else -> null
+                }
+            }.getOrNull()
+        }
+
+        fun parseGlobalInboxFrame(rawFrame: String, myUserId: String): GlobalRealtimeEvent? {
+            return runCatching {
+                val frame = staticJson.parseToJsonElement(rawFrame).jsonObject
+                if (frame["event"]?.jsonPrimitive?.contentOrNull != "postgres_changes") return null
+                val data = frame["payload"]?.jsonObject?.get("data")?.jsonObject ?: return null
+                val table = data["table"]?.jsonPrimitive?.contentOrNull.orEmpty()
+                when (table) {
+                    "messages" -> {
+                        val rec = data["record"]?.jsonObject ?: return null
+                        val convId = rec["conversation_id"]?.jsonPrimitive?.contentOrNull ?: return null
+                        val msg = parseMessageRecordStatic(rec, myUserId) ?: return null
+                        GlobalRealtimeEvent.NewMessage(convId, msg)
+                    }
+                    "conversation_members" -> GlobalRealtimeEvent.MembershipChanged
                     else -> null
                 }
             }.getOrNull()

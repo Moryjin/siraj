@@ -475,6 +475,29 @@ fun PrivacyScreen(
                 border = BorderStroke(1.dp, palette.border),
                 modifier = Modifier.fillMaxWidth(),
             ) {
+                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("الردود الساخرة ضد السكرين شوت (100 رسالة) 😏", style = MaterialTheme.typography.titleMedium, color = palette.text)
+                    Text(
+                        "إذا حاول شخص التقاط لقطة شاشة أكثر من 3 مرات (Android 14+)، تنبثق له رسالة ساخرة عشوائية من أصل 100 رسالة!",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = palette.muted,
+                    )
+                    OutlinedButton(
+                        onClick = { vm.previewScreenshotRoast() },
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text("جرّب رسالة ساخرة عشوائية الآن", color = palette.primary)
+                    }
+                }
+            }
+
+            Surface(
+                shape = RoundedCornerShape(20.dp),
+                color = palette.surface,
+                border = BorderStroke(1.dp, palette.border),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
                 Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Icon(Icons.Rounded.Block, contentDescription = null, tint = palette.danger)
