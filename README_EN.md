@@ -1,7 +1,7 @@
 <div align="center">
   <img src="website/assets/icon.png" alt="Siraj Logo — Lantern & Proof" width="104" height="104" />
 
-  <h1>Siraj Messenger v6.1.0 · سراج</h1>
+  <h1>Siraj Messenger v6.2.0 · سراج</h1>
 
   <p>
     <strong>Arabic-first (RTL + English LTR) native Android messaging &amp; social app built with <code>Kotlin 2.1.20</code> &amp; <code>Jetpack Compose Material 3</code> across 6 modular Gradle subprojects</strong>
@@ -14,7 +14,7 @@
     <a href="https://github.com/Moryjin/siraj/releases/latest">
       <img src="https://img.shields.io/github/v/release/Moryjin/siraj?color=f59e0b&label=Release&style=flat" alt="Latest Release" />
     </a>
-    <img src="https://img.shields.io/badge/Version-v6.1.0-f59e0b?style=flat" alt="Version v6.1.0" />
+    <img src="https://img.shields.io/badge/Version-v6.2.0-f59e0b?style=flat" alt="Version v6.2.0" />
     <img src="https://img.shields.io/badge/Crypto-Tink%20Primitives%20(In%20Hardening)-d97706?style=flat" alt="Tink Primitives In Hardening" />
     <img src="https://img.shields.io/badge/Calls-WebRTC%20Audio%20(Beta)-3b82f6?style=flat" alt="WebRTC Audio Beta" />
     <a href="LICENSE">
@@ -23,7 +23,7 @@
   </p>
 
   <p>
-    <a href="https://github.com/Moryjin/siraj/releases/latest"><strong>⬇️ Releases (v6.1.0 APK + AAB)</strong></a>
+    <a href="https://github.com/Moryjin/siraj/releases/latest"><strong>⬇️ Releases (v6.2.0 APK + AAB)</strong></a>
     &nbsp;·&nbsp;
     <a href="https://moryjin.github.io/siraj/"><strong>🌐 Static Showcase Website</strong></a>
     &nbsp;·&nbsp;
@@ -35,10 +35,10 @@
   </p>
 
   <br />
-  <img src="docs/images/siraj-v5-hero-banner.png" alt="Siraj v6.1.0 Hero Banner" width="100%" />
+  <img src="docs/images/siraj-v5-hero-banner.png" alt="Siraj v6.2.0 Hero Banner" width="100%" />
 </div>
 
-## Security & Scope Transparency (`v6.1.0` — Under Hardening)
+## Security & Scope Transparency (`v6.2.0` — Under Hardening)
 
 This project does **not** claim certified end-to-end encryption or production readiness until the following code-verified limitations are resolved:
 

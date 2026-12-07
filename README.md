@@ -1,7 +1,7 @@
 <div align="center">
   <img src="website/assets/icon.png" alt="شعار سراج — Lantern & Proof" width="104" height="104" />
 
-  <h1>سراج · Siraj Messenger v6.1.0</h1>
+  <h1>سراج · Siraj Messenger v6.2.0</h1>
 
   <p>
     <strong>تطبيق مراسلة عربي (Arabic-First RTL + English LTR) مبني بلغة <code>Kotlin 2.1.20</code> و<code>Jetpack Compose Material 3</code> عبر 6 وحدات <code>Gradle</code></strong><br />
@@ -15,7 +15,7 @@
     <a href="https://github.com/Moryjin/siraj/releases/latest">
       <img src="https://img.shields.io/github/v/release/Moryjin/siraj?color=f59e0b&label=Release&style=flat" alt="Latest Release" />
     </a>
-    <img src="https://img.shields.io/badge/Version-v6.1.0-f59e0b?style=flat" alt="Version v6.1.0" />
+    <img src="https://img.shields.io/badge/Version-v6.2.0-f59e0b?style=flat" alt="Version v6.2.0" />
     <img src="https://img.shields.io/badge/Modules-6%20Kotlin%20Gradle-7f52ff?logo=kotlin&logoColor=white&style=flat" alt="6 Kotlin Modules" />
     <img src="https://img.shields.io/badge/Crypto-Tink%20Primitives%20(In%20Hardening)-d97706?style=flat" alt="Tink Primitives In Hardening" />
     <img src="https://img.shields.io/badge/Calls-WebRTC%20Audio%20(Beta)-3b82f6?style=flat" alt="WebRTC Audio Beta" />
@@ -25,7 +25,7 @@
   </p>
 
   <p>
-    <a href="https://github.com/Moryjin/siraj/releases/latest"><strong>⬇️ صفحة الإصدارات (v6.1.0 APK + AAB)</strong></a>
+    <a href="https://github.com/Moryjin/siraj/releases/latest"><strong>⬇️ صفحة الإصدارات (v6.2.0 APK + AAB)</strong></a>
     &nbsp;·&nbsp;
     <a href="https://moryjin.github.io/siraj/"><strong>🌐 الموقع التعريفي (معاينة واجهة ثابتة)</strong></a>
     &nbsp;·&nbsp;
@@ -37,14 +37,14 @@
   </p>
 
   <br />
-  <img src="docs/images/siraj-v5-hero-banner.png" alt="سراج v6.1.0 — بانر تطبيق المراسلة العربي الأصلي بلغة Kotlin" width="100%" />
+  <img src="docs/images/siraj-v5-hero-banner.png" alt="سراج v6.2.0 — بانر تطبيق المراسلة العربي الأصلي بلغة Kotlin" width="100%" />
 </div>
 
 <br />
 
 <div dir="rtl" align="right">
 
-> **⚠️ بيان الشفافية والحدود الحالية (`v6.1.0` — قيد التحصين الأمني):**
+> **⚠️ بيان الشفافية والحدود الحالية (`v6.2.0` — قيد التحصين الأمني):**
 > لا يدّعي المشروع حالياً شهادة تشفير طرفي كامل (`E2EE`) ولا جاهزية إنتاجية نهائية قبل إغلاق البنود الموثّقة أدناه:
 > 1. **حدود التشفير (`SirajE2eeProtocol`):** يستخدم بدائيات `Google Tink 1.15.0` (`X25519`, `Ed25519`, `HKDF-SHA256`, `AES-256-GCM`) في مصافحة `X3DH` أحادية الطلقة مع اشتقاق `HKDF` متماثل لرسائل `1:1` عند توفر حزمة مفاتيح الطرف الآخر، **لكنه حالياً** بلا `Double Ratchet` ولا يحذف مفاتيح `OPK` الخاصة بعد فك التشفير (`C-04` — ما يعني عدم تحقق `Forward Secrecy` ولا `Post-Compromise Security`)، كما يتراجع صامتاً إلى نص خام عند تعذّر جلب الحزمة ولا يشفّر تعديل الرسائل (`editMessage`)، ورسائل المجموعات والقصص والمنشورات تُنقل عبر `TLS` فقط، وقاعدة `Room` المحلية غير مشفّرة (`SQLCipher` غير مفعّل). راجع تفاصيل حدود البروتوكول في [`SECURITY_PLAN.md`](SECURITY_PLAN.md).
 > 2. **الوسائط (`siraj-media`) والمهاجرات:** بايتات الصور والمذكرات الصوتية والملفات تُرفع حالياً دون تشفير طرفي؛ وقد أُعدّ مهاجر التحصين الإضافي [`0011_security_rls_hardening.sql`](supabase/migrations/0011_security_rls_hardening.sql) (متطابق حرفياً في `siraj` و`siraj-reborn`، مع ملف [`rollback`](supabase/migrations/rollback/0011_security_rls_hardening.rollback.sql) ودليل المهاجرات [`supabase/migrations/README.md`](supabase/migrations/README.md) ومصفوفة الاختبار [`docs/RLS_TEST_MATRIX_0011.md`](docs/RLS_TEST_MATRIX_0011.md)) لتقييد القراءة بعضوية المحادثة قبل الانتقال لاحقاً لتشفير بايتات المرفقات.
@@ -54,7 +54,7 @@
 
 ---
 
-## الحالة الفعلية للوحدات والمزايا في `Siraj v6.1.0`
+## الحالة الفعلية للوحدات والمزايا في `Siraj v6.2.0`
 
 | المحور | التنفيذ المثبت في الكود | القيود المعروفة حالياً |
 | :--- | :--- | :--- |
