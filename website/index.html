@@ -6,9 +6,9 @@
     <meta name="theme-color" content="#0B1021" />
     <meta
       name="description"
-      content="سراج v6.0 — منصّة مراسلة وشبكة اجتماعية عربية أصلية بلغة Kotlin وJetpack Compose تضم جميع المراحل الـ 16: تشفير Tink E2EE، وسائط وصوتيات، غرف LAN AEAD وبلوتوث، مجموعات RBAC، قصص ومجتمع، مكالمات WebRTC، ومساعد AI معزول."
+      content="سراج v6.1.0 — تطبيق مراسلة عربي أصلي بلغة Kotlin وJetpack Compose عبر 6 وحدات Gradle: بدائيات Google Tink، وسائط وصوتيات، غرف LAN وبلوتوث، مجموعات ومجتمع، مكالمات صوتية WebRTC، ومساعد AI اختياري معزول."
     />
-    <title>سراج · Siraj v6.0 — منصّة تواصل عربية أصلية ومستقلة بلغة Kotlin</title>
+    <title>سراج · Siraj v6.1.0 — تطبيق مراسلة عربي مفتوح المصدر بلغة Kotlin</title>
     <link rel="icon" href="assets/icon.png" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -27,7 +27,7 @@
           <img src="assets/icon.png" alt="شعار سراج" width="38" height="38" />
           <div class="brand-meta">
             <strong>سراج</strong>
-            <span>v6.0 · 16/16 Milestones</span>
+            <span>v6.1.0 · Kotlin Native</span>
           </div>
         </a>
 
@@ -62,22 +62,22 @@
           <div class="pill-row">
             <span class="status-pill">
               <span class="pulse-dot" aria-hidden="true"></span>
-              إصدار v6.0.0 الكامل · 16/16 مرحلة مكتملة · APK + Play AAB
+              إصدار v6.1.0 · مفتوح المصدر (قيد التحصين الأمني) · APK + AAB
             </span>
             <span class="origin-pill">من ليبيا · Arabic RTL + English LTR</span>
           </div>
 
           <h1>
             مساحة مراسلة عربية
-            <span class="accent-underline">أصلية، محصّنة، ومستقلة</span>
+            <span class="accent-underline">أصلية، مفتوحة، وشفافة</span>
           </h1>
 
           <p class="hero-lead">
-            <strong>سراج v6.0</strong> منصّة مراسلة وشبكة اجتماعية عربية أصلية مبنية بالكامل بـ <code>Kotlin 2.1</code>
-            و<code>Jetpack Compose Material 3</code> عبر 6 وحدات معيارية — تجمع طبقة تشفير <code>Google Tink E2EE</code>
-            وأرقام الأمان، والصور والصوتيات، وغرف <code>LAN AEAD</code> والبلوتوث، والمجموعات بـ <code>RBAC</code>،
-            والمجتمع والقصص (24 ساعة)، ومكالمات <code>WebRTC</code>، ومساعد <code>AI</code> اختياري معزول،
-            ودليل الاستضافة الذاتية عبر <code>Docker Compose</code>.
+            <strong>سراج v6.1.0</strong> تطبيق مراسلة وشبكة اجتماعية عربي مبني بـ <code>Kotlin 2.1.20</code>
+            و<code>Jetpack Compose Material 3</code> عبر 6 وحدات <code>Gradle</code> — يضم طبقة تشفير أولية ببدائيات
+            <code>Google Tink</code> (قيد التحصين، وليست شهادة <code>E2EE</code> كاملة بعد)، والصور والصوتيات،
+            وغرف <code>Wi-Fi LAN</code> والبلوتوث، والمجموعات والمجتمع، ومكالمات صوتية تجريبية بـ <code>WebRTC</code>،
+            ومساعد <code>AI</code> اختياري معزول.
           </p>
 
           <div class="hero-actions">
@@ -87,7 +87,7 @@
               target="_blank"
               rel="noreferrer"
             >
-              تحميل سراج v6.0.0 للأندرويد (APK) <span aria-hidden="true">↓</span>
+              صفحة إصدارات سراج v6.1.0 (APK) <span aria-hidden="true">↓</span>
             </a>
             <a
               class="btn btn-outline"
@@ -101,22 +101,22 @@
 
           <dl class="hero-facts" aria-label="حقائق تقنية سريعة">
             <div>
-              <dt>خارطة الطريق</dt>
-              <dd>16/16 مرحلة · 6 وحدات</dd>
+              <dt>البنية الهندسية</dt>
+              <dd>v6.1.0 · 6 وحدات Kotlin</dd>
             </div>
             <div>
               <dt>التشفير والمكالمات</dt>
-              <dd>Tink E2EE · WebRTC SDK</dd>
+              <dd>بدائيات Tink · صوت WebRTC</dd>
             </div>
             <div>
               <dt>بدون إنترنت</dt>
-              <dd>LAN AEAD + Bluetooth</dd>
+              <dd>Wi-Fi LAN + Bluetooth</dd>
             </div>
           </dl>
         </div>
 
-        <aside class="device-stage" aria-label="معاينة تفاعلية لتجارب سراج v5.0">
-          <div class="stage-tabs" role="tablist" aria-label="اختر وضع المعاينة">
+        <aside class="device-stage" aria-label="معاينة واجهة محلية ثابتة لتطبيق سراج v6.1.0 (غير متصلة بخادم)">
+          <div class="stage-tabs" role="tablist" aria-label="اختر وضع المعاينة الثابتة">
             <button
               type="button"
               role="tab"
@@ -124,7 +124,7 @@
               data-preview-tab="cloud"
               class="is-active"
             >
-              محادثة v5.0
+              معاينة محادثة (ثابتة)
             </button>
             <button type="button" role="tab" aria-selected="false" data-preview-tab="lan">
               غرفة LAN تلقائية
@@ -144,7 +144,7 @@
               <span class="badge-proof">Swipe-Reply</span>
             </header>
             <div class="chat-stream">
-              <p class="msg msg-in">السحب للرد وحفظ المسودات والتعديل في v5.0 صاروا سلسين جداً!</p>
+              <p class="msg msg-in">معاينة واجهة ثابتة لمزايا السحب للرد وحفظ المسودات والتعديل في سراج v6.1.0.</p>
               <p class="msg msg-out">حتى لو انقطع النت، WorkManager يحفظ الرسالة ويرسلها تلقائياً ✨</p>
               <div class="core-chip">
                 <span>Engine</span>
@@ -213,10 +213,10 @@
 
       <section id="المزايا" class="shell section">
         <div class="section-head">
-          <p class="kicker">ماذا يقدّم سراج v5.0؟</p>
-          <h2>معمارية هندسية متماسكة بحجم 2.64 ميجا فقط</h2>
+          <p class="kicker">ماذا يقدّم سراج v6.1.0؟</p>
+          <h2>معمارية أندرويد متعددة الوحدات بوضوح هندسي</h2>
           <p class="section-sub">
-            كل تفصيلة في الجيل الخامس مبنية على مكتبات Android الرسمية وبوحدات مستقلة قابلة للاختبار والتوسّع.
+            مبني على مكتبات Android المفتوحة المصدر (بلا إعلانات ولا تتبع ولا Firebase/GMS) مع توثيق صريح للقيود الحالية.
           </p>
         </div>
 
@@ -269,12 +269,12 @@
                 </a>
               </div>
               <pre class="code-frame" dir="ltr"><code>{
-  "version": "5.0.0",
+  "version": "6.1.0",
   "modules": 6,
-  "storage": "Room SQLite + DataStore",
-  "crypto": "Keystore AES-256-GCM + PBKDF2 (120k)",
-  "sync": "Supabase RLS + WS Reconnect + WorkManager",
-  "offlineLan": "TCP + NsdManager (_siraj._tcp.)"
+  "storage": "Room SQLite (unencrypted) + DataStore",
+  "crypto": "Tink primitives (hardening in progress) + PBKDF2 120k",
+  "calls": "WebRTC audio-only (no VideoTrack / no background ring yet)",
+  "selfHosting": "Starter Docker Compose (missing Realtime/Storage/Kong)"
 }</code></pre>
             </div>
           </article>
@@ -289,22 +289,22 @@
 
         <div class="boundary-grid">
           <article class="boundary-card boundary-ready">
-            <h3>مُنجز ومختبَر فعلياً في v5.0.0 الآن</h3>
+            <h3>ما يعمل فعلياً في v6.1.0 الآن</h3>
             <ul>
-              <li>6 وحدات <code>Kotlin</code> مستقلة + <code>Room SQLite</code> + <code>DataStore</code> + <code>WorkManager</code></li>
-              <li>حساب بالبريد (تأكيد بمسارين + استعادة كلمة المرور) ومراسلة <code>Supabase RLS</code> فورية</li>
-              <li>سحب للرد، تعديل، حذف سحابي، تحويل، مسودات، رسائل مثبّتة، وبحث شامل معزول عن الخزينة</li>
-              <li><code>Keystore AES-256-GCM</code>، <code>PBKDF2 120k</code>، <code>FLAG_SECURE</code>، ونسخ احتياطية مشفّرة</li>
+              <li>6 وحدات <code>Kotlin</code> مستقلة + <code>Room SQLite</code> + <code>DataStore</code> + <code>WorkManager Outbox</code></li>
+              <li>حساب بالبريد (<code>Supabase Auth</code>) ومراسلة سحابية فورية + غرف <code>Wi-Fi LAN</code> و<code>Bluetooth RFCOMM</code></li>
+              <li>مشاركة صور وصوتيات وملفات، مجموعات، منشورات، قصص 24 ساعة، ومساعد <code>AI</code> اختياري معزول</li>
+              <li>بدائيات <code>Google Tink</code> و<code>PBKDF2 120k</code> و<code>FLAG_SECURE</code> (ومهاجر التحصين <code>0011</code> قيد المراجعة)</li>
             </ul>
           </article>
 
           <article class="boundary-card boundary-next">
-            <h3>قيد التطوير في المراحل التالية (M4–M16)</h3>
+            <h3>قيود وفجوات معروفة قيد المعالجة</h3>
             <ul>
-              <li>إدارة الأجهزة المتعددة وحذف الحساب وحقن الاعتماديات <code>Hilt</code> (المرحلة 4)</li>
-              <li>تشفير الطرفين المدقّق <code>E2EE (X3DH + Double Ratchet)</code> عبر مكتبة معتمدة (المرحلة 6)</li>
-              <li>مشاركة الوسائط والرسائل الصوتية (المرحلة 7) + البلوتوث و<code>Wi-Fi Direct</code> (المرحلة 8)</li>
-              <li>المجموعات بصلاحياتها (المرحلة 9) + مكالمات <code>WebRTC</code> الحقيقية (المرحلة 11)</li>
+              <li>تشفير <code>1:1</code> يسقط صامتاً لنص خام عند فشل جلب المفاتيح، وتعديل الرسائل يرسل نصاً خاماً، ولا يوجد <code>Double Ratchet</code> ولا <code>SQLCipher</code></li>
+              <li>الوسائط في <code>siraj-media</code> والمجموعات والقصص غير مشفّرة طرفياً حالياً</li>
+              <li>مكالمات <code>WebRTC</code> صوتية فقط (بلا <code>VideoTrack</code> ولا رنين والتطبيق مغلق ولا توقيع <code>DTLS</code>)</li>
+              <li>قالب <code>deploy/docker-compose.yml</code> ينقصه <code>Realtime</code> و<code>Storage</code> وبوابة <code>Kong/Nginx</code></li>
             </ul>
           </article>
         </div>
@@ -326,7 +326,7 @@
                 target="_blank"
                 rel="noreferrer"
               >
-                تحميل v5.0.0 APK ↓
+                تحميل v6.1.0 APK ↓
               </a>
               <a
                 class="btn btn-outline"
@@ -342,12 +342,12 @@
           <div class="terminal-card" dir="ltr">
             <div class="terminal-bar">
               <span class="dot"></span><span class="dot"></span><span class="dot"></span>
-              <span class="terminal-title">build-siraj-v5.sh</span>
+              <span class="terminal-title">build-siraj-v6.1.sh</span>
               <button type="button" class="copy-btn" id="copy-cmd">نسخ الأوامر</button>
             </div>
             <pre id="install-code"><code>git clone https://github.com/Moryjin/siraj.git
 cd siraj
-./gradlew :core:model:test :core:common:test :core:security:testDebugUnitTest :app:testDebugUnitTest
+./gradlew :core:model:test :core:common:test :core:security:testDebugUnitTest :core:database:testDebugUnitTest :app:testDebugUnitTest
 ./gradlew :app:assembleRelease</code></pre>
           </div>
         </div>
@@ -357,8 +357,8 @@ cd siraj
     <footer class="footer">
       <div class="shell footer-inner">
         <div>
-          <strong>سراج · Siraj v5.0</strong>
-          <p>مشروع عربي مفتوح المصدر من ليبيا · تطوير عبدالعظيم الشريقي · رخصة MIT</p>
+          <strong>سراج · Siraj v6.1.0</strong>
+          <p>مشروع عربي مفتوح المصدر · رخصة MIT · معاينة الموقع ثابتة محلياً ولا تتصل بأي خادم</p>
         </div>
         <div class="footer-links">
           <a href="https://github.com/Moryjin/siraj" target="_blank" rel="noreferrer">المستودع</a>
