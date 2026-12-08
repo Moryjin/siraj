@@ -4,31 +4,31 @@
   <h1>سراج · Siraj Messenger</h1>
 
   <p>
-    <strong>تطبيق مراسلة عربي أصيل بواجهة صافية وانتقالات سلسة تدعم RTL — مبني بـ <code>Kotlin 2.1.20</code> و<code>Jetpack Compose Material 3</code></strong><br />
-    تشفير محصّن بـ <code>Google Tink</code> (مع <code>SirajMediaCipher</code> للمرفقات وحذف فوري لـ <code>OPK</code>) · غرف قريبة بدون إنترنت (<code>Wi-Fi</code> و<code>Bluetooth</code>) · مكالمات صوتية موقّعة · ومساعد ذكي اختياري معزول
+    <strong>إصدار «الزجاج السائل v8.0» · تصميم <code>Apple Liquid Glass</code> (مظلم ونهاري) · 100% خالٍ من الذكاء الاصطناعي (<code>Zero-AI</code>) · شريط تابلت تكيّفي · توقيع دائم <code>RSA-2048</code></strong><br />
+    تشفير محصّن بـ <code>Google Tink</code> (مع <code>SirajMediaCipher</code> للمرفقات وحذف فوري لـ <code>OPK</code>) · غرف قريبة بدون إنترنت (<code>Wi-Fi</code> و<code>Bluetooth</code>) · مكالمات صوتية موقّعة · وبوابة فحص <code>Zero-AI</code> آلية في <code>CI</code>
   </p>
 
   <p>
     <a href="https://github.com/Moryjin/siraj/releases/latest">
-      <img src="https://img.shields.io/badge/Download_APK-v7.0.0-D97706?style=for-the-badge&logo=android&logoColor=white" alt="Download APK v7.0.0" />
+      <img src="https://img.shields.io/badge/Download_APK-v8.0.0-D97706?style=for-the-badge&logo=android&logoColor=white" alt="Download APK v8.0.0" />
     </a>
     <a href="https://moryjin.github.io/siraj/">
-      <img src="https://img.shields.io/badge/Website-Live_Showcase-0B1021?style=for-the-badge&logo=githubpages&logoColor=F59E0B" alt="Live Showcase" />
+      <img src="https://img.shields.io/badge/Website-Liquid_Glass_Live-0B1021?style=for-the-badge&logo=githubpages&logoColor=F59E0B" alt="Live Showcase" />
     </a>
     <a href="https://github.com/Moryjin/siraj/actions/workflows/ci.yml">
       <img src="https://img.shields.io/github/actions/workflow/status/Moryjin/siraj/ci.yml?branch=main&style=for-the-badge&label=Kotlin%20CI&color=10B981" alt="Android Kotlin CI" />
     </a>
-    <img src="https://img.shields.io/badge/Kotlin-2.1.20-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white" alt="Kotlin 2.1.20" />
-    <img src="https://img.shields.io/badge/Modules-6_Gradle-1E293B?style=for-the-badge" alt="6 Gradle Modules" />
+    <img src="https://img.shields.io/badge/Zero_AI-100%25_Pure_Privacy-22C55E?style=for-the-badge" alt="Zero AI" />
+    <img src="https://img.shields.io/badge/Signing-Official_RSA--2048-F59E0B?style=for-the-badge" alt="Official Permanent Signing" />
     <a href="LICENSE">
       <img src="https://img.shields.io/badge/License-MIT-0F766E?style=for-the-badge" alt="MIT License" />
     </a>
   </p>
 
   <p>
-    <a href="https://github.com/Moryjin/siraj/releases/latest"><strong>تحميل الإصدار v7.0.0 (APK + AAB)</strong></a>
+    <a href="https://github.com/Moryjin/siraj/releases/latest"><strong>تحميل الإصدار v8.0.0 (APK + AAB موقّع)</strong></a>
     &nbsp;·&nbsp;
-    <a href="https://moryjin.github.io/siraj/"><strong>الموقع التعريفي</strong></a>
+    <a href="https://moryjin.github.io/siraj/"><strong>الموقع التفاعلي</strong></a>
     &nbsp;·&nbsp;
     <a href="README_EN.md"><strong>English README</strong></a>
     &nbsp;·&nbsp;
@@ -38,15 +38,15 @@
   </p>
 
   <br />
-  <img src="docs/images/siraj-v5-hero-banner.png" alt="سراج v7.0.0 — بانر تطبيق المراسلة العربي الأصلي" width="100%" />
+  <img src="docs/images/siraj-v8-showcase.png" alt="سراج v8.0.0 — لقطات حقيقية لوضعي الزجاج السائل المظلم والنهاري والتابلت" width="100%" />
 </div>
 
 <br />
 
 <div dir="rtl" align="right">
 
-> **بيان الشفافية والحدود الحالية (`v6.2.0`):**
-> أُغلقت في `v6.2.0` جميع بنود التحصين الحرجة (تخزين `Keystore` fail-closed، قفل خزينة تصاعدي بزمن رتيب، حذف فوري لمفاتيح `OPK`، منع السقوط الصامت لنص خام في `send`/`edit`، مانع إعادة تشغيل مستمر في قاعدة البيانات، تشفير بايتات المرفقات `SirajMediaCipher AES-256-GCM`، توقيع `Ed25519` لإشارات مكالمات `DTLS` مع `ForegroundService` و`AudioFocus` و`ICE restart`، وتمرير مفتاح `Gemini` في `x-goog-api-key` header). ومع ذلك تبقى الحدود التالية موثّقة بشفافية:
+> **بيان الشفافية والحدود الحالية (`v8.0.0` — 100% خالٍ من `AI`):**
+> أُزيلت في `v8.0.0` جميع مكوّنات الذكاء الاصطناعي نهائياً مع بوابة تحقق آلي داخل `CI`، وبقيت جميع بنود التحصين الأمنية مغلقة ومثبتة (`Keystore` fail-closed، قفل خزينة تصاعدي، حذف فوري لمفاتيح `OPK`، منع السقوط الصامت لنص خام، مانع إعادة تشغيل مستمر، تشفير المرفقات `SirajMediaCipher AES-256-GCM`، وتوقيع `Ed25519` لإشارات مكالمات `DTLS` مع توقيع رسمي دائم `RSA-2048`). ومع ذلك تبقى الحدود التالية موثّقة بشفافية:
 > 1. **حدود التشفير (`SirajE2eeProtocol`):** يعتمد حالياً مصافحة `X3DH` أحادية الطلقة مع اشتقاق `HKDF` متماثل ولا يضم بعد `Double Ratchet` (`Post-Compromise Security`)؛ كما أن رسائل المجموعات والقصص والمنشورات تُنقل عبر `TLS` فقط، وقاعدة `Room` المحلية غير مشفّرة بـ `SQLCipher` بعد. راجع [`SECURITY_PLAN.md`](SECURITY_PLAN.md).
 > 2. **المكالمات:** تدعم حالياً **الصوت فقط** (`VideoTrack` غير منفّذ بعد) وتحتاج خادم `TURN` مخصص في الشبكات المقيدة ولا تدعم الرنين عبر دفع سحابي والتطبيق مغلق بالكامل.
 > 3. **الاستضافة الذاتية (`deploy/docker-compose.yml`):** حزمة أولية (`PostgreSQL 15` + `GoTrue` + `PostgREST` + `Coturn`) ولا تتضمن بعد `supabase/realtime` أو `supabase/storage-api` أو بوابة `Kong`/`Nginx`.
@@ -54,17 +54,17 @@
 
 ---
 
-## الجديد في `Siraj v7.0.0` (إصدار الخصوصية الحركي)
+## الجديد في `Siraj v8.0.0` (إصدار الزجاج السائل · 100% Zero-AI)
 
-- **رسائل النص المخفي (`||Spoiler||`) بغبار النجوم (`60fps`)**: أخفِ أي رسالة تحت حجاب جزيئات متلألئة تنفجر بالكشف عند الضغط مع استجابة لمسية، وزر «مخفي `||`» مباشر في شريط الكتابة.
-- **مجلدات المحادثات الذكية + عدّادات حية**: شريط تصفية سريع (`الكل` · `غير مقروءة` · `المجموعات` · `مكتومة`) مع وصول فوري لـ «الرسائل المحفوظة» (`Saved Messages`).
-- **سحب للرد مع نبضة لمسية دقيقة**: استجابة لمسية فورية لحظة تجاوز عتبة السحب للرد على أي رسالة (`RTL`-aware).
-- **نافذة فيديو `PiP` مغناطيسية قابلة للسحب + هالة صوت للمكالمات**: اسحب نافذة الكاميرا الذاتية لتلتصق تلقائياً بأقرب زاوية آمنة من الشاشة بفيزياء نابضية، مع موجات صوتية هادئة حول المتصل.
-- **رادار السونار الحي لغرف `LAN` (`60fps`)**: رادار مسح محلي يعرض الأجهزة القريبة المكتشفة على شبكة `Wi-Fi` بدون إنترنت.
+- **حذف شامل بنسبة `100%` للذكاء الاصطناعي (`Zero-AI`)**: إزالة كاملة لمحرك وشاشات ومفاتيح وإعدادات الذكاء الاصطناعي مع بوابة تحقق آلي دائمة في `GitHub Actions CI` لضمان خصوصية مطلقة.
+- **تصميم `Apple Liquid Glass` المزدوج (مظلم + نهاري)**: أسطح زجاجية متلألئة بحواف انكسار ضوئية وهالات محيطية متحركة وتباين `WCAG AA+` مع انتقال لوني سلس (`animateColorAsState`).
+- **شريط تنقل تكيّفي للتابلت (`≥ 600dp NavigationRail`)**: تجربة أوسع وأكثر راحة على الشاشات الكبيرة مع حركات نابضية واستجابة لمسية دقيقة.
+- **أيقونة استوديو جديدة كلياً وتوقيع دائم `RSA-2048`**: تحديثات مستقبلية سلسة بدون فقدان البيانات، ودعم شامل للمعماريات (`arm64-v8a` + `armeabi-v7a` + `x86_64`).
+- **جميع مزايا `v7.0.0` الحركية**: رسائل مخفية `||Spoiler||` بغبار النجوم، مجلدات المحادثات، سحب للرد لمسي، نافذة `PiP` مغناطيسية، ورادار `LAN` محلي `60fps`.
 
 ---
 
-## الحالة الفعلية للوحدات والمزايا في `Siraj v7.0.0`
+## الحالة الفعلية للوحدات والمزايا في `Siraj v8.0.0`
 
 | المحور | التنفيذ المثبت في الكود | القيود المعروفة حالياً |
 | :--- | :--- | :--- |
@@ -77,7 +77,7 @@
 | **غرف الشبكة المحلية والبلوتوث** | غرف `Wi-Fi` المحلية والبلوتوث المباشر مع تشفير `SirajLanAead` واكتشاف تلقائي وطابور تخزين وإرسال | يتطلب اختباراً ميدانياً دورياً عبر أجهزة أندرويد مختلفة. |
 | **المجموعات والمجتمع** | مجموعات محمية بمهاجر `0011`، موجز منشورات، تعليقات، قصص `24` ساعة، ومتابعة | نصوص المجموعات والقصص غير مشفّرة طرفياً. |
 | **مكالمات الصوت** | `WebRTC` صوتي بـ `DTLS-SRTP` + توقيع `Ed25519` لبصمة الإشارة + `SirajCallForegroundService` + `AudioFocus` + معالجة `glare` و`ICE restart` | صوت فقط (لا `VideoTrack`)، ويُنصح بخادم `TURN` للشبكات المقيدة. |
-| **الذكاء الاصطناعي المعزول** | `SirajAiEngine` معطّل افتراضياً، معزول عن المحادثات والخزينة (`OpenAI` / `Gemini` عبر `x-goog-api-key` header / `Ollama` محلي) | — |
+| **سياسة `100% Zero-AI`** | إزالة كاملة لأي نماذج أو واجهات ذكاء اصطناعي مع بوابة فحص آلي في `CI` | — |
 | **الاستضافة الذاتية والمهاجرات** | قالب `deploy/docker-compose.yml` + سكربت [`scripts/apply_migrations.sh`](scripts/apply_migrations.sh) المرقّم والآمن ضد إعادة التشغيل (`siraj_schema_migrations`) | `docker-compose.yml` ينقصه `Realtime` و`Storage` وبوابة `Kong`/`Nginx`؛ راجع `0001..0009` + `0011`. |
 
 ---
