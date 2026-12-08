@@ -1,14 +1,14 @@
 <!doctype html>
-<html lang="ar" dir="rtl" data-theme="light">
+<html lang="ar" dir="rtl" data-theme="glass-dark">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#0B1021" />
+    <meta name="theme-color" content="#060B16" />
     <meta
       name="description"
-      content="سراج v6.2.0 — تطبيق مراسلة عربي أصلي بلغة Kotlin وJetpack Compose عبر 6 وحدات Gradle: بدائيات Google Tink، وسائط وصوتيات، غرف LAN وبلوتوث، مجموعات ومجتمع، مكالمات صوتية WebRTC، ومساعد AI اختياري معزول."
+      content="سراج v8.0.0 — تطبيق مراسلة عربي مفتوح المصدر بلغة Kotlin وJetpack Compose: تصميم Apple Liquid Glass (مظلم ونهاري)، خلو تام من الذكاء الاصطناعي (100% Zero-AI)، غرف LAN وبلوتوث بدون إنترنت، ومكالمات WebRTC وتوقيع RSA-2048 دائم."
     />
-    <title>سراج · Siraj v7.0.0 — تطبيق مراسلة عربي مفتوح المصدر بلغة Kotlin</title>
+    <title>سراج · Siraj v8.0.0 — مراسلة عربية مفتوحة بتصميم Liquid Glass وبلا AI</title>
     <link rel="icon" href="assets/icon.png" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -27,7 +27,7 @@
           <img src="assets/icon.png" alt="شعار سراج" width="38" height="38" />
           <div class="brand-meta">
             <strong>سراج</strong>
-            <span>v7.0.0 · سراج</span>
+            <span>v8.0.0 · Liquid Glass · Zero-AI</span>
           </div>
         </a>
 
@@ -40,9 +40,10 @@
 
         <div class="nav-controls">
           <div class="theme-switcher" role="group" aria-label="تبديل مظهر الصفحة">
-            <button type="button" data-theme-set="light" aria-pressed="true">فاتح</button>
+            <button type="button" data-theme-set="glass-dark" aria-pressed="true" class="is-active">زجاج مظلم</button>
+            <button type="button" data-theme-set="glass-light" aria-pressed="false">زجاج نهاري</button>
             <button type="button" data-theme-set="dark" aria-pressed="false">داكن</button>
-            <button type="button" data-theme-set="amoled" aria-pressed="false">AMOLED</button>
+            <button type="button" data-theme-set="light" aria-pressed="false">فاتح</button>
           </div>
           <a
             class="btn btn-ink btn-compact"
@@ -62,22 +63,22 @@
           <div class="pill-row">
             <span class="status-pill">
               <span class="pulse-dot" aria-hidden="true"></span>
-              إصدار v7.0.0 · رسائل مخفية 60fps · رادار LAN · مجلدات المحادثات · APK + AAB
+              إصدار v8.0.0 · زجاج سائل (مظلم ونهاري) · 100% خالٍ من AI · شريط تابلت تكيفي · توقيع دائم
             </span>
             <span class="origin-pill">من ليبيا · Arabic RTL + English LTR</span>
           </div>
 
           <h1>
             مساحة مراسلة عربية
-            <span class="accent-underline">أصلية، مفتوحة، وشفافة</span>
+            <span class="accent-underline">زجاجية، حقيقية، وخالية من الـ AI</span>
           </h1>
 
           <p class="hero-lead">
-            <strong>سراج v6.2.0</strong> تطبيق مراسلة وشبكة اجتماعية عربي مبني بـ <code>Kotlin 2.1.20</code>
-            و<code>Jetpack Compose Material 3</code> عبر 6 وحدات <code>Gradle</code> — يضم طبقة تشفير أولية ببدائيات
-            <code>Google Tink</code> (قيد التحصين، وليست شهادة <code>E2EE</code> كاملة بعد)، والصور والصوتيات،
-            وغرف <code>Wi-Fi LAN</code> والبلوتوث، والمجموعات والمجتمع، ومكالمات صوتية تجريبية بـ <code>WebRTC</code>،
-            ومساعد <code>AI</code> اختياري معزول.
+            <strong>سراج v8.0.0</strong> تطبيق مراسلة عربي مفتوح المصدر مبني بـ <code>Kotlin 2.1.20</code>
+            و<code>Jetpack Compose Material 3</code> عبر 6 وحدات <code>Gradle</code> — مع هوية
+            <strong>Apple Liquid Glass</strong> المظلمة والنهارية، حركات نابضية واستجابة لمسية دقيقة،
+            غرف <code>Wi-Fi LAN</code> وبلوتوث بدون إنترنت، مكالمات صوتية <code>WebRTC</code>، وتصفية كاملة بنسبة
+            <strong>100% من أي أدوات أو نماذج ذكاء اصطناعي</strong> لضمان خصوصية مطلقة.
           </p>
 
           <div class="hero-actions">
@@ -87,7 +88,7 @@
               target="_blank"
               rel="noreferrer"
             >
-              صفحة إصدارات سراج v7.0.0 (APK) <span aria-hidden="true">↓</span>
+              تحميل سراج v8.0.0 الموقّع (APK / AAB) <span aria-hidden="true">↓</span>
             </a>
             <a
               class="btn btn-outline"
@@ -101,16 +102,16 @@
 
           <dl class="hero-facts" aria-label="حقائق تقنية سريعة">
             <div>
-              <dt>البنية الهندسية</dt>
-              <dd>v7.0.0 · 6 وحدات Kotlin</dd>
+              <dt>البنية والخصوصية</dt>
+              <dd>v8.0.0 · 100% Zero-AI &amp; Zero-Ads</dd>
             </div>
             <div>
-              <dt>التشفير والمكالمات</dt>
-              <dd>بدائيات Tink · صوت WebRTC</dd>
+              <dt>التصميم والتوافق</dt>
+              <dd>Liquid Glass مظلم ونهاري · تابلت</dd>
             </div>
             <div>
               <dt>بدون إنترنت</dt>
-              <dd>Wi-Fi LAN + Bluetooth</dd>
+              <dd>Wi-Fi LAN + Bluetooth RFCOMM</dd>
             </div>
           </dl>
         </div>
@@ -144,7 +145,7 @@
               <span class="badge-proof">Swipe-Reply</span>
             </header>
             <div class="chat-stream">
-              <p class="msg msg-in">معاينة تفاعلية لمزايا سراج v7.0.0: السحب للرد، المجلدات، والرادار المحلي.</p>
+              <p class="msg msg-in">معاينة تفاعلية لمزايا سراج v8.0.0: تصميم الزجاج السائل المظلم والنهاري، السحب للرد، والرادار المحلي.</p>
               <p class="msg msg-out" id="siraj-spoiler-demo" onclick="this.dataset.open='1';this.style.filter='none';this.textContent='✨ كشفت الرسالة المخفية (||Spoiler||) بنجاح!';" style="cursor:pointer;background:linear-gradient(135deg,#1E293B,#0F766E);color:#FDE68A;border:1px dashed #F59E0B;" title="اضغط لكشف النص المخفي">✦ رسالة مخفية (||Spoiler||) — اضغط للكشف ✦</p>
               <div class="core-chip">
                 <span>Engine</span>
@@ -213,17 +214,17 @@
 
       <section id="المزايا" class="shell section">
         <div class="section-head">
-          <p class="kicker">ماذا يقدّم سراج v6.2.0؟</p>
-          <h2>معمارية أندرويد متعددة الوحدات بوضوح هندسي</h2>
+          <p class="kicker">ماذا يقدّم سراج v8.0.0؟</p>
+          <h2>معمارية أندرويد متعددة الوحدات بتصميم Liquid Glass وبلا AI</h2>
           <p class="section-sub">
-            مبني على مكتبات Android المفتوحة المصدر (بلا إعلانات ولا تتبع ولا Firebase/GMS) مع توثيق صريح للقيود الحالية.
+            مبني على مكتبات Android المفتوحة المصدر (بلا ذكاء اصطناعي ولا إعلانات ولا تتبع ولا Firebase/GMS) مع توثيق صريح للقيود الحالية.
           </p>
         </div>
 
         <div class="bento">
           <article class="bento-card bento-wide">
-            <span class="card-tag">01 · تجربة المحادثة والهوية</span>
-            <h3>نظام تصميم <code>:core:ui</code> بـ 3 سمات و4 ألوان تمييز</h3>
+            <span class="card-tag">01 · تجربة المحادثة والزجاج السائل</span>
+            <h3>نظام تصميم <code>:core:ui</code> بـ 5 سمات (زجاج سائل مظلم ونهاري + 3 كلاسيكية)</h3>
             <p>
               تجميع تلقائي للفقاعات، سحب أفقي للرد السريع، تعديل وحذف وتحويل الرسائل، حفظ المسودات،
               شريط الرسائل المثبّتة، وبحث شامل يعزل محادثات الخزينة تلقائياً — مع تبديل فوري بين
@@ -269,12 +270,12 @@
                 </a>
               </div>
               <pre class="code-frame" dir="ltr"><code>{
-  "version": "6.2.0",
+  "version": "8.0.0",
   "modules": 6,
-  "storage": "Room SQLite (unencrypted) + DataStore",
-  "crypto": "Tink primitives (hardening in progress) + PBKDF2 120k",
-  "calls": "WebRTC audio-only (no VideoTrack / no background ring yet)",
-  "selfHosting": "Starter Docker Compose (missing Realtime/Storage/Kong)"
+  "design": "Apple Liquid Glass (Dark + Light) + Tablet Rail",
+  "aiPolicy": "100% Zero-AI (CI-enforced hygiene gate)",
+  "signing": "Permanent RSA-2048 Release Keystore",
+  "offline": "Wi-Fi LAN NSD + Bluetooth RFCOMM"
 }</code></pre>
             </div>
           </article>
@@ -289,12 +290,12 @@
 
         <div class="boundary-grid">
           <article class="boundary-card boundary-ready">
-            <h3>ما يعمل فعلياً في v6.2.0 الآن</h3>
+            <h3>ما يعمل فعلياً في v8.0.0 الآن</h3>
             <ul>
               <li>6 وحدات <code>Kotlin</code> مستقلة + <code>Room SQLite</code> + <code>DataStore</code> + <code>WorkManager Outbox</code></li>
+              <li>هوية <code>Liquid Glass</code> مظلمة ونهارية + شريط تنقل تكيّفي للتابلت (<code>≥ 600dp</code>) + حركات نابضية</li>
               <li>حساب بالبريد (<code>Supabase Auth</code>) ومراسلة سحابية فورية + غرف <code>Wi-Fi LAN</code> و<code>Bluetooth RFCOMM</code></li>
-              <li>مشاركة صور وصوتيات وملفات، مجموعات، منشورات، قصص 24 ساعة، ومساعد <code>AI</code> اختياري معزول</li>
-              <li>بدائيات <code>Google Tink</code> و<code>PBKDF2 120k</code> و<code>FLAG_SECURE</code> (ومهاجر التحصين <code>0011</code> قيد المراجعة)</li>
+              <li>سياسة <strong>100% Zero-AI</strong> محمية ببوابة فحص آلي في <code>CI</code> + توقيع دائم <code>RSA-2048</code></li>
             </ul>
           </article>
 
@@ -326,7 +327,7 @@
                 target="_blank"
                 rel="noreferrer"
               >
-                تحميل v6.2.0 APK ↓
+                تحميل v8.0.0 APK ↓
               </a>
               <a
                 class="btn btn-outline"
@@ -357,8 +358,8 @@ cd siraj
     <footer class="footer">
       <div class="shell footer-inner">
         <div>
-          <strong>سراج · Siraj v6.2.0</strong>
-          <p>مشروع عربي مفتوح المصدر · رخصة MIT · معاينة الموقع ثابتة محلياً ولا تتصل بأي خادم</p>
+          <strong>سراج · Siraj v8.0.0</strong>
+          <p>مشروع عربي مفتوح المصدر · 100% Zero-AI · رخصة MIT · معاينة الموقع ثابتة محلياً ولا تتصل بأي خادم</p>
         </div>
         <div class="footer-links">
           <a href="https://github.com/Moryjin/siraj" target="_blank" rel="noreferrer">المستودع</a>
@@ -383,7 +384,7 @@ cd siraj
             btn.classList.toggle("is-active", active);
           });
         };
-        if (savedTheme === "light" || savedTheme === "dark" || savedTheme === "amoled") {
+        if (savedTheme === "glass-dark" || savedTheme === "glass-light" || savedTheme === "light" || savedTheme === "dark" || savedTheme === "amoled") {
           applyTheme(savedTheme);
         }
         themeButtons.forEach((btn) => {

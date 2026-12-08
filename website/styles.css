@@ -1,3 +1,53 @@
+html[data-theme="glass-dark"] {
+  color-scheme: dark;
+  --bg: #060b16;
+  --surface: rgba(19, 27, 50, 0.72);
+  --surface-alt: rgba(28, 40, 71, 0.80);
+  --ink: #f8fafc;
+  --muted: #a8b4d0;
+  --line: rgba(255, 255, 255, 0.18);
+  --lantern: #fbbf24;
+  --lantern-soft: rgba(251, 191, 36, 0.18);
+  --lantern-ink: #140f05;
+  --proof: #34d399;
+  --proof-soft: rgba(52, 211, 153, 0.16);
+  --night-card: rgba(16, 24, 48, 0.84);
+  --night-ink: #f8fafc;
+  --night-muted: #a8b4d0;
+  --shadow: 0 24px 60px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.24);
+}
+
+html[data-theme="glass-light"] {
+  color-scheme: light;
+  --bg: #ecf2fa;
+  --surface: rgba(255, 255, 255, 0.78);
+  --surface-alt: rgba(226, 236, 248, 0.84);
+  --ink: #0f172a;
+  --muted: #475569;
+  --line: rgba(255, 255, 255, 0.85);
+  --lantern: #c26705;
+  --lantern-soft: rgba(194, 103, 5, 0.14);
+  --lantern-ink: #ffffff;
+  --proof: #0f766e;
+  --proof-soft: rgba(15, 118, 110, 0.12);
+  --night-card: rgba(20, 27, 52, 0.90);
+  --night-ink: #f8fafc;
+  --night-muted: #b3c0dc;
+  --shadow: 0 22px 52px rgba(15, 23, 42, 0.10), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+}
+
+html[data-theme="glass-dark"] .bento-card,
+html[data-theme="glass-dark"] .preview-card,
+html[data-theme="glass-dark"] .boundary-card,
+html[data-theme="glass-dark"] .quickstart-box,
+html[data-theme="glass-light"] .bento-card,
+html[data-theme="glass-light"] .preview-card,
+html[data-theme="glass-light"] .boundary-card,
+html[data-theme="glass-light"] .quickstart-box {
+  backdrop-filter: blur(22px) saturate(165%);
+  -webkit-backdrop-filter: blur(22px) saturate(165%);
+}
+
 :root,
 html[data-theme="light"] {
   color-scheme: light;

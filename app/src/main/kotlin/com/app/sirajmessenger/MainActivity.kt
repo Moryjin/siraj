@@ -25,6 +25,7 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
@@ -59,11 +60,12 @@ import com.app.sirajmessenger.SirajNavTransitions.popEnterTransition
 import com.app.sirajmessenger.SirajNavTransitions.popExitTransition
 import com.app.sirajmessenger.ui.components.SirajBottomTab
 import com.app.sirajmessenger.ui.components.SirajFloatingBottomBar
+import com.app.sirajmessenger.ui.components.SirajLiquidBackdrop
 import com.app.sirajmessenger.ui.components.SirajMotion
 import com.app.sirajmessenger.ui.components.SirajSplashScreen
+import com.app.sirajmessenger.ui.components.SirajTabletNavigationRail
 import com.app.sirajmessenger.ui.screens.AccountScreen
 import com.app.sirajmessenger.ui.screens.AddFriendScreen
-import com.app.sirajmessenger.ui.screens.AiAssistantScreen
 import com.app.sirajmessenger.ui.screens.CallScreen
 import com.app.sirajmessenger.ui.screens.ChatDetailScreen
 import com.app.sirajmessenger.ui.screens.ChatsScreen
@@ -121,7 +123,8 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             val state by vm.state.collectAsState()
-            val isDark = state.themeMode != AppThemeMode.LIGHT
+            val isDark = state.themeMode != AppThemeMode.LIGHT &&
+                state.themeMode != AppThemeMode.LIQUID_GLASS_LIGHT
             val isRtl = state.language == AppLanguage.ARABIC
 
             LaunchedEffect(isDark) {
@@ -243,21 +246,12 @@ private fun SirajAppRoot(vm: SirajViewModel) {
     val isRtlLayout = LocalLayoutDirection.current == LayoutDirection.Rtl
     val unreadTotal = state.chats.filter { !it.hidden && !it.muted }.sumOf { it.unreadCount }
 
-    Scaffold(
-        containerColor = palette.background,
-        bottomBar = {
-            AnimatedVisibility(
-                visible = showBottomBar,
-                enter = slideInVertically(
-                    animationSpec = tween(220, easing = SirajMotion.EaseOut),
-                    initialOffsetY = { it / 2 },
-                ) + fadeIn(tween(180, easing = SirajMotion.EaseOut)),
-                exit = slideOutVertically(
-                    animationSpec = tween(160, easing = SirajMotion.EaseOut),
-                    targetOffsetY = { it / 2 },
-                ) + fadeOut(tween(140, easing = SirajMotion.EaseOut)),
-            ) {
-                SirajFloatingBottomBar(
+    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+        val isTablet = maxWidth >= 600.dp
+        SirajLiquidBackdrop()
+        Row(modifier = Modifier.fillMaxSize()) {
+            if (isTablet && showBottomBar) {
+                SirajTabletNavigationRail(
                     currentRoute = currentRoute,
                     unreadChatsCount = unreadTotal,
                     onSelect = { tab ->
@@ -271,34 +265,60 @@ private fun SirajAppRoot(vm: SirajViewModel) {
                     },
                 )
             }
-        },
-    ) { innerPadding ->
-        // Milestone 14: Responsive tablet & landscape centering (caps content width at 760dp on >=600dp displays)
-        BoxWithConstraints(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(palette.background),
-            contentAlignment = Alignment.TopCenter,
-        ) {
-            val contentModifier = if (maxWidth >= 600.dp) {
-                Modifier
-                    .widthIn(max = 760.dp)
-                    .fillMaxSize()
-            } else {
-                Modifier.fillMaxSize()
-            }
-            Box(modifier = contentModifier) {
-                NavHost(
-                    navController = navController,
-                    startDestination = startDest,
-                    enterTransition = { enterTransition(tabRoutes, modalRoutes, isRtlLayout) },
-                    exitTransition = { exitTransition(tabRoutes, modalRoutes, isRtlLayout) },
-                    popEnterTransition = { popEnterTransition(tabRoutes, modalRoutes, isRtlLayout) },
-                    popExitTransition = { popExitTransition(tabRoutes, modalRoutes, isRtlLayout) },
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(bottom = if (showBottomBar) innerPadding.calculateBottomPadding() else innerPadding.calculateBottomPadding() * 0f),
+            Scaffold(
+                modifier = Modifier.weight(1f),
+                containerColor = androidx.compose.ui.graphics.Color.Transparent,
+                bottomBar = {
+                    AnimatedVisibility(
+                        visible = showBottomBar && !isTablet,
+                        enter = slideInVertically(
+                            animationSpec = tween(220, easing = SirajMotion.EaseOut),
+                            initialOffsetY = { it / 2 },
+                        ) + fadeIn(tween(180, easing = SirajMotion.EaseOut)),
+                        exit = slideOutVertically(
+                            animationSpec = tween(160, easing = SirajMotion.EaseOut),
+                            targetOffsetY = { it / 2 },
+                        ) + fadeOut(tween(140, easing = SirajMotion.EaseOut)),
+                    ) {
+                        SirajFloatingBottomBar(
+                            currentRoute = currentRoute,
+                            unreadChatsCount = unreadTotal,
+                            onSelect = { tab ->
+                                if (currentRoute != tab.route) {
+                                    navController.navigate(tab.route) {
+                                        popUpTo(SirajBottomTab.CHATS.route) { saveState = true }
+                                        launchSingleTop = true
+                                        restoreState = true
+                                    }
+                                }
+                            },
+                        )
+                    }
+                },
+            ) { innerPadding ->
+                Box(
+                    modifier = Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.TopCenter,
                 ) {
+                    val contentModifier = if (isTablet) {
+                        Modifier
+                            .widthIn(max = 860.dp)
+                            .fillMaxSize()
+                    } else {
+                        Modifier.fillMaxSize()
+                    }
+                    Box(modifier = contentModifier) {
+                        NavHost(
+                            navController = navController,
+                            startDestination = startDest,
+                            enterTransition = { enterTransition(tabRoutes, modalRoutes, isRtlLayout) },
+                            exitTransition = { exitTransition(tabRoutes, modalRoutes, isRtlLayout) },
+                            popEnterTransition = { popEnterTransition(tabRoutes, modalRoutes, isRtlLayout) },
+                            popExitTransition = { popExitTransition(tabRoutes, modalRoutes, isRtlLayout) },
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(bottom = if (showBottomBar && !isTablet) innerPadding.calculateBottomPadding() else innerPadding.calculateBottomPadding() * 0f),
+                        ) {
             composable("welcome") {
                 WelcomeScreen(
                     vm = vm,
@@ -368,13 +388,6 @@ private fun SirajAppRoot(vm: SirajViewModel) {
                 )
             }
 
-            composable("ai-assistant") {
-                AiAssistantScreen(
-                    vm = vm,
-                    onBack = { navController.popBackStack() },
-                )
-            }
-
             composable("add-friend") {
                 AddFriendScreen(
                     vm = vm,
@@ -409,7 +422,6 @@ private fun SirajAppRoot(vm: SirajViewModel) {
                     onOpenPrivacy = { navController.navigate("privacy") },
                     onOpenVault = { navController.navigate("vault") },
                     onOpenLan = { navController.navigate(SirajBottomTab.LAN.route) },
-                    onOpenAiAssistant = { navController.navigate("ai-assistant") },
                 )
             }
 
@@ -445,6 +457,8 @@ private fun SirajAppRoot(vm: SirajViewModel) {
                     },
                 )
             }
+                        }
+                    }
                 }
             }
         }
